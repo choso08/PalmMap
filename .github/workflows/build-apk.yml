@@ -84,6 +84,11 @@ jobs:
 
       # The android/ folder is not in the repository — Expo generates it.
       # `plugins/withReleaseSigning.js` makes `release` sign with the key above.
+      # The pinned certificates (plugins/pins.json) still match every pinned
+      # server: a build that could not reach them is not published.
+      - name: Check the certificate pins
+        run: python3 scripts/check-pins.py
+
       - name: Generate the Android project
         run: npx expo prebuild --platform android --no-install
 

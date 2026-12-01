@@ -40,6 +40,7 @@ from __future__ import annotations
 import argparse
 import csv
 import io
+import hashlib
 import json
 import re
 import sys
@@ -1197,6 +1198,9 @@ def main() -> int:
                     "origem": url,
                     "ficheiro2": f"{feed['id']}.v2.json",
                     "bytes2": bytes2,
+                    # Checked by the app before a downloaded file is used.
+                    "sha256": hashlib.sha256(destino.read_bytes()).hexdigest(),
+                    "sha256v2": hashlib.sha256(destino2.read_bytes()).hexdigest(),
                     # Only written when false, so the list is not full of fields
                     # stating what is already the rule.
                     **({} if feed.get("naApp", True) else {"naApp": False}),

@@ -144,6 +144,9 @@ export interface ScheduleFeedInfo {
   ficheiro2?: string;
   /** Its size. */
   bytes2?: number;
+  /** SHA-256 of the v1 and v2 files (hex), checked after download; newer entries only. */
+  sha256?: string;
+  sha256v2?: string;
   /**
    * When `false`, the app does not offer this timetable for download.
    *

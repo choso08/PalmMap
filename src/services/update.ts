@@ -8,7 +8,12 @@ import axios from 'axios';
 
 import { t } from '../i18n';
 import { RELEASES_API_URL, REQUEST_TIMEOUT_MS, USER_AGENT } from './config';
-import { hasSystemDownloader, systemDownload, SystemDownloadRefused } from './systemDownload';
+import {
+  hasSystemDownloader,
+  systemDownload,
+  SystemDownloadRefused,
+  verifySha256,
+} from './systemDownload';
 
 /**
  * New versions, without having to go to GitHub by hand.
@@ -68,6 +73,12 @@ export interface UpdateInfo {
   /** Where the APK is downloaded from. */
   url: string;
   bytes: number;
+  /**
+   * The APK's SHA-256 (hex), from the `digest` GitHub gives every Release
+   * asset; checked after download, before the installer sees the file.
+   * Android also refuses an update signed with another key.
+   */
+  sha256?: string;
   /** What changed, one entry per change, already clean of Markdown. */
   notes: string[];
 }
@@ -194,6 +205,7 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
       version: (entry.name ?? '').replace(/^PalmMap\s+/, '') || `7.0.${build}`,
       url: apk.browser_download_url,
       bytes: apk.size ?? 0,
+      sha256: apk.digest?.startsWith('sha256:') ? apk.digest.slice(7) : undefined,
       notes: releaseNotes(entry.body ?? ''),
     };
   }
@@ -268,8 +280,13 @@ async function downloadUpdateOnce(
   // with the final name (`systemDownload`), and handing it over again gave the
   // same "problem parsing the package" for good.
   if (existing.exists && (info.bytes <= 0 || existing.size === info.bytes)) {
-    onProgress?.(1);
-    return existing;
+    try {
+      await verifySha256(existing, info.sha256);
+      onProgress?.(1);
+      return existing;
+    } catch {
+      // Not the published file: downloaded again below.
+    }
   }
 
   // An installer from a previous version has no business taking up space here,
@@ -289,6 +306,7 @@ async function downloadUpdateOnce(
         destination: existing,
         title: `PalmMap ${info.version}`,
         expectedBytes: info.bytes,
+        expectedSha256: info.sha256,
         onProgress,
       });
     } catch (error) {
@@ -325,6 +343,7 @@ async function downloadUpdateOnce(
     // was handed to the installer and gave "there was a problem parsing the
     // package" — an error that has already cost this project time to
     // understand once.
+    await verifySha256(downloaded, info.sha256);
     const destination = new File(FOLDER, `PalmMap-${info.build}.apk`);
     if (destination.exists) {
       destination.delete();
@@ -451,5 +470,5 @@ interface Release {
   body?: string;
   draft?: boolean;
   prerelease?: boolean;
-  assets?: { name?: string; size?: number; browser_download_url?: string }[];
+  assets?: { name?: string; size?: number; browser_download_url?: string; digest?: string | null }[];
 }

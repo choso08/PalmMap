@@ -15,6 +15,7 @@ import {
   type Learnt,
 } from '../services/movementLearning';
 import { addressAt } from '../services/nominatim';
+import { useSecureScreen } from '../services/screenGuard';
 import { useSettings, useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 import type { Coordinates, Place } from '../types/geo';
@@ -185,6 +186,9 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
   };
 
   const places = learnt?.places ?? [];
+  // What was learnt (where one sleeps and works) stays out of screenshots
+  // and the recent-apps thumbnail while it is on screen.
+  useSecureScreen(places.length > 0);
   const guess = guessHomeWork(places);
   const shown = [...places].sort((a, b) => b.minutes - a.minutes).slice(0, SHOWN_MAX);
 

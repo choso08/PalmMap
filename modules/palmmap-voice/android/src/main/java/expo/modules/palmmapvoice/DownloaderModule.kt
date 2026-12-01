@@ -7,6 +7,8 @@ import android.os.Environment
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.File
+import java.io.FileInputStream
+import java.security.MessageDigest
 
 /**
  * Downloads through Android's own DownloadManager, which keeps going with the
@@ -103,6 +105,30 @@ class DownloaderModule : Module() {
       } catch (e: Exception) {
         // Already gone.
         false
+      }
+    }
+
+    /**
+     * The SHA-256 of a file, in lower-case hex, or "" when it cannot be read.
+     * Off the JavaScript thread (an AsyncFunction runs on a background
+     * queue): a 300 MB map takes seconds. The app compares it with the
+     * manifest's before using a downloaded map or timetable.
+     */
+    AsyncFunction("sha256") { uri: String ->
+      try {
+        val path = Uri.parse(uri).path ?: uri
+        val digest = MessageDigest.getInstance("SHA-256")
+        FileInputStream(File(path)).use { input ->
+          val buffer = ByteArray(1 shl 16)
+          while (true) {
+            val n = input.read(buffer)
+            if (n < 0) break
+            digest.update(buffer, 0, n)
+          }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+      } catch (e: Exception) {
+        ""
       }
     }
   }

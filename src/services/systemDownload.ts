@@ -39,6 +39,37 @@ interface PalmMapDownloader {
     path?: string;
   };
   remove(id: string): boolean;
+  sha256?(uri: string): Promise<string>;
+}
+
+/** A downloaded file whose SHA-256 is not the manifest's. */
+export class IntegrityError extends Error {
+  constructor(name: string) {
+    super(`SHA-256 ${name}`);
+    this.name = 'IntegrityError';
+  }
+}
+
+/**
+ * Checks a downloaded file against the SHA-256 its manifest gives (security
+ * pack, December 2026: maps and timetables are only used when they are
+ * exactly the file published). Throws `IntegrityError` on a mismatch. Passes
+ * when there is nothing to compare with: an entry published before hashes
+ * were written, or a build without the native module (the size check still
+ * applies there).
+ */
+export async function verifySha256(file: File, expected?: string): Promise<void> {
+  if (!expected || !/^[0-9a-f]{64}$/i.test(expected)) {
+    return;
+  }
+  const hash = downloader()?.sha256;
+  if (!hash) {
+    return;
+  }
+  const actual = await hash(file.uri).catch(() => '');
+  if (actual.toLowerCase() !== expected.toLowerCase()) {
+    throw new IntegrityError(file.name);
+  }
 }
 
 const POLL_MS = 700;
@@ -104,6 +135,7 @@ export function systemDownload(options: {
   destination: File;
   title: string;
   expectedBytes?: number;
+  expectedSha256?: string;
   allowMetered?: boolean;
   onProgress?: (fraction: number) => void;
 }): Promise<File> {
@@ -134,6 +166,7 @@ async function runDownload(
     destination: File;
     title: string;
     expectedBytes?: number;
+    expectedSha256?: string;
     allowMetered?: boolean;
   },
   onProgress: (fraction: number) => void,
@@ -208,7 +241,12 @@ async function runDownload(
     const st = system.status(downloadId);
     if (st.state === 'done' && st.path) {
       try {
-        await land(new FsFile(st.path), destination, expectedBytes > 0 ? expectedBytes : st.total ?? 0);
+        await land(
+          new FsFile(st.path),
+          destination,
+          expectedBytes > 0 ? expectedBytes : st.total ?? 0,
+          options.expectedSha256,
+        );
       } finally {
         // Whatever happened, the system's copy and the kept id go: a retry
         // starts clean instead of failing on the same file again.
@@ -255,7 +293,12 @@ async function runDownload(
  * deleted its file mid-copy and the update arrived cut short — "there was a
  * problem parsing the package" (author's photo, 19 November 2026, 7.0.61).
  */
-async function land(source: File, destination: File, expected: number): Promise<void> {
+async function land(
+  source: File,
+  destination: File,
+  expected: number,
+  sha256?: string,
+): Promise<void> {
   const staging = new FsFile(destination.parentDirectory, `${destination.name}.recebido`);
   try {
     if (staging.exists) {
@@ -270,6 +313,7 @@ async function land(source: File, destination: File, expected: number): Promise<
     if (!landed.exists || (expected > 0 && landed.size !== expected)) {
       throw new SystemDownloadError(`DownloadManager size ${landed.exists ? landed.size : 0}/${expected}`);
     }
+    await verifySha256(landed, sha256);
     if (destination.exists) {
       destination.delete();
     }
@@ -278,7 +322,7 @@ async function land(source: File, destination: File, expected: number): Promise<
     if (staging.exists) {
       staging.delete();
     }
-    throw error instanceof SystemDownloadError
+    throw error instanceof SystemDownloadError || error instanceof IntegrityError
       ? error
       : new SystemDownloadError(error instanceof Error ? error.message : String(error));
   }

@@ -1,0 +1,52 @@
+{
+  "_comment": "Certificate pins (SPKI SHA-256, base64) for Android's network security config, written by plugins/withExtraTrust.js and checked against the live servers by scripts/check-pins.py before every APK build. Each set holds the roots and intermediates its hosts send today (probed: sondar tls_pins, 1 December 2026) plus whole CA families they could move to. Past 'expiration' Android ignores the pins, so an old install never loses these services for good.",
+  "expiration": "2028-01-01",
+  "sets": [
+    {
+      "name": "github",
+      "why": "Updates (the APK), the maps and timetables manifests and files.",
+      "hosts": [
+        "github.com",
+        "api.github.com",
+        "codeload.github.com",
+        "objects.githubusercontent.com",
+        "release-assets.githubusercontent.com"
+      ],
+      "pins": {
+        "Sectigo Public Server Authentication Root E46": "sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=",
+        "Sectigo Public Server Authentication CA DV E36": "ZSagvDzjltLkewXEBuDxIzpW/dpVw1Juvvmd0hhkzdY=",
+        "USERTrust ECC Certification Authority": "ICGRfpgmOUXIWcQ/HXPLQTkFPEFPoDyjvH7ohhQpjzs=",
+        "ISRG Root X1": "C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=",
+        "ISRG Root X2": "diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=",
+        "ISRG Root YR": "fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=",
+        "ISRG Root YE": "sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=",
+        "DigiCert Global Root G2": "i7WTqTvh0OioIruIfFR4kMPnBqrS2rdiVPl/s2uC/CY=",
+        "DigiCert Global Root G3": "uUwZgwDOxcBXrQcntwu+kYFpkiVkOaezL0WYEZ3anJc="
+      }
+    },
+    {
+      "name": "openstreetmap",
+      "why": "Where the person searches and goes: search, reverse geocoding, routes, places, notes.",
+      "hosts": [
+        "nominatim.openstreetmap.org",
+        "api.openstreetmap.org",
+        "routing.openstreetmap.de",
+        "valhalla1.openstreetmap.de",
+        "overpass-api.de",
+        "photon.komoot.io"
+      ],
+      "pins": {
+        "ISRG Root X1": "C5+lpZ7tcVwmwQIMcRtPbsQtWLABXhQzejna0wHFr8M=",
+        "ISRG Root X2": "diGVwiVYbubAI3RW4hB9xU8e/CH2GnkuvVFZE8zmgzI=",
+        "ISRG Root YR": "fk6IOKit1ild5647BH06ujSIq5XbCgqlbYl6ANhhi88=",
+        "ISRG Root YE": "sCkq5UWXjg+7mKu9lMhhYF5bGLsy7VI/UNW3tccdR7w=",
+        "GTS Root R1": "hxqRlPTu1bMS/0DITB1SSu0vd4u/8l8TjPgfaAp63Gc=",
+        "GTS Root R4": "mEflZT5enoR1FuXLgYYGqnVEoZvmf9c2bVBpiOjYQ0c=",
+        "GlobalSign Root R46": "rn+WLLnmp9v3uDP7GPqbcaiRdd+UnCMrap73yz3yu/w=",
+        "GlobalSign Root CA - R3": "cGuxAXyFXFkWm61cF4HPWX8S0srS9j0aSqN0k4AP+4A=",
+        "Sectigo Public Server Authentication Root E46": "sLVjNUaFYfW7n6EtgBeEpjOlcnBdNPMrZDRF36iwBdE=",
+        "USERTrust ECC Certification Authority": "ICGRfpgmOUXIWcQ/HXPLQTkFPEFPoDyjvH7ohhQpjzs="
+      }
+    }
+  ]
+}

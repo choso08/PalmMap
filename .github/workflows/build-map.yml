@@ -249,6 +249,9 @@ jobs:
                 continue
               fi
 
+              # The file's SHA-256 goes in the manifest: the app checks what it
+              # downloaded against it before using it (security pack, December 2026).
+              SHA=$(sha256sum "mapas/${ID}.pmtiles" | cut -d' ' -f1)
               gh release upload mapas "mapas/${ID}.pmtiles" -R "$REPO" --clobber
               rm -f "mapas/${ID}.pmtiles"
 
@@ -256,8 +259,8 @@ jobs:
               # whether it is inside a stored country — without a network.
               # The date goes in the manifest so the app knows the file on the
               # phone is older than the one published.
-              ENTRY=$(printf '{"id":"%s","nome":"%s","ficheiro":"%s.pmtiles","bytes":%s,"maxzoom":%s,"bbox":[%s],"gerado":"%s"}' \
-                "$ID" "$NOME" "$ID" "$BYTES" "$MAXZOOM" "$BBOX" "$(date -u +%Y-%m-%d)")
+              ENTRY=$(printf '{"id":"%s","nome":"%s","ficheiro":"%s.pmtiles","bytes":%s,"sha256":"%s","maxzoom":%s,"bbox":[%s],"gerado":"%s"}' \
+                "$ID" "$NOME" "$ID" "$BYTES" "$SHA" "$MAXZOOM" "$BBOX" "$(date -u +%Y-%m-%d)")
             fi
 
             # The country goes in the entry even when only the business file is
@@ -291,9 +294,11 @@ jobs:
                      -o "osm/${ID}.geojsonseq" --overwrite \
                 && python3 scripts/build-pois.py "osm/${ID}.geojsonseq" "$BBOX" "mapas/${ID}.pois"; then
                 POIS_BYTES=$(stat -c%s "mapas/${ID}.pois")
+                POIS_SHA=$(sha256sum "mapas/${ID}.pois" | cut -d' ' -f1)
                 gh release upload mapas "mapas/${ID}.pois" -R "$REPO" --clobber
                 ENTRY=$(echo "$ENTRY" | jq -c --arg f "${ID}.pois" --argjson b "$POIS_BYTES" \
-                  --arg g "$(date -u +%Y-%m-%d)" '. + {negocios: $f, negociosBytes: $b, negociosGerado: $g}')
+                  --arg h "$POIS_SHA" --arg g "$(date -u +%Y-%m-%d)" \
+                  '. + {negocios: $f, negociosBytes: $b, negociosSha256: $h, negociosGerado: $g}')
               else
                 echo "::warning::No business file for $NOME"
               fi

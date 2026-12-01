@@ -8,7 +8,12 @@ import { Directory, File, Paths } from 'expo-file-system';
 import * as Network from 'expo-network';
 
 import { REQUEST_TIMEOUT_MS, USER_AGENT } from './config';
-import { hasSystemDownloader, systemDownload, SystemDownloadRefused } from './systemDownload';
+import {
+  hasSystemDownloader,
+  systemDownload,
+  SystemDownloadRefused,
+  verifySha256,
+} from './systemDownload';
 import { MAP_COUNTRY_BY_ID } from '../i18n/catalogueNames';
 
 /**
@@ -66,6 +71,8 @@ export interface OfflineRegion {
    * by mistake.
    */
   gerado?: string;
+  /** SHA-256 of the map file (hex), checked after download; newer entries only. */
+  sha256?: string;
   /**
    * The region's business file (`<id>.pois`), when one was generated — every
    * named business, for pins and category search without network. See
@@ -73,6 +80,8 @@ export interface OfflineRegion {
    */
   negocios?: string;
   negociosBytes?: number;
+  /** SHA-256 of the business file (hex), checked after download; newer entries only. */
+  negociosSha256?: string;
   /** When the business file was generated, as `YYYY-MM-DD`. */
   negociosGerado?: string;
   /**
@@ -529,6 +538,7 @@ async function downloadOnce(
           destination: localFile(region),
           title: mapName(region),
           expectedBytes: region.bytes,
+          expectedSha256: region.sha256,
           allowMetered,
           onProgress,
         });
@@ -570,6 +580,7 @@ async function downloadOnce(
       },
     );
 
+    await verifySha256(downloaded, region.sha256);
     const destination = localFile(region);
     if (destination.exists) {
       destination.delete();
@@ -644,6 +655,7 @@ export async function downloadPois(
           destination: poisFile(region),
           title: mapName(region),
           expectedBytes: region.negociosBytes,
+          expectedSha256: region.negociosSha256,
           allowMetered,
         });
         return true;
@@ -655,6 +667,7 @@ export async function downloadPois(
       }
     }
     const downloaded = await File.downloadFileAsync(`${BASE_URL}/${region.negocios}`, partial);
+    await verifySha256(downloaded, region.negociosSha256);
     const destination = poisFile(region);
     if (destination.exists) {
       destination.delete();

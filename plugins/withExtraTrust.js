@@ -1,4 +1,5 @@
-// Lets old Androids reach the DGT's orthophoto server.
+// Android's network security config: lets old Androids reach the DGT's
+// orthophoto server, and pins the certificates of the hosts in `pins.json`.
 //
 // `ortos.dgterritorio.gov.pt` sends a certificate chain that ends on "HARICA TLS
 // RSA Root CA 2021" (probed, `sondar: tls_chains`). Android only trusts the roots
@@ -22,8 +23,39 @@ const { withAndroidManifest, withDangerousMod } = require('expo/config-plugins')
 const CERT = 'harica_tls_rsa_root_2021';
 const HOSTS = ['ortos.dgterritorio.gov.pt'];
 
+// Certificate pinning (security pack, December 2026): the hosts that carry the
+// updates and where the person searches and goes only accept a chain holding
+// one of the keys in `pins.json`, so a certificate from any other authority —
+// misissued, or a CA installed on the phone — is refused. Pins expire, so an
+// old install falls back to plain validation instead of losing the services.
+// `scripts/check-pins.py` checks them against the live servers before each
+// build.
+const PINS = require('./pins.json');
+
+function pinnedDomains() {
+  return PINS.sets
+    .map((set) => {
+      const domains = set.hosts
+        .map((h) => `    <domain includeSubdomains="false">${h}</domain>`)
+        .join('\n');
+      const pins = Object.values(set.pins)
+        .map((p) => `      <pin digest="SHA-256">${p}</pin>`)
+        .join('\n');
+      return `  <domain-config>
+${domains}
+    <pin-set expiration="${PINS.expiration}">
+${pins}
+    </pin-set>
+    <trust-anchors>
+      <certificates src="system" />
+    </trust-anchors>
+  </domain-config>`;
+    })
+    .join('\n');
+}
+
 function configXml(cleartext) {
-  const domains = HOSTS.map((h) => `      <domain includeSubdomains="false">${h}</domain>`).join('\n');
+  const domains = HOSTS.map((h) => `    <domain includeSubdomains="false">${h}</domain>`).join('\n');
   return `<?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
   <base-config cleartextTrafficPermitted="${cleartext}">
@@ -38,6 +70,7 @@ ${domains}
       <certificates src="@raw/${CERT}" />
     </trust-anchors>
   </domain-config>
+${pinnedDomains()}
 </network-security-config>
 `;
 }

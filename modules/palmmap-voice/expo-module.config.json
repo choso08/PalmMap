@@ -8,7 +8,8 @@
       "expo.modules.palmmapvoice.CompassModule",
       "expo.modules.palmmapvoice.DownloaderModule",
       "expo.modules.palmmapvoice.VaultModule",
-      "expo.modules.palmmapvoice.TripNoticeModule"
+      "expo.modules.palmmapvoice.TripNoticeModule",
+      "expo.modules.palmmapvoice.ScreenGuardModule"
     ]
   }
 }

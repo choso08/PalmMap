@@ -34,6 +34,7 @@ import { optionsPerKey } from '../utils/tripOptions';
 import { distanceMeters } from '../utils/geometry';
 import { safeFileName } from '../utils/safeLink';
 import { timed } from './perfLog';
+import { verifySha256 } from './systemDownload';
 import * as Network from 'expo-network';
 
 /**
@@ -202,6 +203,7 @@ export async function downloadFeed(info: ScheduleFeedInfo): Promise<void> {
       partial,
     );
 
+    await verifySha256(downloaded, fileName(info) === info.ficheiro2 ? info.sha256v2 : info.sha256);
     const destination = dataFile(info);
     if (destination.exists) {
       destination.delete();
