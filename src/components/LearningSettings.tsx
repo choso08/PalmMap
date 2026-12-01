@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { setHomeWork } from '../services/homeWork';
 import {
@@ -8,6 +8,7 @@ import {
   canLearn,
   forgetLearnt,
   guessHomeWork,
+  hasBackgroundPermission,
   learningNeedsPermission,
   watchLearnt,
   type FrequentPlace,
@@ -73,12 +74,41 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
   const toggle = async (next: boolean) => {
     if (!next) {
       update('learnFromMovements', false);
-      // Turned off: offered to delete everything at once, not left lying.
+      // Turned off, the app no longer reads the position in the background,
+      // but Android keeps "Allow all the time" until the person lowers it
+      // (an app cannot give a permission back) — so it is said, with the way
+      // there (author's report, 1 December 2026: the system's "accessing your
+      // location" notice right after turning it off).
+      const lowerPermission = () =>
+        void hasBackgroundPermission().then((granted) => {
+          if (granted) {
+            Alert.alert(s.permissionTitle, s.permissionBody, [
+              { text: s.notNow, style: 'cancel' },
+              { text: s.openSettings, onPress: () => void Linking.openSettings() },
+            ]);
+          }
+        });
+      // Offered to delete everything at once, not left lying; then the
+      // permission, one question at a time.
       if (learnt?.places.length) {
-        Alert.alert(s.offTitle, undefined, [
-          { text: s.keep, style: 'cancel' },
-          { text: s.forget, style: 'destructive', onPress: () => void forgetLearnt() },
-        ]);
+        Alert.alert(
+          s.offTitle,
+          undefined,
+          [
+            { text: s.keep, style: 'cancel', onPress: lowerPermission },
+            {
+              text: s.forget,
+              style: 'destructive',
+              onPress: () => {
+                void forgetLearnt();
+                lowerPermission();
+              },
+            },
+          ],
+          { onDismiss: lowerPermission },
+        );
+      } else {
+        lowerPermission();
       }
       return;
     }

@@ -543,7 +543,7 @@ export async function askBackgroundPermission(): Promise<boolean> {
   }
 }
 
-async function hasBackgroundPermission(): Promise<boolean> {
+export async function hasBackgroundPermission(): Promise<boolean> {
   try {
     return (await Location.getBackgroundPermissionsAsync()).granted;
   } catch {

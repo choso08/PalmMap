@@ -1454,7 +1454,12 @@ function PalmMap() {
    * standing still.
    */
   useEffect(() => {
-    if (navigating || guiding) {
+    // Only with the app on screen. Android used to cut it in the background
+    // by itself; once "Allow all the time" is granted (for learning) it no
+    // longer does, and the blue dot's GPS went on in the background — after
+    // learning was turned off too (author's photo of the system's notice,
+    // 1 December 2026). Coming back asks a fresh reading anyway.
+    if (navigating || guiding || !appActive) {
       return;
     }
 
@@ -1508,7 +1513,7 @@ function PalmMap() {
       cancelled = true;
       stop?.();
     };
-  }, [navigating, guiding, drivingGps]);
+  }, [navigating, guiding, drivingGps, appActive]);
 
   /**
    * Following a transport trip: the GPS every two seconds (through the same

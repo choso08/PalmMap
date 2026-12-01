@@ -730,6 +730,14 @@ environment cannot reach.
   `keepChosen` in `App.tsx`).
   **"Depart at" also offers buses leaving up to 5 min before the time set**
   (`DEPART_LEEWAY_S` in `transitPlan.ts`, author's request the same day; never before now).
+- **No GPS in the background after learning is off** (author's photo of the system's "this
+  app is accessing your location" notice, 1 December 2026; not seen on a phone). Once "Allow
+  all the time" was granted for learning, Android no longer cut the blue dot's GPS
+  (`watchPositionIdle`) in the background, and it kept reading with learning off. It now runs
+  only with the app on screen (`appActive`). An app cannot give a permission back, so turning
+  learning off then says the location is still on "Allow all the time" and opens Android's
+  settings (`permissionTitle`, `hasBackgroundPermission`, `Linking.openSettings`), after the
+  delete question.
 - **Built in 7.0.71** (24 November): the trip notification with a progress bar, the ride's bus
   on the map, minimising a transport trip, replans keeping the chosen bus from a fresh
   position, and "depart at" offering buses from 5 min before.
