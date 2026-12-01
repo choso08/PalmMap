@@ -1574,6 +1574,65 @@ def tls_chains():
                 print("  ", line.strip())
 
 
+def _spki_pin(pem):
+    """The base64 SHA-256 of a certificate's public key: Android's <pin digest="SHA-256">."""
+    import subprocess
+    key = subprocess.run(["openssl", "x509", "-pubkey", "-noout"], input=pem.encode(),
+                         capture_output=True).stdout
+    der = subprocess.run(["openssl", "pkey", "-pubin", "-outform", "der"], input=key,
+                         capture_output=True).stdout
+    import base64, hashlib
+    return base64.b64encode(hashlib.sha256(der).digest()).decode()
+
+
+def _x509_field(pem, flag):
+    import subprocess
+    return subprocess.run(["openssl", "x509", "-noout", flag], input=pem.encode(),
+                          capture_output=True).stdout.decode().strip()
+
+
+def tls_pins():
+    """Every certificate each service sends, and the system root it ends on, with the SPKI
+    SHA-256 Android's network security config pins: to pin keys we have seen, not guessed."""
+    import subprocess, glob
+    section("TLS PINS")
+    hosts = ("github.com", "api.github.com", "objects.githubusercontent.com",
+             "release-assets.githubusercontent.com", "codeload.github.com",
+             "api.carrismetropolitana.pt", "nominatim.openstreetmap.org",
+             "routing.openstreetmap.de", "valhalla1.openstreetmap.de",
+             "tile.openstreetmap.org", "tiles.openfreemap.org", "overpass-api.de",
+             "photon.komoot.io", "api.openstreetmap.org")
+    for host in hosts:
+        try:
+            out = subprocess.run(
+                ["openssl", "s_client", "-connect", f"{host}:443", "-servername", host, "-showcerts"],
+                input=b"", capture_output=True, timeout=30).stdout.decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            print(host, "FAILED", e)
+            continue
+        pems = re.findall(r"-----BEGIN CERTIFICATE-----.*?-----END CERTIFICATE-----", out, re.S)
+        print(f"--- {host} ({len(pems)} sent)")
+        last = None
+        for pem in pems:
+            print("   ", _x509_field(pem, "-subject"), "|", _x509_field(pem, "-enddate"))
+            print("      pin", _spki_pin(pem))
+            last = pem
+        if last:
+            h = _x509_field(last, "-issuer_hash")
+            for root in glob.glob(f"/etc/ssl/certs/{h}.*"):
+                rp = open(root).read()
+                print("    root", _x509_field(rp, "-subject"), "|", _x509_field(rp, "-enddate"))
+                print("      pin", _spki_pin(rp))
+    section("BACKUP ROOTS")
+    wanted = ("DigiCert_Global_Root", "USERTrust", "ISRG_Root", "GTS_Root", "Sectigo",
+              "GlobalSign", "Baltimore", "Amazon_Root", "HARICA")
+    for f in sorted(glob.glob("/etc/ssl/certs/*.pem")):
+        name = f.rsplit("/", 1)[1]
+        if any(w in name for w in wanted):
+            pem = open(f).read()
+            print(f"{name}: {_spki_pin(pem)} | {_x509_field(pem, '-enddate')}")
+
+
 def post_json(url, payload, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"User-Agent": UA, "Content-Type": "application/json"})
