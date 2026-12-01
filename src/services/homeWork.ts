@@ -33,16 +33,32 @@ export interface PlaceLabel {
  * customised", 19 November 2026): bright enough for a white icon on top.
  */
 export const LABEL_COLOURS = [
-  '#0B7C74',
-  '#2563EB',
-  '#7C3AED',
-  '#DB2777',
-  '#DC2626',
-  '#EA580C',
-  '#CA8A04',
-  '#16A34A',
-  '#475569',
+  '#2456A4',
+  '#0F6E7A',
+  '#6A3FA0',
+  '#B4236B',
+  '#C62828',
+  '#C4561A',
+  '#9A6A00',
+  '#2E7D3A',
+  '#4E524C',
 ] as const;
+
+/**
+ * The colours labels were saved with before December 2026 (stock Tailwind
+ * shades), each to its place in today's list, so a label keeps its hue.
+ */
+const OLD_LABEL_COLOURS: Record<string, string> = {
+  '#0B7C74': '#0F6E7A',
+  '#2563EB': '#2456A4',
+  '#7C3AED': '#6A3FA0',
+  '#DB2777': '#B4236B',
+  '#DC2626': '#C62828',
+  '#EA580C': '#C4561A',
+  '#CA8A04': '#9A6A00',
+  '#16A34A': '#2E7D3A',
+  '#475569': '#4E524C',
+};
 
 /** The icon's colour on a label's colour: every `LABEL_COLOURS` takes white. */
 export const LABEL_INK = '#FFFFFF';
@@ -177,7 +193,9 @@ const labels = savedStore<PlaceLabel[]>('palmmap.etiquetas', [], (raw) =>
       id: l.id,
       name: l.name.slice(0, 40),
       icon: cleanIcon(l.icon),
-      colour: (LABEL_COLOURS as readonly string[]).includes(l.colour) ? l.colour : LABEL_COLOURS[0],
+      colour: (LABEL_COLOURS as readonly string[]).includes(l.colour)
+        ? l.colour
+        : (OLD_LABEL_COLOURS[l.colour] ?? LABEL_COLOURS[0]),
       place: isPlace(l.place) ? l.place : null,
     }))
     .slice(0, LABELS_MAX),

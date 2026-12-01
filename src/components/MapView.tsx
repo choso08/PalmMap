@@ -2679,7 +2679,7 @@ const styles = StyleSheet.create({
     borderBottomRightRadius: 2,
     borderWidth: 2,
     transform: [{ rotate: '45deg' }],
-    elevation: 4,
+    elevation: 1,
   },
   pinGlyph: {
     position: 'absolute',

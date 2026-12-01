@@ -45,7 +45,7 @@ function module(): PalmMapTripNotice | null {
 const NOTICE_ID = 7261;
 const CHANNEL = 'viagem';
 /** The app's accent, as `app.json`'s notification colour. */
-const ACCENT = '#0B7C74';
+const ACCENT = '#2456A4';
 /** Steps of the bar: fine enough to move, coarse enough to change rarely. */
 export const PROGRESS_STEPS = 100;
 

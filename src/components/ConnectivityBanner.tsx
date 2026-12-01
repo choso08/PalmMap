@@ -105,8 +105,8 @@ function makeStyles(theme: Theme) {
       marginHorizontal: 16,
       paddingHorizontal: 14,
       paddingVertical: 8,
-      borderRadius: 18,
-      elevation: 4,
+      borderRadius: 10,
+      elevation: 1,
     },
     off: {
       backgroundColor: theme.overlay,

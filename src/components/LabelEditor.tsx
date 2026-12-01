@@ -263,7 +263,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       backgroundColor: theme.accent,
       paddingHorizontal: 16,
       paddingVertical: 8,
-      borderRadius: 18,
+      borderRadius: 10,
     },
     saveText: { color: theme.onAccent, fontWeight: '700' },
     off: { opacity: 0.4 },
@@ -280,7 +280,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     previewPlace: { fontSize: 13, color: theme.textMuted },
     input: {
       backgroundColor: theme.surface,
-      borderRadius: 12,
+      borderRadius: 8,
       paddingHorizontal: 14,
       paddingVertical: 12,
       fontSize: 16,

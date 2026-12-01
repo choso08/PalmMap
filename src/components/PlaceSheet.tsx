@@ -172,7 +172,7 @@ export function PlaceSheet({
   })();
 
   const distance = from ? formatDistance(distanceMeters(from, place.coordinates)) : null;
-  const subtitle = [place.category, distance].filter(Boolean).join(' · ');
+  const subtitle = [place.category, distance].filter(Boolean).join(', ');
 
   const share = () => {
     const { latitude, longitude } = place.coordinates;
@@ -240,7 +240,7 @@ export function PlaceSheet({
               <Text style={{ color: statusLine.leadColour, fontWeight: '700' }}>
                 {statusLine.lead}
               </Text>
-              {statusLine.rest ? ` · ${statusLine.rest}` : ''}
+              {statusLine.rest ? `, ${statusLine.rest}` : ''}
             </Text>
           ) : null}
         </View>
@@ -423,14 +423,16 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
   return StyleSheet.create({
     container: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 28,
-      borderTopRightRadius: 28,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingTop: 10,
       paddingBottom: insets.bottom + 20,
-      elevation: 12,
+      elevation: 3,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.14,
-      shadowRadius: 18,
+      shadowOpacity: 0.07,
+      shadowRadius: 6,
       shadowOffset: { width: 0, height: -3 },
     },
     handleZone: {
@@ -475,7 +477,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 6,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     actionsRow: {
@@ -492,7 +494,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 6,
       paddingHorizontal: 16,
       paddingVertical: 9,
-      borderRadius: 20,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
@@ -524,7 +526,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     photo: {
       width: 150,
       height: 110,
-      borderRadius: 12,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
     },
     photoCredit: {

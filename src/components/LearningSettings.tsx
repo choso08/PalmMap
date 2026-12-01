@@ -286,7 +286,7 @@ function makeStyles(theme: Theme) {
     placeTitle: { fontSize: 14, color: theme.text },
     chip: {
       backgroundColor: theme.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 12,
       paddingVertical: 6,
     },

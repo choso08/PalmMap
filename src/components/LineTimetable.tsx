@@ -171,7 +171,7 @@ function makeStyles(theme: Theme) {
     day: {
       paddingHorizontal: 10,
       paddingVertical: 5,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.border,
     },

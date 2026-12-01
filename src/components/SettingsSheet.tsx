@@ -312,7 +312,7 @@ export function SettingsSheet({
         .map(([name, factor]) => `${name} ${formatFactor(factor)}`),
       // Seconds per 10 m climbed on foot (Naismith's is 60).
       ...(climb != null ? [s.climbPace(Math.round(climb * 10))] : []),
-    ].join(' · ');
+    ].join(', ');
   }, [pace, s, strings]);
 
   // Pull the header down to close (`useSwipeToClose`).
@@ -861,7 +861,7 @@ export function SettingsSheet({
                 style={styles.creditRow}
                 onPress={() => void Linking.openURL('https://routing.openstreetmap.de/about.html').catch(() => undefined)}
               >
-                <Text style={styles.creditName}>OSRM · FOSSGIS</Text>
+                <Text style={styles.creditName}>OSRM, FOSSGIS</Text>
                 <Text style={styles.creditRole}>{s.credits.osrm}</Text>
               </Pressable>
 
@@ -922,7 +922,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 6,
-      borderRadius: 20,
+      borderRadius: 12,
       backgroundColor: theme.surfaceMuted,
     },
     searchRow: {
@@ -932,7 +932,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       marginHorizontal: 20,
       marginTop: 12,
       paddingHorizontal: 12,
-      borderRadius: 22,
+      borderRadius: 12,
       backgroundColor: theme.surfaceMuted,
     },
     searchInput: {
@@ -968,7 +968,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignItems: 'center',
       gap: 6,
       paddingVertical: 14,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
@@ -991,7 +991,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       justifyContent: 'center',
       gap: 8,
       marginTop: 14,
-      borderRadius: 18,
+      borderRadius: 10,
       paddingVertical: 13,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
@@ -1019,7 +1019,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
      */
     falha: {
       backgroundColor: theme.surface,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.danger,
       padding: 14,
@@ -1050,7 +1050,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignSelf: 'flex-start',
       paddingVertical: 8,
       paddingHorizontal: 14,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: theme.background,
     },
     falhaBotaoTexto: {

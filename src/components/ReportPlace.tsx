@@ -122,7 +122,7 @@ function makeStyles(theme: Theme) {
       marginTop: 12,
       marginHorizontal: 20,
       padding: 14,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
       gap: 10,
     },
@@ -131,7 +131,7 @@ function makeStyles(theme: Theme) {
     chip: {
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,
@@ -159,7 +159,7 @@ function makeStyles(theme: Theme) {
     button: {
       paddingHorizontal: 16,
       paddingVertical: 9,
-      borderRadius: 20,
+      borderRadius: 12,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,

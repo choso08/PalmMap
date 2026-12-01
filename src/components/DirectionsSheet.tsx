@@ -347,7 +347,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 10,
-      borderRadius: 12,
+      borderRadius: 8,
       paddingHorizontal: 12,
       minHeight: 46,
       backgroundColor: theme.surfaceMuted,
@@ -384,7 +384,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       flex: 1,
       alignItems: 'center',
       paddingVertical: 9,
-      borderRadius: 20,
+      borderRadius: 12,
       backgroundColor: theme.surfaceMuted,
     },
     modeActive: {
@@ -393,7 +393,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     show: {
       marginHorizontal: 16,
       marginTop: 12,
-      borderRadius: 24,
+      borderRadius: 14,
       paddingVertical: 12,
       alignItems: 'center',
       backgroundColor: theme.accent,

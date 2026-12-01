@@ -151,7 +151,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     card: {
       backgroundColor: theme.surface,
-      borderRadius: 16,
+      borderRadius: 10,
       padding: 14,
       gap: 8,
     },

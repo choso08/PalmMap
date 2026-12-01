@@ -317,7 +317,7 @@ export function NavigationPanel({
         <View style={styles.summary}>
           <Text style={styles.remaining}>{formatDuration(seconds)}</Text>
           <Text style={styles.remainingLabel}>
-            {formatDistance(remainingMeters)} · {arrival}
+            {formatDistance(remainingMeters)}, {arrival}
           </Text>
         </View>
 
@@ -356,10 +356,12 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       paddingHorizontal: 20,
       borderBottomLeftRadius: 22,
       borderBottomRightRadius: 22,
-      elevation: 10,
+      elevation: 3,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: "#000000",
-      shadowOpacity: 0.25,
-      shadowRadius: 10,
+      shadowOpacity: 0.12,
+      shadowRadius: 3,
       shadowOffset: { width: 0, height: 3 },
     },
     bannerRow: {
@@ -401,7 +403,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 10,
       paddingHorizontal: 14,
       paddingVertical: 10,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: theme.overlay,
     },
     cameraText: {
@@ -442,7 +444,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       backgroundColor: theme.signFace,
       borderWidth: 4,
       borderColor: theme.signEdge,
-      elevation: 6,
+      elevation: 2,
     },
     limite: {
       minWidth: 34,
@@ -472,7 +474,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       borderBottomLeftRadius: 14,
       borderBottomRightRadius: 14,
       backgroundColor: theme.accentDeep,
-      elevation: 9,
+      elevation: 3,
     },
     thenText: {
       color: theme.onAccent,
@@ -489,10 +491,12 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignItems: "center",
       justifyContent: "center",
       backgroundColor: theme.surface,
-      elevation: 6,
+      elevation: 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: "#000000",
-      shadowOpacity: 0.2,
-      shadowRadius: 6,
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
       shadowOffset: { width: 0, height: 2 },
     },
     recenter: {
@@ -504,12 +508,14 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 6,
       paddingHorizontal: 16,
       paddingVertical: 11,
-      borderRadius: 24,
+      borderRadius: 14,
       backgroundColor: theme.surface,
-      elevation: 6,
+      elevation: 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: "#000000",
-      shadowOpacity: 0.2,
-      shadowRadius: 6,
+      shadowOpacity: 0.1,
+      shadowRadius: 2,
       shadowOffset: { width: 0, height: 2 },
     },
     recenterText: {
@@ -526,15 +532,17 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignItems: "center",
       gap: 14,
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 26,
-      borderTopRightRadius: 26,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 18,
       paddingTop: 16,
       paddingBottom: insets.bottom + 16,
-      elevation: 12,
+      elevation: 3,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: "#000000",
-      shadowOpacity: 0.14,
-      shadowRadius: 18,
+      shadowOpacity: 0.07,
+      shadowRadius: 6,
       shadowOffset: { width: 0, height: -3 },
     },
     summary: {

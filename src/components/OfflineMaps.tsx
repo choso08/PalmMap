@@ -239,11 +239,11 @@ export function OfflineMaps() {
           <Text style={styles.size}>
             {formatBytes(region.bytes)}
             {aDescarregar
-              ? ` · ${Math.round(progresso * 100)}%`
+              ? `, ${Math.round(progresso * 100)}%`
               : velho
-                ? ` · ${strings.offline.outdated}`
+                ? `, ${strings.offline.outdated}`
                 : guardado
-                  ? ` · ${strings.common.saved}`
+                  ? `, ${strings.common.saved}`
                   : ''}
           </Text>
 
@@ -336,7 +336,7 @@ export function OfflineMaps() {
                 <Text style={styles.name}>{label}</Text>
                 <Text style={styles.size}>
                   {strings.offline.zoneCount(zonas.length)}
-                  {guardadas > 0 ? ` · ${strings.offline.zonesSaved(guardadas)}` : ''}
+                  {guardadas > 0 ? `, ${strings.offline.zonesSaved(guardadas)}` : ''}
                 </Text>
               </View>
               {aDescarregar ? <ActivityIndicator size="small" color={theme.accent} /> : null}
@@ -370,7 +370,7 @@ function makeStyles(theme: Theme) {
       gap: 10,
       marginTop: 12,
       paddingHorizontal: 14,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,

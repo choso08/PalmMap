@@ -376,11 +376,11 @@ export function TransitSheet({
                   focusStop.lines.slice(0, 8).join(', '),
                 ]
                   .filter(Boolean)
-                  .join(' · ')
+                  .join(': ')
               : focusStation
                 ? [stationLabel(focusStation.kind), focusStation.locality]
                     .filter(Boolean)
-                    .join(' · ')
+                    .join(', ')
                 : strings.transit.subtitle}
           </Text>
         </View>
@@ -628,18 +628,20 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
   return StyleSheet.create({
     container: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 20,
       paddingTop: 10,
       paddingBottom: insets.bottom + 20,
       // In points, not a percentage: the panel is absolutely positioned, and
       // then the parent has no defined height to measure a percentage against.
       maxHeight: Dimensions.get('window').height * 0.72,
-      elevation: 12,
+      elevation: 3,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.14,
-      shadowRadius: 18,
+      shadowOpacity: 0.07,
+      shadowRadius: 6,
       shadowOffset: { width: 0, height: -3 },
     },
     handleZone: {
@@ -690,7 +692,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 4,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     loading: {

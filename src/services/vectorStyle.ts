@@ -65,7 +65,7 @@ interface Palette {
 }
 
 const LIGHT: Palette = {
-  land: '#F4F5F2',
+  land: '#F4F4F1',
   landcover: '#E9EEE4',
   green: '#D3E8CF',
   sand: '#F2ECDC',
@@ -84,14 +84,14 @@ const LIGHT: Palette = {
   path: '#A3A9B3',
   ferry: '#6FB4C0',
   boundary: '#9A8FB0',
-  text: '#0F172A',
-  textMinor: '#556070',
-  halo: '#F4F5F2',
+  text: '#181917',
+  textMinor: '#5B5E58',
+  halo: '#F4F4F1',
   waterText: '#2B6F7C',
 };
 
 const DARK: Palette = {
-  land: '#10151B',
+  land: '#131416',
   landcover: '#131A20',
   green: '#132219',
   sand: '#1E1C17',
@@ -112,9 +112,9 @@ const DARK: Palette = {
   path: '#3A434E',
   ferry: '#24505C',
   boundary: '#4A4560',
-  text: '#E6EDF3',
-  textMinor: '#8B97A3',
-  halo: '#0B0F14',
+  text: '#E8E8E5',
+  textMinor: '#9A9C9F',
+  halo: '#111214',
   waterText: '#5FA3B0',
 };
 

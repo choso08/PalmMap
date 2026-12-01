@@ -30,7 +30,7 @@ export function guideHeadline(
   if (step.type === 'walk') {
     return {
       title: step.toName ? g.walkTo(step.toName) : g.walkToDestination,
-      detail: `${formatDistance(step.meters)} · ${formatDuration(step.seconds)}`,
+      detail: `${formatDistance(step.meters)}, ${formatDuration(step.seconds)}`,
     };
   }
   if (progress.stop === 0) {

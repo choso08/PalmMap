@@ -76,7 +76,7 @@ function makeStyles(theme: Theme) {
     },
     input: {
       minHeight: 80,
-      borderRadius: 12,
+      borderRadius: 8,
       padding: 12,
       backgroundColor: theme.surfaceMuted,
       color: theme.text,
@@ -90,7 +90,7 @@ function makeStyles(theme: Theme) {
       gap: 8,
       marginTop: 10,
       paddingVertical: 11,
-      borderRadius: 22,
+      borderRadius: 12,
       backgroundColor: theme.accent,
     },
     buttonOff: {

@@ -153,8 +153,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
   return StyleSheet.create({
     container: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 20,
       paddingTop: 10,
       paddingBottom: insets.bottom + 20,
@@ -199,7 +199,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     close: {
       padding: 6,
-      borderRadius: 20,
+      borderRadius: 12,
       backgroundColor: theme.surfaceMuted,
     },
     chips: {
@@ -207,7 +207,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     chip: {
       maxWidth: 260,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
       paddingHorizontal: 12,

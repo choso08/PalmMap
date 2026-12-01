@@ -194,7 +194,7 @@ export function VehicleSheet({
           ) : null}
           <Text style={styles.updated}>
             {tr.vehicleUpdated(ago(now - vehicle.reportedAt))}
-            {refreshNote ? ` · ${refreshNote}` : ''}
+            {refreshNote ? `, ${refreshNote}` : ''}
           </Text>
         </View>
         <Pressable
@@ -233,7 +233,7 @@ export function VehicleSheet({
               <Text style={styles.statusName} numberOfLines={2}>
                 {(standingAt ?? next)?.name}
                 {!standingAt && nextEta !== null
-                  ? ` · ${formatDurationShort(Math.max(0, nextEta - now))}`
+                  ? `, ${formatDurationShort(Math.max(0, nextEta - now))}`
                   : ''}
               </Text>
             ) : null}
@@ -329,8 +329,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
   return StyleSheet.create({
     container: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 20,
       paddingTop: 10,
       paddingBottom: insets.bottom + 20,
@@ -390,7 +390,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 4,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     loading: {
@@ -408,7 +408,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     status: {
       backgroundColor: theme.surfaceMuted,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingHorizontal: 14,
       paddingVertical: 10,
       gap: 2,

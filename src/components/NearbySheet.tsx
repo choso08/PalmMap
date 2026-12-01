@@ -305,7 +305,7 @@ export function NearbySheet({
                         {row.destination}
                       </Text>
                       <Text style={[styles.minutes, row.live ? { color: theme.open } : null]}>
-                        {row.minutes.map((m) => (m <= 0 ? strings.saved.arriving : `${m}`)).join(' · ')}
+                        {row.minutes.map((m) => (m <= 0 ? strings.saved.arriving : `${m}`)).join(', ')}
                         {row.minutes.some((m) => m > 0) ? ' min' : ''}
                       </Text>
                     </View>
@@ -346,7 +346,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 6,
       paddingHorizontal: 12,
       paddingVertical: 6,
-      borderRadius: 16,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     alertsText: {
@@ -374,7 +374,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     card: {
       backgroundColor: theme.surface,
-      borderRadius: 16,
+      borderRadius: 10,
       padding: 14,
       gap: 8,
     },

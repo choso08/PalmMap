@@ -81,10 +81,10 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       backgroundColor: theme.surface,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: theme.border,
-      elevation: 12,
+      elevation: 3,
       shadowColor: '#000000',
-      shadowOpacity: 0.1,
-      shadowRadius: 8,
+      shadowOpacity: 0.05,
+      shadowRadius: 3,
       shadowOffset: { width: 0, height: -2 },
     },
     tab: {
@@ -96,7 +96,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     pill: {
       paddingHorizontal: 18,
       paddingVertical: 4,
-      borderRadius: 16,
+      borderRadius: 10,
     },
     pillOn: {
       backgroundColor: theme.surfaceMuted,

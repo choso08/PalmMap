@@ -169,16 +169,16 @@ export function Schedules() {
         <View style={styles.rowText}>
           <Text style={styles.name}>{timetableName(info)}</Text>
           <Text style={[styles.size, fora ? styles.expirado : null]}>
-            {stationLabel(info.kind as StationKind)} · {formatBytes(feedBytes(info))} ·{' '}
+            {stationLabel(info.kind as StationKind)}, {formatBytes(feedBytes(info))},{' '}
             {strings.schedules.stationCount(info.estacoes)}
             {/*
                   The expiry date has to be visible. An expired timetable gives
                   no answers, and without this one would not know why.
                 */}
             {fora
-              ? ` · ${strings.schedules.expired}`
+              ? `, ${strings.schedules.expired}`
               : info.fim
-                ? ` · ${strings.schedules.until(formatDate(info.fim))}`
+                ? `, ${strings.schedules.until(formatDate(info.fim))}`
                 : ''}
           </Text>
         </View>
@@ -256,7 +256,7 @@ export function Schedules() {
                 <Text style={styles.name}>{countryName(pais)}</Text>
                 <Text style={styles.size}>
                   {strings.schedules.feedCount(lista.length)}
-                  {guardados > 0 ? ` · ${strings.schedules.feedsSaved(guardados)}` : ''}
+                  {guardados > 0 ? `, ${strings.schedules.feedsSaved(guardados)}` : ''}
                 </Text>
               </View>
               {aDescarregar ? <ActivityIndicator size="small" color={theme.accent} /> : null}
@@ -284,7 +284,7 @@ function makeStyles(theme: Theme) {
       gap: 10,
       marginTop: 12,
       paddingHorizontal: 14,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,

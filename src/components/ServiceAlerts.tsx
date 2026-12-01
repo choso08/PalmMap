@@ -88,7 +88,7 @@ function makeStyles(theme: Theme) {
   return StyleSheet.create({
     box: {
       marginTop: 10,
-      borderRadius: 12,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
       paddingHorizontal: 12,
       paddingVertical: 4,

@@ -428,7 +428,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       backgroundColor: VIEWER.pill,
       paddingHorizontal: 12,
       paddingVertical: 4,
-      borderRadius: 12,
+      borderRadius: 8,
       overflow: 'hidden',
     },
     footer: {

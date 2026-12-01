@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
   box: {
     flex: 1,
     backgroundColor: '#0A0E10',
-    borderRadius: 14,
+    borderRadius: 8,
   },
   boxInner: {
     padding: 14,
@@ -132,7 +132,7 @@ const styles = StyleSheet.create({
   },
   button: {
     backgroundColor: '#2E7D8F',
-    borderRadius: 18,
+    borderRadius: 10,
     paddingVertical: 15,
     alignItems: 'center',
   },

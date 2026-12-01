@@ -155,7 +155,7 @@ export function TransitWhenPicker({ when, onChange }: Props) {
 
   const suffix = (unix: number) => {
     const off = dayOffset(unix);
-    return off === 0 ? '' : ` · ${dayName(off)}`;
+    return off === 0 ? '' : `, ${dayName(off)}`;
   };
   const label =
     when.kind === 'now'
@@ -340,7 +340,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       paddingLeft: 10,
       paddingRight: 6,
       paddingVertical: 6,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     chipText: {
@@ -354,8 +354,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     sheet: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 18,
       paddingTop: 10,
       paddingBottom: insets.bottom + 16,
@@ -375,7 +375,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     tabs: {
       flexDirection: 'row',
       backgroundColor: theme.surfaceMuted,
-      borderRadius: 12,
+      borderRadius: 8,
       padding: 3,
     },
     tab: {
@@ -386,10 +386,12 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     tabOn: {
       backgroundColor: theme.surface,
-      elevation: 2,
+      elevation: 1,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.12,
-      shadowRadius: 3,
+      shadowOpacity: 0.06,
+      shadowRadius: 2,
       shadowOffset: { width: 0, height: 1 },
     },
     tabText: {
@@ -406,7 +408,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     dayChip: {
       paddingHorizontal: 14,
       paddingVertical: 8,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
     },
@@ -434,7 +436,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       right: 0,
       top: ((VISIBLE - 1) / 2) * ITEM_H,
       height: ITEM_H,
-      borderRadius: 12,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
     },
     wheel: {
@@ -476,7 +478,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     cancel: {
       paddingHorizontal: 18,
       paddingVertical: 11,
-      borderRadius: 22,
+      borderRadius: 12,
     },
     cancelText: {
       fontSize: 15,
@@ -486,7 +488,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     set: {
       paddingHorizontal: 24,
       paddingVertical: 11,
-      borderRadius: 22,
+      borderRadius: 12,
       backgroundColor: theme.accent,
     },
     setText: {

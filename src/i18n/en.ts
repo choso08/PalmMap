@@ -69,8 +69,8 @@ export const en: typeof pt = {
     dragHint: 'Drag sideways to look around',
     back: 'Previous photo',
     forward: 'Next photo',
-    credit: (author: string | null) => `${author ? `© ${author} · ` : ''}CC BY-SA 4.0 · Panoramax`,
-    none: 'No street photos here. Streets with photos are orange.',
+    credit: (author: string | null) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, Panoramax`,
+    none: 'No photos here. Streets with photos are orange.',
     open: 'Street view',
   },
   labels: {
@@ -133,6 +133,7 @@ export const en: typeof pt = {
     home: 'Home',
     work: 'Work',
     set: 'Set',
+    unset: (name: string) => `${name} (not set)`,
     clear: 'Clear',
     changeHint: 'Long press to change',
     change: 'Change',
@@ -233,7 +234,7 @@ export const en: typeof pt = {
 
   place: {
     photosCredit: (sources: string) => `Photos: ${sources}`,
-    streetView: (sources: string) => `Street view · ${sources}`,
+    streetView: (sources: string) => `Street view: ${sources}`,
     route: 'Directions',
     addWaypoint: 'Add stop',
     report: 'Report',
@@ -325,7 +326,7 @@ export const en: typeof pt = {
   },
 
   network: {
-    offline: 'Offline · using downloaded maps and timetables',
+    offline: 'Offline. Using the downloaded maps and timetables.',
     backOnline: 'Back online',
   },
 
@@ -334,13 +335,13 @@ export const en: typeof pt = {
     walkTo: (stop: string) => `Walk to ${stop}`,
     walkToDestination: 'Walk to the destination',
     board: (line: string, headsign: string) =>
-      headsign ? `Take the ${line} → ${headsign}` : `Take the ${line}`,
-    leavesAt: (time: string, wait: string) => `Leaves at ${time} · in ${wait}`,
-    leavingNow: (time: string) => `Leaves at ${time} · now`,
+      headsign ? `Take the ${line} towards ${headsign}` : `Take the ${line}`,
+    leavesAt: (time: string, wait: string) => `Leaves at ${time}, in ${wait}`,
+    leavingNow: (time: string) => `Leaves now, at ${time}`,
     getOffAt: (stop: string) => `Get off at ${stop}`,
     getOffNext: (stop: string) => `Get off at the next stop: ${stop}`,
     stopsLeft: (n: number, time: string) =>
-      `${n === 1 ? '1 stop to go' : `${n} stops to go`} · ${time}`,
+      `${n === 1 ? '1 stop to go' : `${n} stops to go`}, ${time}`,
     arriveAt: (time: string) => `Arrive at ${time}`,
     arrived: 'You have arrived.',
     timetable: 'timetable, no delays',
@@ -394,10 +395,10 @@ export const en: typeof pt = {
 
   transit: {
     title: 'Transport near you',
-    subtitle: 'Carris Metropolitana · Lisbon area',
+    subtitle: 'Carris Metropolitana, Lisbon area',
     searching: 'Looking for stops…',
     loadingTimes: 'Checking times…',
-    offlineTimes: 'Offline. Download Carris Metropolitana\'s timetable in Settings to see times without a network.',
+    offlineTimes: 'Offline. To see times like this, download Carris Metropolitana\'s timetable in Settings.',
     timesFailed: "Couldn't get the departure times.",
     stopsFailed: 'Could not get the stops.',
     noneSoon: 'Nothing in the next 2 h.',
@@ -405,7 +406,7 @@ export const en: typeof pt = {
     stationsNearby: 'Stations nearby',
     noPosition: 'No GPS access.',
     outsideArea: 'No timetables for this area.',
-    noScheduleHere: 'No timetable downloaded. Get it in Settings → Timetables.',
+    noScheduleHere: 'No timetable downloaded. It is in Settings, Timetables.',
     scheduleOnly: 'Scheduled times, not live.',
     now: 'now',
     inMinutes: (n: number) => `${n} min`,
@@ -436,7 +437,7 @@ export const en: typeof pt = {
     getOffTitle: 'Get off at the next stop',
     reminderChannel: 'Bus arriving',
     reminderTitle: (line: string, min: number) => (min > 0 ? `The ${line} arrives in ${min} min` : `The ${line} is arriving`),
-    reminderBody: (stop: string, dest: string) => `${stop} → ${dest}`,
+    reminderBody: (stop: string, dest: string) => `At ${stop}, to ${dest}`,
     reminderDenied: 'Notifications are off for PalmMap.',
     stopsAway: (n: number) => (n === 0 ? 'at the stop' : n === 1 ? '1 stop away' : `${n} stops away`),
     reminderSet: 'Remind 5 min before',
@@ -449,7 +450,7 @@ export const en: typeof pt = {
     vehicleTerminus: 'Destination',
     getOffHere: 'Get off here',
     moreStops: (n: number, minutes: number | null) =>
-      `${n === 1 ? '1 stop' : `${n} stops`}${minutes !== null ? ` · ${minutes} min` : ''}`,
+      `${n === 1 ? '1 stop' : `${n} stops`}${minutes !== null ? `, ${minutes} min` : ''}`,
     kinds: {
       bus: 'Bus',
       train: 'Train',
@@ -475,21 +476,21 @@ export const en: typeof pt = {
   /** "Learn from my movements" (`LearningSettings.tsx`). */
   learning: {
     title: 'Learn from my movements',
-    hint: 'Follows you with the app closed; uses more battery.',
+    hint: 'Uses the GPS with the app closed. Uses more battery.',
     serviceTitle: 'PalmMap is learning',
     serviceBody: 'Paces and frequent places. Turn off in Settings.',
     deniedTitle: 'No "Allow all the time" location',
     deniedBody: 'To learn with the app closed, location must be set to "Allow all the time".',
     places: 'Frequent places',
     none: 'Nothing learnt yet.',
-    visits: (n: number, hours: number) => `${n} ${n === 1 ? 'visit' : 'visits'} · ${hours} h`,
+    visits: (n: number, hours: number) => `${n} ${n === 1 ? 'visit' : 'visits'}, ${hours} h`,
     looksHome: 'Looks like Home',
     looksWork: 'Looks like Work',
     setHome: 'Home',
     setWork: 'Work',
     show: 'Show on map',
     forget: 'Delete what it learnt',
-    privacy: 'Stays on this phone only, encrypted; nothing is sent or copied. Forgotten after 90 days.',
+    privacy: 'Kept encrypted on this phone. Never sent or copied. Places not visited for 90 days are forgotten.',
     offTitle: 'Also delete what it learnt?',
     offBody: 'Off, the app learns nothing more. What it learnt stays, if you like.',
     keep: 'Keep',
@@ -500,7 +501,7 @@ export const en: typeof pt = {
     forgetSureBody: 'The key that encrypts it is destroyed too. There is no way to undo this.',
     forgetConfirm: 'Delete for good',
     permissionTitle: 'Location still on "Allow all the time"',
-    permissionBody: 'The app no longer uses it in the background. To have Android not allow it either, change it to "Allow only while using the app".',
+    permissionBody: 'The app no longer uses it in the background. You can lower it to "Allow only while using the app".',
     notNow: 'Not now',
     openSettings: 'Open settings',
     forgetTitle: 'Delete everything it learnt?',
@@ -619,7 +620,7 @@ export const en: typeof pt = {
     backupFailed: 'The folder can no longer be reached. Choose another.',
     backupChange: 'Change folder',
     backupRestore: 'Restore a copy',
-    storageUsed: (maps: number, timetables: number) => `Country maps ${maps} MB · timetables ${timetables} MB`,
+    storageUsed: (maps: number, timetables: number) => `Maps ${maps} MB, timetables ${timetables} MB`,
 
     installUnfinished: 'The install did not finish',
     updateTitle: 'A new version is out',
@@ -681,11 +682,11 @@ export const en: typeof pt = {
     trailsModes: { off: 'Off', hiking: 'Walking', cycling: 'Cycling', mtb: 'MTB' },
     showPlaces: 'Show businesses on the map',
     showVehicles: 'Buses on the move',
-    showVehiclesCost: '~100–150 KB per refresh.',
+    showVehiclesCost: 'Between 100 and 150 KB per refresh.',
     vehiclesRefresh: 'Refresh every',
     vehiclesRefreshLabel: (s: string) => (s === '60' ? '1 min' : `${s} s`),
     vehiclesRefreshCost: (perHourMb: number) =>
-      `Up to ≈ ${perHourMb} MB an hour, less with the map still.`,
+      `Up to ${perHourMb} MB an hour, less with the map still.`,
     vehiclesIdleSlowdown: '3× less with the map still',
 
     tryAgain: 'Try again.',

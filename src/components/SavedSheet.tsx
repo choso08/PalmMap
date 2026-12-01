@@ -191,7 +191,7 @@ export function SavedSheet({
                   <LabelIcon icon={label.icon} size={15} colour={LABEL_INK} />
                 </View>
                 <Text style={styles.labelText} numberOfLines={1}>
-                  {label.place ? label.name : `${label.name} · ${strings.saved.set}`}
+                  {label.place ? label.name : strings.saved.unset(label.name)}
                 </Text>
               </Pressable>
             );
@@ -243,7 +243,7 @@ export function SavedSheet({
                         paidLeft ? strings.parked.paidUntil(clockOf(paidLeft)) : '',
                       ]
                         .filter(Boolean)
-                        .join(' · ')
+                        .join(', ')
                     : strings.parked.saveHere}
                 </Text>
               </View>
@@ -461,7 +461,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignItems: 'center',
       gap: 10,
       padding: 10,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.border,
     },
@@ -480,7 +480,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     paidChip: {
       paddingHorizontal: 10,
       paddingVertical: 5,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.border,
     },

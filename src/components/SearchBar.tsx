@@ -456,7 +456,7 @@ export function SearchBar({
                   color={theme.accent}
                 />
                 <Text style={styles.shortcutText}>
-                  {place ? strings.saved[kind] : `${strings.saved[kind]} · ${strings.saved.set}`}
+                  {place ? strings.saved[kind] : strings.saved.unset(strings.saved[kind])}
                 </Text>
               </Pressable>
             ) : null;
@@ -656,13 +656,15 @@ function makeStyles(theme: Theme) {
       // Equal on both sides: that is what centres the bar on screen.
       marginHorizontal: 14,
       backgroundColor: theme.surface,
-      // Cápsula bem arredondada, como a barra de pesquisa do Maps.
-      borderRadius: 28,
+      // A rounded rectangle with a hairline edge, not a floating pill.
+      borderRadius: 14,
       overflow: 'hidden',
-      elevation: 6,
+      elevation: 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.18,
-      shadowRadius: 8,
+      shadowOpacity: 0.09,
+      shadowRadius: 3,
       shadowOffset: { width: 0, height: 3 },
     },
     /**
@@ -672,6 +674,7 @@ function makeStyles(theme: Theme) {
     containerFocused: {
       marginHorizontal: 0,
       borderRadius: 0,
+      borderWidth: 0,
       elevation: 0,
       shadowOpacity: 0,
       flex: 1,
@@ -721,7 +724,7 @@ function makeStyles(theme: Theme) {
       gap: 6,
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 18,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
       backgroundColor: theme.surface,

@@ -53,7 +53,7 @@ export function StepsList({ visible, route, onClose }: StepsListProps) {
             <Text style={styles.title}>{strings.steps.title}</Text>
             {route ? (
               <Text style={styles.subtitle}>
-                {formatDistance(route.distanceMeters)} ·{' '}
+                {formatDistance(route.distanceMeters)},{' '}
                 {formatDuration(eta(route.distanceMeters, route.durationSeconds))}
               </Text>
             ) : null}
@@ -127,7 +127,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 6,
-      borderRadius: 20,
+      borderRadius: 12,
       backgroundColor: theme.surfaceMuted,
     },
     list: {

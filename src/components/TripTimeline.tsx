@@ -245,7 +245,7 @@ export function TripTimeline({
               }
             >
               <Text style={styles.detail}>
-                {strings.route.stopCount(leg.stops.length - 1)} ·{' '}
+                {strings.route.stopCount(leg.stops.length - 1)},{' '}
                 {formatDuration(leg.arrivesAt - leg.departsAt)}
               </Text>
               {middle.length > 0 ? (
@@ -380,7 +380,7 @@ function makeStyles(theme: Theme) {
       color: theme.text,
     },
     segment: {
-      borderRadius: 12,
+      borderRadius: 8,
     },
     current: {
       backgroundColor: theme.surfaceMuted,

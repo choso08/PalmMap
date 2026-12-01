@@ -173,8 +173,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     sheet: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 24,
-      borderTopRightRadius: 24,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 20,
       paddingTop: 16,
       paddingBottom: insets.bottom + 20,
@@ -203,7 +203,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     thumb: {
       width: '100%',
       aspectRatio: 1.25,
-      borderRadius: 14,
+      borderRadius: 8,
       alignItems: 'center',
       justifyContent: 'center',
       backgroundColor: theme.surfaceMuted,
@@ -263,7 +263,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 4,
       paddingHorizontal: 10,
       paddingVertical: 6,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
     },

@@ -87,8 +87,8 @@ export const pt = {
     dragHint: 'Arraste para os lados para rodar',
     back: 'Foto anterior',
     forward: 'Foto seguinte',
-    credit: (author: string | null) => `${author ? `© ${author} · ` : ''}CC BY-SA 4.0 · Panoramax`,
-    none: 'Sem fotos de rua aqui. As ruas com fotos estão a laranja.',
+    credit: (author: string | null) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, Panoramax`,
+    none: 'Sem fotos aqui. As ruas com fotos estão a laranja.',
     open: 'Vista de rua',
   },
   labels: {
@@ -151,6 +151,7 @@ export const pt = {
     home: 'Casa',
     work: 'Trabalho',
     set: 'Definir',
+    unset: (name: string) => `${name} (por definir)`,
     clear: 'Apagar',
     changeHint: 'Manter premido para mudar',
     change: 'Mudar',
@@ -254,7 +255,7 @@ export const pt = {
   place: {
     route: 'Direções',
     photosCredit: (sources: string) => `Fotos: ${sources}`,
-    streetView: (sources: string) => `Vista da rua · ${sources}`,
+    streetView: (sources: string) => `Vista da rua: ${sources}`,
     addWaypoint: 'Paragem',
     report: 'Reportar',
     reportTitle: 'O que está errado?',
@@ -345,7 +346,7 @@ export const pt = {
   },
 
   network: {
-    offline: 'Sem ligação · a usar mapas e horários guardados',
+    offline: 'Sem rede. A usar os mapas e horários guardados.',
     backOnline: 'De novo online',
   },
 
@@ -354,13 +355,13 @@ export const pt = {
     walkTo: (stop: string) => `Caminhe até ${stop}`,
     walkToDestination: 'Caminhe até ao destino',
     board: (line: string, headsign: string) =>
-      headsign ? `Apanhe o ${line} → ${headsign}` : `Apanhe o ${line}`,
-    leavesAt: (time: string, wait: string) => `Parte às ${time} · daqui a ${wait}`,
-    leavingNow: (time: string) => `Parte às ${time} · agora`,
+      headsign ? `Apanhe o ${line}, sentido ${headsign}` : `Apanhe o ${line}`,
+    leavesAt: (time: string, wait: string) => `Parte às ${time}, daqui a ${wait}`,
+    leavingNow: (time: string) => `Parte agora, às ${time}`,
     getOffAt: (stop: string) => `Saia em ${stop}`,
     getOffNext: (stop: string) => `Saia na próxima paragem: ${stop}`,
     stopsLeft: (n: number, time: string) =>
-      `${n === 1 ? 'falta 1 paragem' : `faltam ${n} paragens`} · ${time}`,
+      `${n === 1 ? 'falta 1 paragem' : `faltam ${n} paragens`}, ${time}`,
     arriveAt: (time: string) => `Chegada às ${time}`,
     arrived: 'Chegou ao destino.',
     timetable: 'horário, sem atrasos',
@@ -428,10 +429,10 @@ export const pt = {
 
   transit: {
     title: 'Transportes perto de si',
-    subtitle: 'Carris Metropolitana · área de Lisboa',
+    subtitle: 'Carris Metropolitana, área de Lisboa',
     searching: 'A procurar paragens…',
     loadingTimes: 'A ver as horas…',
-    offlineTimes: 'Sem ligação. Descarregue o horário da Carris Metropolitana em Definições para ver os horários sem rede.',
+    offlineTimes: 'Sem rede. Para ver horários assim, descarregue o da Carris Metropolitana em Definições.',
     timesFailed: 'Não foi possível obter as horas de passagem.',
     stopsFailed: 'Não foi possível obter as paragens.',
     noneSoon: 'Sem passagens nas próximas 2 h.',
@@ -439,7 +440,7 @@ export const pt = {
     stationsNearby: 'Estações perto',
     noPosition: 'Sem acesso ao GPS.',
     outsideArea: 'Sem horários para esta zona.',
-    noScheduleHere: 'Sem horário descarregado. Descarregue-o em Definições → Horários.',
+    noScheduleHere: 'Sem horário descarregado. Está em Definições, Horários.',
     scheduleOnly: 'Horário previsto, sem tempo real.',
     now: 'agora',
     inMinutes: (n: number) => `${n} min`,
@@ -472,7 +473,7 @@ export const pt = {
     getOffTitle: 'Sai na próxima',
     reminderChannel: 'Chegada do autocarro',
     reminderTitle: (line: string, min: number) => (min > 0 ? `O ${line} chega daqui a ${min} min` : `O ${line} está a chegar`),
-    reminderBody: (stop: string, dest: string) => `${stop} → ${dest}`,
+    reminderBody: (stop: string, dest: string) => `Em ${stop}, para ${dest}`,
     reminderDenied: 'As notificações estão desligadas para o PalmMap.',
     stopsAway: (n: number) => (n === 0 ? 'na paragem' : n === 1 ? 'a 1 paragem' : `a ${n} paragens`),
     reminderSet: 'Avisar 5 min antes',
@@ -485,7 +486,7 @@ export const pt = {
     vehicleTerminus: 'Destino',
     getOffHere: 'Sair aqui',
     moreStops: (n: number, minutes: number | null) =>
-      `${n === 1 ? '1 paragem' : `${n} paragens`}${minutes !== null ? ` · ${minutes} min` : ''}`,
+      `${n === 1 ? '1 paragem' : `${n} paragens`}${minutes !== null ? `, ${minutes} min` : ''}`,
     /** The modes a stop connects with on another network. */
     kinds: {
       bus: 'Autocarro',
@@ -512,21 +513,21 @@ export const pt = {
   /** "Learn from my movements" (`LearningSettings.tsx`). */
   learning: {
     title: 'Aprender com as minhas deslocações',
-    hint: 'Segue-o com a app fechada; gasta mais bateria.',
+    hint: 'Usa o GPS com a app fechada. Gasta mais bateria.',
     serviceTitle: 'PalmMap está a aprender',
     serviceBody: 'Ritmos e sítios frequentes. Desligue nas Definições.',
     deniedTitle: 'Sem localização "Permitir sempre"',
     deniedBody: 'Para aprender com a app fechada, a localização tem de estar em "Permitir sempre".',
     places: 'Sítios frequentes',
     none: 'Ainda nada aprendido.',
-    visits: (n: number, hours: number) => `${n} ${n === 1 ? 'visita' : 'visitas'} · ${hours} h`,
+    visits: (n: number, hours: number) => `${n} ${n === 1 ? 'visita' : 'visitas'}, ${hours} h`,
     looksHome: 'Parece Casa',
     looksWork: 'Parece Trabalho',
     setHome: 'Casa',
     setWork: 'Trabalho',
     show: 'Ver no mapa',
     forget: 'Apagar o que aprendeu',
-    privacy: 'Fica só neste telemóvel, cifrado; nada é enviado nem copiado. Esquece ao fim de 90 dias.',
+    privacy: 'Fica cifrado neste telemóvel. Não é enviado nem copiado. Sítios não visitados em 90 dias são esquecidos.',
     offTitle: 'Apagar também o que aprendeu?',
     offBody: 'Desligada, a app não aprende mais. O que já aprendeu fica, se quiser.',
     keep: 'Manter',
@@ -537,7 +538,7 @@ export const pt = {
     forgetSureBody: 'A chave que os cifra também é destruída. Não há forma de desfazer.',
     forgetConfirm: 'Apagar para sempre',
     permissionTitle: 'Localização ainda em "Permitir sempre"',
-    permissionBody: 'A app já não a usa em segundo plano. Para o Android também não deixar, mude para "Permitir só durante a utilização".',
+    permissionBody: 'A app já não a usa em segundo plano. Pode baixá-la para "Permitir só durante a utilização".',
     notNow: 'Agora não',
     openSettings: 'Abrir definições',
     forgetTitle: 'Apagar tudo o que aprendeu?',
@@ -657,7 +658,7 @@ export const pt = {
     backupFailed: 'A pasta deixou de estar acessível. Escolha outra.',
     backupChange: 'Mudar pasta',
     backupRestore: 'Restaurar uma cópia',
-    storageUsed: (maps: number, timetables: number) => `Mapas de países ${maps} MB · horários ${timetables} MB`,
+    storageUsed: (maps: number, timetables: number) => `Mapas ${maps} MB, horários ${timetables} MB`,
 
     updateTitle: 'Há uma versão nova',
     installUnfinished: 'A instalação não terminou',
@@ -719,11 +720,11 @@ export const pt = {
     trailsModes: { off: 'Não', hiking: 'A pé', cycling: 'Bicicleta', mtb: 'BTT' },
     showPlaces: 'Mostrar negócios no mapa',
     showVehicles: 'Autocarros a andar',
-    showVehiclesCost: '~100–150 KB por atualização.',
+    showVehiclesCost: 'Entre 100 e 150 KB por atualização.',
     vehiclesRefresh: 'Atualizar a cada',
     vehiclesRefreshLabel: (s: string) => (s === '60' ? '1 min' : `${s} s`),
     vehiclesRefreshCost: (perHourMb: number) =>
-      `Até ≈ ${perHourMb} MB por hora, menos com o mapa parado.`,
+      `Até ${perHourMb} MB por hora, menos com o mapa parado.`,
     vehiclesIdleSlowdown: '3× menos com o mapa parado',
 
     tryAgain: 'Tente novamente.',

@@ -125,7 +125,7 @@ export function UpdateSplash({ info, autoDownload, onDismiss, unfinished = false
             {unfinished ? strings.settings.installUnfinished : strings.settings.updateTitle}
           </Text>
           <Text style={styles.version}>
-            {info.version} · {formatBytes(info.bytes)}
+            {info.version}, {formatBytes(info.bytes)}
           </Text>
 
           {/*
@@ -149,7 +149,7 @@ export function UpdateSplash({ info, autoDownload, onDismiss, unfinished = false
                   onPress={() => void Linking.openURL(RELEASE_PAGE_URL(info.build))}
                 >
                   <Text style={styles.notesMore}>
-                    {strings.settings.moreChanges(info.notes.length - SPLASH_NOTES)} ·{' '}
+                    {strings.settings.moreChanges(info.notes.length - SPLASH_NOTES)},{' '}
                     <Text style={styles.notesLink}>{strings.settings.fullChangelog}</Text>
                   </Text>
                 </Pressable>
@@ -222,14 +222,16 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     card: {
       backgroundColor: theme.surface,
-      borderRadius: 26,
+      borderRadius: 14,
       padding: 24,
       gap: 12,
       alignItems: 'center',
-      elevation: 14,
+      elevation: 4,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.3,
-      shadowRadius: 20,
+      shadowOpacity: 0.15,
+      shadowRadius: 7,
       shadowOffset: { width: 0, height: 6 },
     },
     icon: {
@@ -306,7 +308,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       justifyContent: 'center',
       gap: 8,
       backgroundColor: theme.accent,
-      borderRadius: 16,
+      borderRadius: 10,
       paddingVertical: 14,
       marginTop: 4,
     },

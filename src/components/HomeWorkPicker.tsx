@@ -354,7 +354,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       marginHorizontal: 16,
       marginBottom: 8,
       paddingHorizontal: 14,
-      borderRadius: 24,
+      borderRadius: 14,
       backgroundColor: theme.surface,
       borderWidth: 1,
       borderColor: theme.border,

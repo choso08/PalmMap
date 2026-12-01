@@ -772,7 +772,7 @@ export function RoutePanel({
                     <Text style={styles.caminhoDetalhe} numberOfLines={1}>
                       {[formatDistance(op.distanceMeters), op.via ? strings.route.via(op.via) : '']
                         .filter(Boolean)
-                        .join(' · ')}
+                        .join(', ')}
                     </Text>
                   </View>
                   {options.length > 1 && i === fastest ? (
@@ -883,16 +883,18 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
   return StyleSheet.create({
     container: {
       backgroundColor: theme.surface,
-      borderTopLeftRadius: 30,
-      borderTopRightRadius: 30,
+      borderTopLeftRadius: 14,
+      borderTopRightRadius: 14,
       paddingHorizontal: 20,
       paddingTop: 10,
       // Above the system navigation bar.
       paddingBottom: insets.bottom + 24,
-      elevation: 12,
+      elevation: 3,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
       shadowColor: '#000000',
-      shadowOpacity: 0.14,
-      shadowRadius: 18,
+      shadowOpacity: 0.07,
+      shadowRadius: 6,
       shadowOffset: { width: 0, height: -3 },
     },
     handleZone: {
@@ -933,7 +935,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     closeButton: {
       padding: 4,
-      borderRadius: 18,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
     },
     status: {
@@ -961,7 +963,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 8,
       paddingHorizontal: 12,
       paddingVertical: 8,
-      borderRadius: 12,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
     },
     paragemNome: {
@@ -987,7 +989,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       marginTop: 10,
       paddingHorizontal: 12,
       paddingVertical: 7,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
       borderColor: theme.border,
     },
@@ -1003,7 +1005,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     trajeto: {
       paddingHorizontal: 14,
       paddingVertical: 11,
-      borderRadius: 16,
+      borderRadius: 10,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
@@ -1098,7 +1100,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 10,
       paddingHorizontal: 14,
       paddingVertical: 10,
-      borderRadius: 14,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.border,
     },
@@ -1136,7 +1138,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 6,
       paddingVertical: 9,
       paddingHorizontal: 6,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
@@ -1165,7 +1167,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       gap: 5,
       paddingVertical: 5,
       paddingHorizontal: 12,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
     },
@@ -1187,7 +1189,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       marginTop: 14,
       paddingHorizontal: 12,
       paddingVertical: 10,
-      borderRadius: 14,
+      borderRadius: 8,
       backgroundColor: theme.surfaceMuted,
     },
     busTimetable: {
@@ -1197,7 +1199,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       marginTop: 8,
       paddingVertical: 10,
       paddingHorizontal: 12,
-      borderRadius: 12,
+      borderRadius: 8,
       borderWidth: 1,
       borderColor: theme.accent,
     },
@@ -1231,7 +1233,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       justifyContent: 'center',
       gap: 8,
       backgroundColor: theme.accent,
-      borderRadius: 18,
+      borderRadius: 10,
       paddingVertical: 15,
     },
     buttonText: {
@@ -1244,7 +1246,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      borderRadius: 18,
+      borderRadius: 10,
       paddingVertical: 13,
       backgroundColor: theme.surfaceMuted,
       borderWidth: StyleSheet.hairlineWidth,

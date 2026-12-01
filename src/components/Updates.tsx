@@ -176,7 +176,7 @@ function makeStyles(theme: Theme) {
     },
     card: {
       backgroundColor: theme.surfaceMuted,
-      borderRadius: 16,
+      borderRadius: 10,
       padding: 14,
       gap: 12,
       borderWidth: 1,
@@ -239,7 +239,7 @@ function makeStyles(theme: Theme) {
       justifyContent: 'center',
       gap: 8,
       backgroundColor: theme.accent,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingVertical: 12,
     },
     buttonText: {
@@ -254,7 +254,7 @@ function makeStyles(theme: Theme) {
       gap: 8,
       borderWidth: 1,
       borderColor: theme.border,
-      borderRadius: 14,
+      borderRadius: 8,
       paddingVertical: 12,
     },
     checkText: {
