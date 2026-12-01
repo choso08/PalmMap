@@ -280,9 +280,9 @@ environment cannot reach.
   - **File names from the published manifests** (`mapas.json`, `horarios.json`) must be plain
     names (`safeFileName`); **the update APK must come from this repository's Releases**
     (`RELEASE_DOWNLOAD_PREFIX`, in `update.ts`).
-  - **The palette is "Lagoon"** (author: the sand/coral one felt heavy): cool near-white
-    surfaces, ink text, teal accent `#0B7C74` (4.5:1 on every light surface), violet
-    destination, amber businesses; dark is blue-grey with `#2DD4BF`. `theme.ts`,
+  - **The palette was "Lagoon"** (author: the sand/coral one felt heavy): cool near-white
+    surfaces, ink text, teal accent `#0B7C74`, violet destination, amber businesses; dark
+    blue-grey with `#2DD4BF`. **Replaced by "Chart" on 1 December 2026** (see above). `theme.ts`,
     `vectorStyle.ts` (the offline map), `tiles.ts`' empty colour and `app.json`'s
     notification colour changed together.
   - **"Update downloaded — Install" notification** (`updateNotice.ts`): posted when a download
@@ -730,6 +730,43 @@ environment cannot reach.
   `keepChosen` in `App.tsx`).
   **"Depart at" also offers buses leaving up to 5 min before the time set**
   (`DEPART_LEEWAY_S` in `transitPlan.ts`, author's request the same day; never before now).
+- **No longer looks generated, and a security pack** (author, 1 December 2026: "fed up with
+  the app looking AI-made… and make it bulletproof"; chose "the look" and "the text", and
+  "audit + extra hardening"; none seen on a phone, the native parts need a full build):
+  - **Palette "Chart"** (`theme.ts`): white paper, near-black ink, **cobalt** accent `#2456A4`
+    (dark `#86A9E8`), raspberry destination, amber businesses — off Tailwind's stock shades
+    (the old slate + teal). Also in `vectorStyle.ts`, `tiles.ts`, `tripNotice.ts`, `app.json`.
+    Label colours changed too; a label saved with an old colour keeps its hue
+    (`OLD_LABEL_COLOURS`, `homeWork.ts`).
+  - **Flat surfaces**: soft shadows cut to a hint (elevation ÷4, opacity ½) with a hairline
+    `theme.border` edge instead; corners 12–32 became 8–16 (circles left round); the search bar
+    is a rounded rectangle, not a pill.
+  - **Text**: no "·" separators, arrows or "≈"/"~" in screen text — commas, colons, words
+    ("Apanhe o 3601, sentido Cacilhas"); "Casa · Definir" is "Casa (por definir)"
+    (`saved.unset`). Keep it that way when adding text.
+  - **Certificate pinning** (`plugins/pins.json` → `withExtraTrust.js`): GitHub (updates,
+    manifests, maps) and the services that see where one searches and goes (Nominatim, Photon,
+    OSRM, Valhalla, Overpass, the OSM API) only accept chains holding one of the listed keys —
+    today's roots and intermediates (`sondar: tls_pins`) plus whole CA families as backups;
+    `expiration` 2028-01-01, after which Android stops pinning (an old install is never cut
+    off). **`scripts/check-pins.py` runs before every APK build** and fails it if a pinned host
+    no longer matches (checked on GitHub's runners: all 11 hosts ok, `sondar: check_pins`).
+    When it fails: probe `tls_pins`, add the new key, build. Tiles and imagery are not pinned.
+  - **SHA-256 of downloads**: `build-map.yml` writes `sha256`/`negociosSha256` and
+    `build-transit.py` `sha256`/`sha256v2` in the manifests; the app hashes the file natively
+    (`PalmMapDownloader.sha256`, off the JS thread) and refuses a mismatch (`verifySha256`,
+    `IntegrityError`) before the file takes its place. The update APK is checked against the
+    `digest` GitHub lists for each Release asset (`UpdateInfo.sha256`). Entries without a hash
+    (published before) are size-checked only, until regenerated — the scheduled runs use
+    `main`, so hashes appear once this is on `main`.
+  - **No screenshots of what was learnt** (`ScreenGuardModule.kt`, `useSecureScreen`):
+    FLAG_SECURE while the learnt places are on screen, set on the activity **and** every open
+    window of the app (a `Modal` is its own window and copies the flag only when created).
+  - **Audit**: links from OSM already filtered (`safeLink.ts`), manifests' file names
+    (`safeFileName`), update URL prefix, cleartext off, Auto Backup off, no logging of
+    positions. Fixed: another app's `geo:` label/search text is cut to 80/200 characters and
+    stripped of control characters (`geoLink.ts`); `Linking.openURL` calls on a place card
+    catch a refusal.
 - **No GPS in the background after learning is off** (author's photo of the system's "this
   app is accessing your location" notice, 1 December 2026; not seen on a phone). Once "Allow
   all the time" was granted for learning, Android no longer cut the blue dot's GPS
@@ -1511,9 +1548,10 @@ to produce an AAB. For Android Auto it is the only way — see that section.
 │   ├── eu-catalogue.py     # Open EU transport sources from the Mobility Database
 │   ├── catalogue-names.py  # English names of maps and timetables → src/i18n/catalogueNames.ts
 │   ├── probe.py            # Read-only probes run by the timetables workflow (`sondar`)
+│   ├── check-pins.py       # Before each build: the pinned certificates still match the servers
 │   └── probe-trips.js      # Runs the trip planning against the real API
 ├── modules/
-│   └── palmmap-voice/      # Our only native code: speech, compass, downloads, vault, trip notice (Kotlin)
+│   └── palmmap-voice/      # Our only native code: speech, compass, downloads, vault, trip notice, screen guard (Kotlin)
 ├── docs/
 │   └── project-brief-original.pdf
 ├── src/
@@ -1627,6 +1665,7 @@ to produce an AAB. For Android Auto it is the only way — see that section.
 ├── eas.json                  # Build profiles
 ├── map-regions.json          # Which countries are cut for offline, and at what detail
 ├── transit-feeds.json        # Where each operator's GTFS comes from
+├── plugins/                  # Expo config plugins: release signing, network security config + pins.json
 ├── metro.config.js           # Makes the bundler accept .pmtiles and .pbf
 ├── patches/                  # patch-package fixes to libraries (expo-speech's language tag)
 └── .github/workflows/
@@ -2450,7 +2489,9 @@ notice and Settings. Two copies would diverge, in the error handling nobody trie
 
 ### 6-J. Screen text — across the whole app
 
-**Write the minimum; what is implied is not written.** The author's request (November 2026),
+**Write the minimum; what is implied is not written.** No "·" separators, arrows (→) or
+"≈"/"~" in screen text either (December 2026: they made the app read as generated); commas,
+colons and words. The author's request (November 2026),
 for every screen. The Settings screen once had 4557 characters of explanations, went to 2609
 and then to **1190**: out went lines repeating the option's name, those explaining internals,
 and those telling users to run GitHub workflows. The why of each decision is this file; the

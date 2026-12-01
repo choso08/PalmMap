@@ -197,7 +197,7 @@ export function PlaceSheet({
       primary: true,
     },
     ...(phone
-      ? [{ key: 'call', icon: 'phone', label: s.call, onPress: () => void Linking.openURL(tel as string) }]
+      ? [{ key: 'call', icon: 'phone', label: s.call, onPress: () => void Linking.openURL(tel as string).catch(() => undefined) }]
       : []),
     {
       key: 'save',
@@ -211,7 +211,7 @@ export function PlaceSheet({
       : []),
     { key: 'share', icon: 'share-variant-outline', label: s.share, onPress: share },
     ...(website
-      ? [{ key: 'web', icon: 'web', label: s.website, onPress: () => void Linking.openURL(website) }]
+      ? [{ key: 'web', icon: 'web', label: s.website, onPress: () => void Linking.openURL(website).catch(() => undefined) }]
       : []),
     // Dropped pins (negative ids) are a point, not a business: nothing to report.
     ...(place.id > 0 || place.kindValue
@@ -299,7 +299,7 @@ export function PlaceSheet({
                   }
                   const link = webLink(p.uri);
                   if (link) {
-                    void Linking.openURL(link);
+                    void Linking.openURL(link).catch(() => undefined);
                   }
                 }}>
                 <Image
@@ -359,7 +359,7 @@ export function PlaceSheet({
         ) : null}
 
         {phone ? (
-          <Pressable onPress={() => void Linking.openURL(tel as string)} style={styles.detailRow}>
+          <Pressable onPress={() => void Linking.openURL(tel as string).catch(() => undefined)} style={styles.detailRow}>
             <MaterialCommunityIcons name="phone-outline" size={19} color={theme.textMuted} />
             <Text style={[styles.detailText, styles.link]} numberOfLines={1}>
               {phone}
@@ -368,7 +368,7 @@ export function PlaceSheet({
         ) : null}
 
         {website ? (
-          <Pressable onPress={() => void Linking.openURL(website)} style={styles.detailRow}>
+          <Pressable onPress={() => void Linking.openURL(website).catch(() => undefined)} style={styles.detailRow}>
             <MaterialCommunityIcons name="web" size={19} color={theme.textMuted} />
             <Text style={[styles.detailText, styles.link]} numberOfLines={1}>
               {website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}

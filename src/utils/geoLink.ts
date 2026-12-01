@@ -19,6 +19,14 @@ export interface GeoLink {
 
 const LAT_LON = /^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/;
 
+const LABEL_MAX = 80;
+const QUERY_MAX = 200;
+
+function clean(text: string, max: number): string {
+  // eslint-disable-next-line no-control-regex
+  return text.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, max).trim();
+}
+
 function decode(text: string): string {
   try {
     return decodeURIComponent(text.replace(/\+/g, ' '));
@@ -62,10 +70,12 @@ function queryParams(text: string): Record<string, string> {
 function fromQuery(q: string, fallback: Coordinates | null): GeoLink | null {
   const point = coordinatesIn(q);
   if (point) {
-    const label = /\(([^)]*)\)\s*$/.exec(q)?.[1]?.trim();
+    // Another app's text: kept short and free of control characters, it ends
+    // up on screen and, as a search, at Nominatim.
+    const label = clean(/\(([^)]*)\)\s*$/.exec(q)?.[1] ?? '', LABEL_MAX);
     return { coordinates: point, ...(label ? { label } : {}) };
   }
-  const text = q.trim();
+  const text = clean(q, QUERY_MAX);
   if (text) {
     return { query: text };
   }

@@ -59,6 +59,8 @@ possible, and to be useless to anyone but you:
   cloud backup is off. The one exception is when you tap "Home" or "Work" next to a learnt place:
   that point is sent to Nominatim to get its street name, as when you set Home any other way.
   "Show on the map" only moves the map there: the point is not looked up.
+- **Not on screenshots**: while the learnt places are on screen, Android blocks screenshots and
+  screen recording, and the recent-apps thumbnail is blank.
 - **Forgotten by itself** after 90 days without a visit.
 - **Deleted for good** from Settings → Navigation, or when turning the feature off: the data
   is removed and the encryption key destroyed.
@@ -70,3 +72,20 @@ updates, foreground service (navigation and learning), and starting after a rebo
 Android for the navigation service). No contacts, camera, microphone recording, storage or
 phone permissions. Voice search uses Android's own speech recogniser, which is Google's app on
 most phones.
+
+## Protection in transit and on downloads
+
+- **Encrypted connections only**: plain `http` is refused by the app (Android's cleartext
+  traffic is off in the release build).
+- **Certificate pinning** for the services that carry your searches, routes and the app's own
+  updates (GitHub, Nominatim, Photon, OSRM, Valhalla, Overpass, the OpenStreetMap API): the app
+  only accepts their certificates from the authorities listed in `plugins/pins.json`, so a
+  certificate from any other authority, or one installed on the phone, is refused. Every build
+  first checks those keys against the real servers. The pins expire on 1 January 2028; after
+  that an old install falls back to normal certificate checks rather than stopping working.
+- **Checked downloads**: country maps, business files and timetables are only used when their
+  SHA-256 matches the one published with them, and an update is only handed to Android's
+  installer when its SHA-256 matches the one GitHub lists for that Release. Android itself also
+  refuses an update signed with another key.
+- **Links from the map data are filtered**: a website or phone number from OpenStreetMap only
+  opens as `https`/`http` or a plain phone number.
