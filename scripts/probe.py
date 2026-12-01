@@ -1633,6 +1633,15 @@ def tls_pins():
             print(f"{name}: {_spki_pin(pem)} | {_x509_field(pem, '-enddate')}")
 
 
+
+def check_pins():
+    """Runs scripts/check-pins.py, the build's certificate-pin check, on its own."""
+    import subprocess
+    section("CHECK PINS")
+    r = subprocess.run([sys.executable, "scripts/check-pins.py"], capture_output=True, text=True)
+    print(r.stdout, r.stderr, "exit", r.returncode)
+
+
 def post_json(url, payload, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"User-Agent": UA, "Content-Type": "application/json"})
