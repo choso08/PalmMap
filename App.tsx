@@ -1082,6 +1082,8 @@ function PalmMap() {
    * next update tries again. This is extra information on the map, not the map.
    */
   const appActive = useAppActive();
+  /** The blue dot's watch asked for the permission once (start-up); after, it only checks. */
+  const idleWatchAsked = useRef(false);
 
   /**
    * Learning from the person's movements (`movementLearning.ts`, off by
@@ -1459,9 +1461,18 @@ function PalmMap() {
     // longer does, and the blue dot's GPS went on in the background — after
     // learning was turned off too (author's photo of the system's notice,
     // 1 December 2026). Coming back asks a fresh reading anyway.
-    if (navigating || guiding || !appActive) {
+    if (!appActive) {
+      // Nothing comes in the background now: a speed from before leaving
+      // would stay on the speedometer, and the 2 s pace, until a reading.
+      setDrivingGps(false);
+      setSpeedKmh(null);
       return;
     }
+    if (navigating || guiding) {
+      return;
+    }
+    const ask = !idleWatchAsked.current;
+    idleWatchAsked.current = true;
 
     let stop: (() => void) | null = null;
     let cancelled = false;
@@ -1501,6 +1512,7 @@ function PalmMap() {
       }),
       drivingGps ? DRIVING_GPS_INTERVAL_MS : 10000,
       drivingGps ? 0 : 50,
+      ask,
     ).then((fn) => {
       if (cancelled) {
         fn();

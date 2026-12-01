@@ -424,8 +424,24 @@ export async function watchPositionIdle(
    * It is the same trap navigation already avoids in the same way.
    */
   distanceIntervalMs = 50,
+  /**
+   * Whether a missing permission is asked for. Only the first run asks: the
+   * watch restarts each time the app comes back, and a permission dialog
+   * itself sends the app to the background and back — asking then opened a
+   * second dialog right after a refusal (§9: asking is the start-up's job).
+   */
+  askIfMissing = true,
 ): Promise<() => void> {
-  const granted = await requestPermission();
+  let granted = false;
+  if (askIfMissing) {
+    granted = await requestPermission();
+  } else {
+    try {
+      granted = (await Location.getForegroundPermissionsAsync()).granted;
+    } catch {
+      granted = false;
+    }
+  }
   if (!granted) {
     return () => undefined;
   }

@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { setHomeWork } from '../services/homeWork';
 import {
@@ -20,6 +20,23 @@ import type { Theme } from '../theme';
 import type { Coordinates, Place } from '../types/geo';
 
 const SHOWN_MAX = 6;
+
+/** Days since the oldest night or working day kept, or null when none is. */
+function daysLearnt(learnt: Learnt | null): number | null {
+  let oldest: string | null = null;
+  for (const place of learnt?.places ?? []) {
+    for (const day of [...place.nights, ...place.workdays]) {
+      if (oldest === null || day < oldest) {
+        oldest = day;
+      }
+    }
+  }
+  if (!oldest) {
+    return null;
+  }
+  const at = new Date(`${oldest}T12:00:00`).getTime();
+  return Number.isFinite(at) ? Math.max(1, Math.round((Date.now() - at) / 86_400_000)) : null;
+}
 
 /**
  * The "Learn from my movements" switch and what it learnt (Settings →
@@ -71,6 +88,47 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
     }
   };
 
+  /**
+   * Deleting weeks of learning is not one tap away (author, 1 December 2026:
+   * "too ordinary for deleting data that took so long"): the first question
+   * says what goes — how many places, over how many days — and that it cannot
+   * be undone; a second one asks again before anything is deleted. `after`
+   * runs whichever way it ends.
+   */
+  const confirmForget = (after?: () => void) => {
+    const count = learnt?.places.length ?? 0;
+    const days = daysLearnt(learnt);
+    Alert.alert(
+      s.forgetTitle,
+      s.forgetBody(count, days),
+      [
+        { text: strings.common.cancel, style: 'cancel', onPress: after },
+        {
+          text: s.forgetNext,
+          style: 'destructive',
+          onPress: () =>
+            Alert.alert(
+              s.forgetSureTitle,
+              s.forgetSureBody,
+              [
+                { text: s.keep, style: 'cancel', onPress: after },
+                {
+                  text: s.forgetConfirm,
+                  style: 'destructive',
+                  onPress: () => {
+                    void forgetLearnt();
+                    after?.();
+                  },
+                },
+              ],
+              { cancelable: true, onDismiss: after },
+            ),
+        },
+      ],
+      { cancelable: true, onDismiss: after },
+    );
+  };
+
   const toggle = async (next: boolean) => {
     if (!next) {
       update('learnFromMovements', false);
@@ -79,7 +137,11 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
       // (an app cannot give a permission back) — so it is said, with the way
       // there (author's report, 1 December 2026: the system's "accessing your
       // location" notice right after turning it off).
+      // Only from Android 10: before it, location had no "while using" choice
+      // and the background answer is the foreground one.
       const lowerPermission = () =>
+        Platform.OS === 'android' &&
+        Platform.Version >= 29 &&
         void hasBackgroundPermission().then((granted) => {
           if (granted) {
             Alert.alert(s.permissionTitle, s.permissionBody, [
@@ -93,19 +155,12 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
       if (learnt?.places.length) {
         Alert.alert(
           s.offTitle,
-          undefined,
+          s.offBody,
           [
             { text: s.keep, style: 'cancel', onPress: lowerPermission },
-            {
-              text: s.forget,
-              style: 'destructive',
-              onPress: () => {
-                void forgetLearnt();
-                lowerPermission();
-              },
-            },
+            { text: s.forget, style: 'destructive', onPress: () => confirmForget(lowerPermission) },
           ],
-          { onDismiss: lowerPermission },
+          { cancelable: true, onDismiss: lowerPermission },
         );
       } else {
         lowerPermission();
@@ -206,12 +261,7 @@ export function LearningSettings({ onShowPlace }: { onShowPlace?: (at: Coordinat
           {places.length ? (
             <Pressable
               style={styles.forgetRow}
-              onPress={() =>
-                Alert.alert(s.forgetTitle, undefined, [
-                  { text: strings.common.cancel, style: 'cancel' },
-                  { text: s.forget, style: 'destructive', onPress: () => void forgetLearnt() },
-                ])
-              }
+              onPress={() => confirmForget()}
             >
               <MaterialCommunityIcons name="delete-outline" size={19} color={theme.danger} />
               <Text style={styles.forgetText}>{s.forget}</Text>

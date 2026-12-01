@@ -737,7 +737,13 @@ environment cannot reach.
   only with the app on screen (`appActive`). An app cannot give a permission back, so turning
   learning off then says the location is still on "Allow all the time" and opens Android's
   settings (`permissionTitle`, `hasBackgroundPermission`, `Linking.openSettings`), after the
-  delete question.
+  delete question — only on Android 10+, where "while using" exists and the background answer
+  is its own. After a review: the watch asks for the permission on its first run only, then
+  checks (`askIfMissing`) — it restarts on each return, and a permission dialog is itself a
+  trip to the background; the speedometer's speed and the 2 s pace are reset on leaving.
+  **Deleting what was learnt asks twice** (author, same day: "too ordinary for data that took
+  so long"): how many places over how many days and that it cannot be recovered, then "Are you
+  sure?" with "Delete for good" (`confirmForget`, `daysLearnt`).
 - **Built in 7.0.71** (24 November): the trip notification with a progress bar, the ride's bus
   on the map, minimising a transport trip, replans keeping the chosen bus from a fresh
   position, and "depart at" offering buses from 5 min before.
