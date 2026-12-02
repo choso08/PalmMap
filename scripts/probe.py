@@ -3286,6 +3286,54 @@ def ev_mobie_docs():
             if "mobie" in u or "api" in u or "ocpi" in u:
                 print("   url:", u[:200])
 
+def fuel_europe():
+    """Open fuel prices in other European countries (author, 2 December 2026:
+    "can we get fuel data for European countries?"). Each official or
+    published source once: status, size, a sample, keys needed or not."""
+    import gzip
+
+    def get(url, accept="application/json", n=500, timeout=120, data=None):
+        req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Accept": accept,
+                                                              "Accept-Encoding": "gzip"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip" or body[:2] == b"\x1f\x8b":
+                    body = gzip.decompress(body)
+                hdr = {k: v for k, v in r.headers.items()
+                       if k.lower() in ("content-type", "access-control-allow-origin", "cache-control")}
+                print(f"  {r.status} {len(body)} B {hdr}")
+                print("  ", body[:n].decode("utf-8", "replace").replace("\n", " ")[:n])
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code}: {e.read()[:200]!r}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:160]}")
+
+    tries = [
+        ("Spain (MITECO, official)", "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"),
+        ("Italy (MIMIT prices CSV)", "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"),
+        ("Italy (MIMIT stations CSV)", "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"),
+        ("France (data.economie.gouv.fr)", "https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/prix-des-carburants-en-france-flux-instantane-v2/records?limit=1&select=id,latitude,longitude,gazole_prix,sp95_prix,e10_prix"),
+        ("Austria (E-Control, by region)", "https://api.e-control.at/sprit/1.0/search/gas-stations/by-region?code=9&type=BL&fuelType=DIE&includeClosed=false"),
+        ("Austria (E-Control, by place)", "https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=48.2082&longitude=16.3738&fuelType=SUP&includeClosed=false"),
+        ("Slovenia (goriva.si)", "https://goriva.si/api/v1/search/?position=46.0569,14.5058&radius=5000&franchise=&name="),
+        ("Croatia (MZOE)", "https://mzoe-gor.hr/data.gz"),
+        ("Germany (Tankerkoenig, no key)", "https://creativecommons.tankerkoenig.de/json/list.php?lat=52.52&lng=13.40&rad=2&sort=dist&type=all&apikey="),
+        ("Germany (Tankerkoenig demo key)", "https://creativecommons.tankerkoenig.de/json/list.php?lat=52.52&lng=13.40&rad=2&sort=dist&type=all&apikey=00000000-0000-0000-0000-000000000002"),
+        ("UK (CMA scheme: Asda)", "https://storelocator.asda.com/fuel_prices_data.json"),
+        ("UK (CMA scheme: Tesco)", "https://www.tesco.com/fuel_prices/fuel_prices_data.json"),
+        ("UK (CMA scheme: BP)", "https://www.bp.com/en_gb/united-kingdom/home/fuelprices/fuel_prices_data.json"),
+        ("Greece (fuelgr)", "https://www.fuelgr.gr/"),
+        ("Luxembourg (official maximum prices)", "https://data.public.lu/api/1/datasets/?q=carburant"),
+        ("Belgium (official maximum prices)", "https://economie.fgov.be/fr/themes/energie/prix-de-lenergie/prix-maximum-des-produits"),
+        ("Denmark (open data search)", "https://www.opendata.dk/api/3/action/package_search?q=benzinpris"),
+        ("Ireland (open data search)", "https://data.gov.ie/api/3/action/package_search?q=fuel%20price"),
+        ("Netherlands (open data search)", "https://data.overheid.nl/data/api/3/action/package_search?q=brandstofprijzen"),
+    ]
+    for name, url in tries:
+        section(name)
+        get(url)
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
