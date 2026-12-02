@@ -834,7 +834,11 @@ environment cannot reach.
   show this again" (`palmmap.avisoWebDispensado`); a bulleted list read as generated.
   **The home-screen icon is a full square** (`build-web.sh`, from the adaptive icon's two
   layers): iOS cuts its own corners and paints transparency black, so the APK's rounded icon
-  showed black corners; a maskable one for Android's "Install app". The microphone is not offered on web (`voiceAvailable`).
+  showed black corners; a maskable one for Android's "Install app". **Map icons load their @3x
+  drawing** (the export ships every scale under one hashed name; the 1x one stretched looked
+  pixelated). **A lost WebGL context remakes the map** where it was (`generation` in the web
+  `Map`): a phone's browser takes it away on switching apps and may not give it back, which
+  left a dark empty map (author's photo); the screenshots force a loss to check it. The microphone is not offered on web (`voiceAvailable`).
   About on Android links to the web version (`WEB_URL`). **How it updates**: the service
   worker asks the network first for the page, so each opening with a connection gets the
   latest published version — the iPhone's home-screen shortcut too; offline it opens the

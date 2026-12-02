@@ -642,7 +642,16 @@ export function Images({ images }: { images: Record<string, any> }) {
             setLoaded((n) => n + 1);
           }
         };
-        img.src = asset.uri;
+        // The @3x drawing beside the 1x one (the export ships every scale
+        // under the same hashed name): the 1x one, stretched on a phone's
+        // screen, drew pixelated icons (author's photo, December 2026).
+        const sharp = asset.uri.replace(/\.png(\?.*)?$/, '@3x.png$1');
+        img.onerror = () => {
+          if (img.src !== asset.uri) {
+            img.src = asset.uri;
+          }
+        };
+        img.src = sharp !== asset.uri ? sharp : asset.uri;
       } catch {
         // An image that does not load: its layer draws without it.
       }
