@@ -59,6 +59,10 @@ Module._load = function (pedido, ...resto) {
   if (pedido === 'expo') {
     return { requireOptionalNativeModule: () => null };
   }
+  // `accountKeys.ts` has a hook; nothing here renders.
+  if (pedido === 'react') {
+    return { useEffect: () => undefined, useState: (v) => [typeof v === 'function' ? v() : v, () => undefined] };
+  }
   if (pedido === 'expo-network') {
     return { getNetworkStateAsync: async () => ({ type: 'NONE' }), NetworkStateType: { WIFI: 'WIFI' } };
   }
