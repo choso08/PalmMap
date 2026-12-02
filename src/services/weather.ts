@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { OPEN_METEO_URL, REQUEST_TIMEOUT_MS, USER_AGENT, WEATHER_CACHE_MS } from './config';
+import { OPEN_METEO_URL, REQUEST_TIMEOUT_MS, USER_AGENT, UA_HEADERS, WEATHER_CACHE_MS } from './config';
 import type { Coordinates } from '../types/geo';
 import type { OpenMeteoForecast } from '../types/openMeteo';
 
@@ -42,7 +42,7 @@ function forecastFor(place: Coordinates): Promise<OpenMeteoForecast> {
         timeformat: 'unixtime',
       },
       timeout: REQUEST_TIMEOUT_MS,
-      headers: { 'User-Agent': USER_AGENT },
+      headers: { ...UA_HEADERS },
     })
     .then((r) => r.data);
   cache.set(key, { at: Date.now(), data });

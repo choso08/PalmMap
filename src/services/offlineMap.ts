@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import axios from 'axios';
 
 import { safeFileName } from '../utils/safeLink';
@@ -7,7 +8,7 @@ import { Asset } from 'expo-asset';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Network from 'expo-network';
 
-import { REQUEST_TIMEOUT_MS, USER_AGENT } from './config';
+import { REQUEST_TIMEOUT_MS, USER_AGENT, UA_HEADERS } from './config';
 import {
   hasSystemDownloader,
   systemDownload,
@@ -149,6 +150,11 @@ export async function installBundledAssets(): Promise<void> {
  * characters it needs.
  */
 export function glyphsTemplate(): string {
+  // The web version serves the same fonts next to the page
+  // (`scripts/build-web.sh` copies them to `glyphs/`).
+  if (Platform.OS === 'web' && typeof document !== 'undefined') {
+    return `${new URL('glyphs/', document.baseURI).href}{fontstack}/{range}.pbf`;
+  }
   return `${withSlash(GLYPHS.uri)}{fontstack}/{range}.pbf`;
 }
 
@@ -334,7 +340,7 @@ const MANIFEST_TIMEOUT_MS = 30000;
 async function fetchManifest(): Promise<OfflineRegion[]> {
   const response = await axios.get<Manifest>(`${BASE_URL}/mapas.json`, {
     timeout: MANIFEST_TIMEOUT_MS,
-    headers: { 'User-Agent': USER_AGENT },
+    headers: { ...UA_HEADERS },
     // **The manifest's address never changes, but its content does.** Each
     // workflow run replaces the file in the same Release, at the same
     // address; and GitHub serves these files through a content delivery

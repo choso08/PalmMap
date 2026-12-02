@@ -7,7 +7,7 @@ import * as Network from 'expo-network';
 import axios from 'axios';
 
 import { t } from '../i18n';
-import { RELEASES_API_URL, REQUEST_TIMEOUT_MS, USER_AGENT } from './config';
+import { RELEASES_API_URL, REQUEST_TIMEOUT_MS, USER_AGENT, UA_HEADERS } from './config';
 import {
   hasSystemDownloader,
   systemDownload,
@@ -160,7 +160,7 @@ export async function checkForUpdate(): Promise<UpdateInfo | null> {
       headers: {
         // GitHub refuses requests without a User-Agent. `Accept` pins the API
         // version, so a future change of format does not silently break this.
-        'User-Agent': USER_AGENT,
+        ...UA_HEADERS,
         Accept: 'application/vnd.github+json',
       },
     });

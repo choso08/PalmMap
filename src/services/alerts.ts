@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { CARRIS_BASE_URL, REQUEST_TIMEOUT_MS, USER_AGENT } from './config';
+import { CARRIS_BASE_URL, REQUEST_TIMEOUT_MS, USER_AGENT, UA_HEADERS } from './config';
 import type { CarrisAlert, CarrisAlertText } from '../types/transit';
 
 /**
@@ -76,7 +76,7 @@ export async function serviceAlerts(): Promise<ServiceAlert[]> {
     pending = axios
       .get<CarrisAlert[]>(`${CARRIS_BASE_URL}/alerts`, {
         timeout: REQUEST_TIMEOUT_MS,
-        headers: { 'User-Agent': USER_AGENT },
+        headers: { ...UA_HEADERS },
       })
       .then(({ data }) => {
         const now = Date.now() / 1000;

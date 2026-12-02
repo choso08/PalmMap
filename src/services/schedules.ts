@@ -8,7 +8,7 @@ import {
   REQUEST_TIMEOUT_MS,
   TRANSFER_MAX_WAIT_S,
   TRANSIT_WALK_MAX_M,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
   WALK_DETOUR,
   WALK_SPEED_MS,
 } from './config';
@@ -163,7 +163,7 @@ export async function listFeeds(): Promise<ScheduleFeedInfo[]> {
   try {
     const response = await axios.get<{ horarios: ScheduleFeedInfo[] }>(
       `${BASE_URL}/horarios.json`,
-      { timeout: REQUEST_TIMEOUT_MS, headers: { 'User-Agent': USER_AGENT } },
+      { timeout: REQUEST_TIMEOUT_MS, headers: { ...UA_HEADERS } },
     );
 
     // Everything is listed, Carris Metropolitana included (author's request,

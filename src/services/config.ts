@@ -6,6 +6,8 @@
  * to change, it changes here and not scattered across the code.
  */
 
+import { Platform } from 'react-native';
+
 /**
  * Nominatim requires a User-Agent that identifies who is making the requests.
  * Anonymous requests are refused. If this project changes owner or address,
@@ -26,6 +28,16 @@ export const DONATE_URL = '';
 export const FEEDBACK_URL = 'https://github.com/choso08/PalmMap/issues/new';
 
 export const USER_AGENT = 'PalmMap/1.0 (personal project; https://github.com/choso08/PalmMap)';
+
+/**
+ * The User-Agent as request headers. In a browser (the web version) none: the
+ * browser sends its own and a page cannot change it, and naming one turns a
+ * plain request into one the server must approve first (a CORS preflight),
+ * which not every service answers. The site's address goes as the Referer
+ * instead, which Nominatim's and the tile servers' rules accept.
+ */
+export const UA_HEADERS: Record<string, string> =
+  Platform.OS === 'web' ? {} : { 'User-Agent': USER_AGENT };
 
 /** Address search. */
 export const NOMINATIM_BASE_URL = 'https://nominatim.openstreetmap.org';

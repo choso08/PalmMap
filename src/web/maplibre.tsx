@@ -36,6 +36,12 @@ import { View } from 'react-native';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
+// MapLibre draws in a Web Worker, its own file: metro does not bundle it, so
+// `scripts/build-web.sh` puts it beside the page.
+if (typeof document !== 'undefined') {
+  maplibregl.setWorkerUrl(new URL('maplibre-gl-worker.mjs', document.baseURI).href);
+}
+
 type MapCtx = { map: maplibregl.Map | null; styleGen: number };
 const MapContext = createContext<MapCtx>({ map: null, styleGen: 0 });
 const SourceContext = createContext<string | null>(null);

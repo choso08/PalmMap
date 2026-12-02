@@ -58,7 +58,13 @@
       ]
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro",
+      "output": "single",
+      "name": "PalmMap",
+      "shortName": "PalmMap",
+      "themeColor": "#2456A4",
+      "backgroundColor": "#FFFFFF"
     },
     "plugins": [
       "@maplibre/maplibre-react-native",
@@ -91,6 +97,9 @@
       ],
       "./plugins/withReleaseSigning",
       "./plugins/withExtraTrust"
-    ]
+    ],
+    "experiments": {
+      "baseUrl": "/PalmMap"
+    }
   }
 }

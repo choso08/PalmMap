@@ -9,7 +9,7 @@ import {
   OVERPASS_FALLBACK_URL,
   OVERPASS_MIN_INTERVAL_MS,
   REQUEST_TIMEOUT_MS,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
 } from './config';
 import { createRateLimiter } from './rateLimit';
 import type { Bounds, Coordinates, Place } from '../types/geo';
@@ -29,7 +29,7 @@ const overpassClient = axios.create({
   baseURL: OVERPASS_BASE_URL,
   timeout: REQUEST_TIMEOUT_MS,
   headers: {
-    'User-Agent': USER_AGENT,
+    ...UA_HEADERS,
     // Overpass expects the query in a `data` field, like a form.
     'Content-Type': 'application/x-www-form-urlencoded',
   },

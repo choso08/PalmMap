@@ -9,7 +9,7 @@ import {
   CARRIS_LISBOA_FEED_ID,
   CARRIS_LISBOA_VEHICLES_URL,
   REQUEST_TIMEOUT_MS,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
   VEHICLE_MAX_AGE_S,
 } from './config';
 import type { Coordinates } from '../types/geo';
@@ -57,7 +57,7 @@ import type { CarrisVehicle } from '../types/transit';
 const client = axios.create({
   baseURL: CARRIS_BASE_URL,
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /** A moving bus, ready for the map. */
@@ -430,7 +430,7 @@ async function gtfsRtVehicles(
   const { data } = await axios.get<ArrayBuffer>(url, {
     responseType: 'arraybuffer',
     timeout: REQUEST_TIMEOUT_MS,
-    headers: { 'User-Agent': USER_AGENT },
+    headers: { ...UA_HEADERS },
   });
   const feed = transit_realtime.FeedMessage.decode(new Uint8Array(data));
   const now = Date.now() / 1000;

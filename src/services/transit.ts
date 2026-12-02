@@ -10,7 +10,7 @@ import {
   REQUEST_TIMEOUT_MS,
   TRANSIT_WALK_MAX_M,
   TRANSIT_WALK_WIDE_M,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
   TRANSFER_MAX_WAIT_S,
   WALK_DETOUR,
   WALK_SPEED_MS,
@@ -64,7 +64,7 @@ const schedule = createRateLimiter(CARRIS_MIN_INTERVAL_MS, { overlap: true });
 const client = axios.create({
   baseURL: CARRIS_BASE_URL,
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /** Failure talking to the bus service, with the reason already written out. */

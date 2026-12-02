@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { PANORAMAX_URL, STREET_VIEW_TAP_M, STREET_VIEW_TIMEOUT_MS, USER_AGENT } from './config';
+import { PANORAMAX_URL, STREET_VIEW_TAP_M, STREET_VIEW_TIMEOUT_MS, USER_AGENT, UA_HEADERS } from './config';
 import type { Coordinates } from '../types/geo';
 import type { PanoramaxPictureFeature, PanoramaxPicturesResponse } from '../types/photos';
 import { distanceMeters } from '../utils/geometry';
@@ -38,7 +38,7 @@ export interface StreetPicture {
 
 const client = axios.create({
   timeout: STREET_VIEW_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 function fromFeature(f: PanoramaxPictureFeature): StreetPicture | null {

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { REQUEST_TIMEOUT_MS, USER_AGENT, VALHALLA_URL } from './config';
+import { REQUEST_TIMEOUT_MS, USER_AGENT, UA_HEADERS, VALHALLA_URL } from './config';
 import type { Coordinates, Route, RouteStep } from '../types/geo';
 import type { OsrmManeuver } from '../types/osrm';
 import type {
@@ -42,7 +42,7 @@ const COSTING: Record<BikeType, Record<string, string | number>> = {
 
 const client = axios.create({
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /** Decodes Valhalla's shape: Google's polyline format with six decimals. */

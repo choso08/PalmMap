@@ -2,7 +2,7 @@ import axios from 'axios';
 
 import type { Coordinates } from '../types/geo';
 import type { OsmNoteResponse } from '../types/osmNote';
-import { OSM_API_URL, OSM_NOTE_TIMEOUT_MS, USER_AGENT } from './config';
+import { OSM_API_URL, OSM_NOTE_TIMEOUT_MS, USER_AGENT, UA_HEADERS } from './config';
 
 /**
  * Opens a note on OpenStreetMap at a place: "this shop closed", "the name
@@ -23,7 +23,7 @@ export async function createOsmNote(at: Coordinates, text: string): Promise<numb
       lon: at.longitude.toFixed(6),
       text,
     },
-    headers: { 'User-Agent': USER_AGENT },
+    headers: { ...UA_HEADERS },
     timeout: OSM_NOTE_TIMEOUT_MS,
   });
   const id = response.data?.properties?.id;

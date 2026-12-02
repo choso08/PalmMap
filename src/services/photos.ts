@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-import { PANORAMAX_URL, PHOTO_NEARBY_M, PHOTO_WIDTH, USER_AGENT } from './config';
+import { PANORAMAX_URL, PHOTO_NEARBY_M, PHOTO_WIDTH, USER_AGENT, UA_HEADERS } from './config';
 import type { Coordinates, PlaceDetails } from '../types/geo';
 import type { PanoramaxSearchResponse, WikidataEntityResponse } from '../types/photos';
 import { distanceMeters } from '../utils/geometry';
@@ -36,11 +36,11 @@ export interface PlacePhoto {
 
 const client = axios.create({
   timeout: 10000,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /** The headers each `Image` must send: Wikimedia asks every client to name itself. */
-export const PHOTO_HEADERS = { 'User-Agent': USER_AGENT };
+export const PHOTO_HEADERS = { ...UA_HEADERS };
 
 /** A Commons file name → a thumbnail of it, through Commons' own redirect. */
 function commonsThumb(file: string): string {

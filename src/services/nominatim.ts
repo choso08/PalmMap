@@ -7,7 +7,7 @@ import {
   PHOTON_BASE_URL,
   REQUEST_TIMEOUT_MS,
   SEARCH_TIMEOUT_MS,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
 } from './config';
 import { SupersededError, createRateLimiter } from './rateLimit';
 import type {
@@ -23,7 +23,7 @@ import { categoryLabel } from '../utils/categories';
 const client = axios.create({
   baseURL: NOMINATIM_BASE_URL,
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /**
@@ -250,7 +250,7 @@ const photonSchedule = createRateLimiter(NOMINATIM_MIN_INTERVAL_MS);
 const photon = axios.create({
   baseURL: PHOTON_BASE_URL,
   timeout: SEARCH_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /**

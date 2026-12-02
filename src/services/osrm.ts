@@ -8,7 +8,7 @@ import {
   OSRM_PROFILE_PATH,
   REQUEST_TIMEOUT_MS,
   ROUTE_MAX_KM,
-  USER_AGENT,
+  USER_AGENT, UA_HEADERS,
 } from './config';
 import { createRateLimiter } from './rateLimit';
 import type { Coordinates, Route, RouteStep } from '../types/geo';
@@ -20,7 +20,7 @@ import { type ElevationProfile, summariseHeights } from '../utils/elevation';
 
 const client = axios.create({
   timeout: REQUEST_TIMEOUT_MS,
-  headers: { 'User-Agent': USER_AGENT },
+  headers: { ...UA_HEADERS },
 });
 
 /**

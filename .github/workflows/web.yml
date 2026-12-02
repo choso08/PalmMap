@@ -1,0 +1,65 @@
+name: Web version
+
+# The web version of PalmMap (a PWA): the same app, built for the browser, so
+# an iPhone can use it from Safari's "Add to Home Screen" and a computer from
+# any browser. Built from the branch it runs on; screenshots of it in a
+# phone-sized browser come out as an artifact. Published on GitHub Pages only
+# when asked (`publicar`), and only from main.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "Publish on GitHub Pages (main only)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: web
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: pip install Pillow
+      - name: Build
+        run: scripts/build-web.sh
+      - name: Screenshots
+        run: |
+          npm i --no-save playwright
+          npx playwright install --with-deps chromium
+          mkdir -p /tmp/site && cp -r dist-web /tmp/site/PalmMap
+          (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
+          sleep 2
+          node scripts/web-screenshots.js http://localhost:8080/PalmMap/ shots
+      - uses: actions/upload-artifact@v4
+        with:
+          name: web-screenshots
+          path: shots
+      - uses: actions/upload-pages-artifact@v3
+        if: inputs.publicar && github.ref == 'refs/heads/main'
+        with:
+          path: dist-web
+
+  deploy:
+    needs: build
+    if: inputs.publicar && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
