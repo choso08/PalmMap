@@ -3,7 +3,7 @@ import { PANORAMAX_URL, STREET_VIEW_TAP_M, STREET_VIEW_TIMEOUT_MS, USER_AGENT, U
 import type { Coordinates } from '../types/geo';
 import type { PanoramaxPictureFeature, PanoramaxPicturesResponse } from '../types/photos';
 import { distanceMeters } from '../utils/geometry';
-import { mapillaryById, mapillaryNear } from './mapillary';
+import { mapillaryById, mapillaryCandidates } from './mapillary';
 
 /**
  * Street view from Panoramax, the open street-level photo service (OSM France
@@ -74,27 +74,106 @@ function fromFeature(f: PanoramaxPictureFeature): StreetPicture | null {
 }
 
 /**
- * The picture nearest a point, within `radius` metres, or null: Panoramax's
- * and, with the person's Mapillary key, Mapillary's, the nearer of the two.
+ * Pictures near the tap counted as "here": the nearest, and any within this
+ * many metres more. Among them the newest is shown, as Google's street view
+ * opens on its latest pictures of a street (author, 2 December 2026).
+ */
+const SAME_SPOT_M = 20;
+
+/**
+ * The other dates at the place last tapped, by the id of the picture shown
+ * for it: one picture per month, the nearest of that month, newest first.
+ */
+const datesFor = new Map<string, StreetPicture[]>();
+
+/** The dates to choose from at the place a picture was opened for (empty: just one). */
+export function otherDates(id: string): StreetPicture[] {
+  return datesFor.get(id) ?? [];
+}
+
+/** "2024-03" of a picture, or "" when its date is unknown. */
+export function monthOf(p: StreetPicture): string {
+  if (p.takenAt == null) {
+    return '';
+  }
+  const d = new Date(p.takenAt);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/**
+ * The picture to open for a tap, within `radius` metres, or null:
+ * Panoramax's and, with the person's Mapillary key, Mapillary's. Of those at
+ * the nearest spot the newest; the older ones stay as dates to choose from
+ * (`otherDates`).
  */
 export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): Promise<StreetPicture | null> {
   const [open, mapillary] = await Promise.all([
-    panoramaxNear(at, radius).catch((error) => error as Error),
-    mapillaryNear(at, radius).catch(() => null),
+    panoramaxCandidates(at, radius).catch((error) => error as Error),
+    mapillaryCandidates(at, radius).catch(() => [] as StreetPicture[]),
   ]);
-  if (mapillary) {
-    pictures.set(mapillary.id, Promise.resolve(mapillary));
-  }
-  if (open instanceof Error) {
-    if (mapillary) {
-      return mapillary;
-    }
+  if (open instanceof Error && mapillary.length === 0) {
     throw open;
   }
-  if (open && mapillary) {
-    return distanceMeters(at, mapillary.coordinates) < distanceMeters(at, open.coordinates) ? mapillary : open;
+  const all = [...(open instanceof Error ? [] : open), ...mapillary]
+    .map((p) => ({ p, d: distanceMeters(at, p.coordinates) }))
+    .filter((c) => c.d <= radius);
+  if (all.length === 0) {
+    return null;
   }
-  return open ?? mapillary;
+  const nearest = Math.min(...all.map((c) => c.d));
+  const newest = (x: StreetPicture, y: StreetPicture) => (y.takenAt ?? 0) - (x.takenAt ?? 0);
+  const spot = all.filter((c) => c.d <= nearest + SAME_SPOT_M).map((c) => c.p);
+  spot.sort(newest);
+  const chosen = await complete(spot[0]);
+  if (!chosen) {
+    return null;
+  }
+  // One per month, the nearest of each; the chosen one stands for its month.
+  const byMonth = new Map<string, { p: StreetPicture; d: number }>();
+  byMonth.set(monthOf(chosen), { p: chosen, d: -1 });
+  for (const c of all) {
+    const month = monthOf(c.p);
+    const kept = byMonth.get(month);
+    if (month && (!kept || c.d < kept.d)) {
+      byMonth.set(month, c);
+    }
+  }
+  const dates = [...byMonth.values()].map((c) => c.p).filter((p) => monthOf(p) !== '');
+  dates.sort(newest);
+  if (dates.length > 1) {
+    datesFor.set(chosen.id, dates);
+  }
+  return chosen;
+}
+
+/**
+ * A picture from a search, ready to show: Mapillary's asked by id (its
+ * sequence comes with it); a Panoramax one without sequence links asks its
+ * item for them, or it would never walk (‹ › stay off).
+ */
+function complete(p: StreetPicture): Promise<StreetPicture | null> {
+  if (p.source === 'mapillary') {
+    return pictureById(p.id);
+  }
+  if (!p.prev && !p.next && p.collection) {
+    const full = askPicture(p.id, p.collection)
+      .then((x) => x ?? p)
+      .catch(() => p);
+    pictures.set(p.id, full);
+    return full;
+  }
+  pictures.set(p.id, Promise.resolve(p));
+  return Promise.resolve(p);
+}
+
+async function panoramaxCandidates(at: Coordinates, radius: number): Promise<StreetPicture[]> {
+  const dLat = radius / 111320;
+  const dLon = dLat / Math.cos((at.latitude * Math.PI) / 180);
+  const bbox = [at.longitude - dLon, at.latitude - dLat, at.longitude + dLon, at.latitude + dLat]
+    .map((n) => n.toFixed(6))
+    .join(',');
+  const { data } = await client.get<PanoramaxPicturesResponse>(`${PANORAMAX_URL}/search?bbox=${bbox}&limit=100`);
+  return (data.features ?? []).map(fromFeature).filter((p): p is StreetPicture => p !== null);
 }
 
 /**

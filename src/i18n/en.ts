@@ -65,6 +65,7 @@ export const en: typeof pt = {
     title: 'Street view',
     layer: 'Street view',
     taken: (date: string) => `Photo from ${date}`,
+    moreDates: 'Other dates',
     failed: 'Could not open the photo.',
     dragHint: 'Drag to look around, pinch to zoom',
     back: 'Previous photo',

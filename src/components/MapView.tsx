@@ -1319,9 +1319,11 @@ export function MapView({
 
       {/*
         Street view's coverage (Panoramax): where street-level pictures exist,
-        in orange as in its own viewer — lines for the sequences, dots for the
-        pictures from zoom 15. Over the map, under our pins and route. Only
-        what is on screen is asked, like any tile.
+        in orange as in its own viewer — thin lines for the sequences only, as
+        Google's blue streets: a dot per picture made a busy street a solid
+        band (author's screenshot, 2 December 2026). A tap opens the newest
+        picture there, older dates in the viewer. Over the map, under our pins
+        and route. Only what is on screen is asked, like any tile.
       */}
       {streetView ? (
         <VectorSource
@@ -1344,22 +1346,8 @@ export function MapView({
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
               'line-color': STREET_VIEW_COLOUR,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 3, 16, 5, 20, 7],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 1.5, 16, 2.5, 20, 4],
               'line-opacity': 0.85,
-            }}
-          />
-          <Layer
-            key="panoramax-pictures"
-            id="panoramax-pictures"
-            type="circle"
-            beforeId={OVERLAY_FLOOR}
-            source-layer="pictures"
-            minzoom={15}
-            paint={{
-              'circle-color': STREET_VIEW_COLOUR,
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 6, 22, 9],
-              'circle-stroke-color': '#ffffff',
-              'circle-stroke-width': 1.5,
             }}
           />
         </VectorSource>
@@ -1394,22 +1382,8 @@ export function MapView({
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
             paint={{
               'line-color': MAPILLARY_COLOUR,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 3, 16, 5, 20, 7],
+              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 1.5, 16, 2.5, 20, 4],
               'line-opacity': 0.8,
-            }}
-          />
-          <Layer
-            key="mapillary-pictures"
-            id="mapillary-pictures"
-            type="circle"
-            beforeId={OVERLAY_FLOOR}
-            source-layer="image"
-            minzoom={15}
-            paint={{
-              'circle-color': MAPILLARY_COLOUR,
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 6, 22, 9],
-              'circle-stroke-color': '#ffffff',
-              'circle-stroke-width': 1.5,
             }}
           />
         </VectorSource>

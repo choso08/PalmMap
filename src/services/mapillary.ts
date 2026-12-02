@@ -4,7 +4,6 @@ import { accountKey, accountKeyNow } from './accountKeys';
 import { STREET_VIEW_TIMEOUT_MS, UA_HEADERS } from './config';
 import type { Coordinates } from '../types/geo';
 import type { MapillaryImage, MapillaryList } from '../types/mapillary';
-import { distanceMeters } from '../utils/geometry';
 import type { StreetPicture } from './streetView';
 
 /**
@@ -86,11 +85,15 @@ export function hasMapillary(): boolean {
   return accountKeyNow('mapillary') != null;
 }
 
-/** The Mapillary picture nearest a point within `radius` m, or null (and null without a token). */
-export async function mapillaryNear(at: Coordinates, radius: number): Promise<StreetPicture | null> {
+/**
+ * Mapillary's pictures within `radius` m of a point (none without a token),
+ * without their sequence: the one chosen is asked again by id
+ * (`mapillaryById`) for that.
+ */
+export async function mapillaryCandidates(at: Coordinates, radius: number): Promise<StreetPicture[]> {
   const token = await accountKey('mapillary');
   if (!token) {
-    return null;
+    return [];
   }
   const dLat = radius / 111320;
   const dLon = dLat / Math.cos((at.latitude * Math.PI) / 180);
@@ -98,20 +101,31 @@ export async function mapillaryNear(at: Coordinates, radius: number): Promise<St
     .map((n) => n.toFixed(6))
     .join(',');
   const { data } = await client.get<MapillaryList<MapillaryImage>>(`${GRAPH_URL}/images`, {
-    params: { fields: FIELDS, bbox, limit: 50, access_token: token },
+    params: { fields: FIELDS, bbox, limit: 100, access_token: token },
   });
-  let best: { m: MapillaryImage; d: number } | null = null;
+  const found: StreetPicture[] = [];
   for (const m of data.data ?? []) {
     const point = m.computed_geometry?.coordinates ?? m.geometry?.coordinates;
     if (!point || !m.thumb_2048_url) {
       continue;
     }
-    const d = distanceMeters(at, { latitude: point[1], longitude: point[0] });
-    if (d <= radius && (!best || d < best.d)) {
-      best = { m, d };
-    }
+    const azimuth = m.computed_compass_angle ?? m.compass_angle;
+    found.push({
+      id: `mly:${m.id}`,
+      source: 'mapillary',
+      collection: m.sequence ?? '',
+      coordinates: { latitude: point[1], longitude: point[0] },
+      uri: m.thumb_2048_url,
+      thumbUri: m.thumb_256_url ?? null,
+      azimuth: typeof azimuth === 'number' ? azimuth : null,
+      spherical: m.is_pano === true,
+      takenAt: typeof m.captured_at === 'number' ? m.captured_at : null,
+      author: m.creator?.username ?? null,
+      prev: null,
+      next: null,
+    });
   }
-  return best ? fromImage(best.m, token) : null;
+  return found;
 }
 
 /** One Mapillary picture by its `mly:<id>`. */

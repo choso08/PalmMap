@@ -83,6 +83,7 @@ export const pt = {
     title: 'Vista de rua',
     layer: 'Vista de rua',
     taken: (date: string) => `Foto de ${date}`,
+    moreDates: 'Outras datas',
     failed: 'Não foi possível abrir a foto.',
     dragHint: 'Arraste para olhar à volta, belisque para ampliar',
     back: 'Foto anterior',

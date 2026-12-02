@@ -1,11 +1,11 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { PanoramaView, type PanoramaEvent, type PanoramaHandle } from './PanoramaView';
 import { PHOTO_HEADERS } from '../services/photos';
-import { openPictureNear, pictureById, preloadAround, type StreetPicture } from '../services/streetView';
+import { monthOf, openPictureNear, otherDates, pictureById, preloadAround, type StreetPicture } from '../services/streetView';
 import { useLanguage, useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 import type { Coordinates } from '../types/geo';
@@ -60,6 +60,12 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   const looking = useRef<number | null>(null);
   /** Facing against the sequence (looking back in a 360° picture). */
   const [facingBack, setFacingBack] = useState(false);
+  /**
+   * The other dates at the place tapped, newest first (`otherDates`), as
+   * Google's "see more dates"; gone once one walks away from it.
+   */
+  const [dates, setDates] = useState<StreetPicture[]>(() => (picture ? otherDates(picture.id) : []));
+  const [datesOpen, setDatesOpen] = useState(false);
 
   const present = (next: StreetPicture) => {
     setShown(next);
@@ -83,6 +89,8 @@ export function StreetViewSheet({ picture, onClose }: Props) {
     setFacingBack(false);
     setFullFor(null);
     setPlain(false);
+    setDates(picture ? otherDates(picture.id) : []);
+    setDatesOpen(false);
     looking.current = null;
     asking.current += 1;
   }
@@ -111,6 +119,8 @@ export function StreetViewSheet({ picture, onClose }: Props) {
     const token = ++asking.current;
     setLoading(true);
     setFailed(false);
+    setDates([]);
+    setDatesOpen(false);
     pictureById(id, shown.collection || undefined)
       .then((next) => {
         if (token !== asking.current) {
@@ -131,6 +141,36 @@ export function StreetViewSheet({ picture, onClose }: Props) {
         }
       });
   };
+  /** Another date at the same place. */
+  const pickDate = (other: StreetPicture) => {
+    const token = ++asking.current;
+    setLoading(true);
+    setFailed(false);
+    pictureById(other.id, other.collection || undefined)
+      .then((next) => {
+        if (token !== asking.current) {
+          return;
+        }
+        setLoading(false);
+        if (next) {
+          present(next);
+          preloadAround(next, 'next', (uri) => viewer.current?.warm([uri]));
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (token === asking.current) {
+          setLoading(false);
+          setFailed(true);
+        }
+      });
+  };
+  const monthName = (p: StreetPicture) =>
+    p.takenAt
+      ? new Date(p.takenAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'pt-PT', { month: 'short', year: 'numeric' })
+      : '';
+
   const goRef = useRef(go);
   goRef.current = go;
 
@@ -226,7 +266,23 @@ export function StreetViewSheet({ picture, onClose }: Props) {
           </Pressable>
           <View style={styles.headerTexts}>
             <Text style={styles.title}>{s.title}</Text>
-            {date ? <Text style={styles.subtitle}>{s.taken(date)}</Text> : null}
+            {date && dates.length > 1 ? (
+              <Pressable
+                style={styles.dateButton}
+                onPress={() => setDatesOpen((open) => !open)}
+                hitSlop={8}
+                accessibilityLabel={s.moreDates}
+              >
+                <Text style={styles.subtitle}>{s.taken(date)}</Text>
+                <MaterialCommunityIcons
+                  name={datesOpen ? 'chevron-up' : 'chevron-down'}
+                  size={16}
+                  color={VIEWER.inkSoft}
+                />
+              </Pressable>
+            ) : date ? (
+              <Text style={styles.subtitle}>{s.taken(date)}</Text>
+            ) : null}
           </View>
           {loading || (shown && fullFor !== shown.id && !failed) ? (
             <ActivityIndicator color={VIEWER.ink} />
@@ -235,6 +291,23 @@ export function StreetViewSheet({ picture, onClose }: Props) {
             <MaterialCommunityIcons name="panorama-sphere-outline" size={22} color={VIEWER.ink} />
           ) : null}
         </View>
+
+        {datesOpen && dates.length > 1 ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>
+            {dates.map((d) => {
+              const on = shown !== null && monthOf(d) === monthOf(shown);
+              return (
+                <Pressable
+                  key={d.id}
+                  style={[styles.dateChip, on && styles.dateChipOn]}
+                  onPress={() => pickDate(d)}
+                >
+                  <Text style={[styles.dateText, on && styles.dateTextOn]}>{monthName(d)}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        ) : null}
 
         <View style={styles.picture}>
           {plain ? (
@@ -315,6 +388,18 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     headerTexts: { flex: 1 },
     title: { color: VIEWER.ink, fontSize: 18, fontWeight: '700' },
     subtitle: { color: VIEWER.inkSoft, fontSize: 13 },
+    dateButton: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start' },
+    dates: { gap: 8, paddingHorizontal: 16, paddingBottom: 10 },
+    dateChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 8,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: VIEWER.inkSoft,
+    },
+    dateChipOn: { backgroundColor: theme.accent, borderColor: theme.accent },
+    dateText: { color: VIEWER.ink, fontSize: 13 },
+    dateTextOn: { color: theme.onAccent, fontWeight: '600' },
     picture: { flex: 1, justifyContent: 'center' },
     failed: {
       position: 'absolute',

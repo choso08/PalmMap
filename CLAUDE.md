@@ -1065,6 +1065,14 @@ environment cannot reach.
     asked and failing, it is loaded again without; if that works the viewer says `cors` and
     the sheet shows it as an `Image` (Mapillary on the web: the author's 2020 picture said
     "could not open" with no Panoramax picture within 100 m). Not yet seen in a browser.
+  - **Street view as Google's: thin lines, the newest picture, other dates** (author's
+    screenshot, 2 December 2026: Mapillary's dots made Lisbon a solid green band). The
+    coverage draws the sequences only, thinner (no dot per picture). A tap takes every
+    picture within `STREET_VIEW_TAP_M` from both services (`panoramaxCandidates`,
+    `mapillaryCandidates`, 100 each), keeps those within `SAME_SPOT_M` (20 m) of the
+    nearest and opens the **newest**; one picture per month at that place, the nearest of
+    each, is kept (`otherDates`) and the viewer's date line opens them as chips. Walking ‹ ›
+    leaves the place, and the dates go.
   - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
     (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
     protection and blockers refuse; the author's picture said "could not open".
