@@ -789,6 +789,18 @@ environment cannot reach.
   `VEHICLES_EVERY_MS` 15 s, `VEHICLES_WATCHING_MS` 10 s with a bus's panel open or on a trip,
   `VEHICLES_IDLE_EVERY_MS` 45 s with the map untouched for 90 s; `vehiclesRefresh` and
   `vehiclesIdleSlowdown` are gone (an old stored value is ignored).
+- **Fuel prices: open sources, probed** (author, 2 December 2026: "for an update later";
+  `sondar: fuel_prices`; nothing built yet). **Portugal: DGEG's portal answers with no key**
+  (`precoscombustiveis.dgeg.gov.pt/api/PrecoComb`, JSON, `Access-Control-Allow-Origin: *`,
+  so the web version can read it too): `GetTiposCombustiveis` (type ids — 3201 is
+  "Gasolina simples 95", not diesel), `PesquisarPostos?idsTiposComb=…&idDistrito=…&qtdPorPagina=…`
+  (each station with `Preco` "1,699 €", `DataAtualizacao`, brand, address, lat/lon; the whole
+  country for one fuel is 3128 rows, 1.2 MB) and `GetDadosPosto?id=` (every fuel and the
+  hours); `ListarDadosPostos` lists 3207 stations (2 MB). France: `data.economie.gouv.fr`'s
+  `prix-des-carburants-en-france-flux-instantane-v2` (9830 stations, Licence Ouverte, cached
+  5 min). Spain's ministry REST answered 503 that time, Italy's MIMIT CSVs timed out — probe
+  again. **OSM has no prices** (no Portuguese fuel station with a price tag). Check DGEG's
+  terms of reuse before building on it.
 - **Zones for Austria, Switzerland, Belgium, Denmark and Croatia** (author, 2 December 2026;
   the whole maps were 1067, 506, 565, 457 and 694 MB). Geofabrik does not split them, so a
   zone is a list of ISO 3166-2 codes (`limite` in `map-regions.json`) whose boundary
