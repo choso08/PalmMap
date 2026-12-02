@@ -191,3 +191,61 @@ export async function fuelPricesAt(at: Coordinates): Promise<StationPrices | nul
   pricesKept.set(best.id, { at: Date.now(), data });
   return data;
 }
+
+/** A station with its price for one fuel (`stationsWithPrice`). */
+export interface PricedStation {
+  id: number;
+  name: string;
+  brand: string | null;
+  coordinates: Coordinates;
+  /** Euros per litre (or kg for gas). */
+  price: number;
+  updatedAt: number;
+}
+
+/** DGEG's ids for the fuels the car settings offer. */
+export const DGEG_FUEL_IDS = { diesel: 2101, petrol95: 3201, petrol98: 3400, lpg: 1120 } as const;
+
+const pricedKept = new Map<number, { at: number; data: Promise<PricedStation[]> }>();
+
+/**
+ * Every Portuguese station selling one fuel, with its price: one request
+ * (~3000 rows, ~1.2 MB) for planning stops on a long drive, kept half an
+ * hour in memory.
+ */
+export function stationsWithPrice(fuelId: number): Promise<PricedStation[]> {
+  const kept = pricedKept.get(fuelId);
+  if (kept && Date.now() - kept.at < PRICES_KEEP_MS) {
+    return kept.data;
+  }
+  const data = dgegGet<DgegStationRow[]>(
+    `/PesquisarPostos?idsTiposComb=${fuelId}&qtdPorPagina=100000&pagina=1`,
+    60_000,
+  ).then((rows) => {
+    const out: PricedStation[] = [];
+    for (const row of rows) {
+      const parsed = parsePrice(row.Preco);
+      if (!parsed || typeof row.Latitude !== 'number' || typeof row.Longitude !== 'number') {
+        continue;
+      }
+      out.push({
+        id: row.Id,
+        name: row.Nome,
+        brand: row.Marca,
+        coordinates: { latitude: row.Latitude, longitude: row.Longitude },
+        price: parsed.price,
+        updatedAt: parseWhen(row.DataAtualizacao),
+      });
+    }
+    return out;
+  });
+  data.catch(() => pricedKept.delete(fuelId));
+  pricedKept.set(fuelId, { at: Date.now(), data });
+  return data;
+}
+
+/** Whether a point is inside the area DGEG covers. */
+export function coveredByDgeg(at: Coordinates): boolean {
+  return inPortugal(at);
+}
+

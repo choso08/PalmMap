@@ -1,0 +1,239 @@
+import { t } from '../i18n';
+import { askOverpass, overpassSchedule } from './overpass';
+import { DGEG_FUEL_IDS, coveredByDgeg, stationsWithPrice } from './fuelPrices';
+import type { CarFuel } from '../settings';
+import type { Coordinates, Place, Route } from '../types/geo';
+import type { OverpassElement } from '../types/overpass';
+import { alongLine, distanceMeters } from '../utils/geometry';
+
+/**
+ * Stops for fuel or charging on a drive longer than the car goes (author's
+ * request, December 2026): the car's fuel and range are in Settings, how full
+ * it is now in the route panel. Stations come from DGEG in Portugal (with each
+ * one's price for the car's fuel) and from OpenStreetMap elsewhere and for
+ * charging (no prices: none are open — see CLAUDE.md). The stops become the
+ * route's waypoints, so the drive is asked again through them.
+ */
+
+/** How the stop is picked among those in reach. */
+export type RefuelPreference = 'cheapest' | 'onTheWay';
+
+export interface RefuelPlan {
+  /** In the order they come along the route. */
+  stops: Place[];
+  /** No station in reach somewhere along the way: the plan stops short. */
+  short: boolean;
+}
+
+interface Candidate {
+  place: Place;
+  /** Metres along the route. */
+  along: number;
+  /** Euros per unit, when known (DGEG). */
+  price?: number;
+  /** Highest charging power, kW, when OSM says. */
+  powerKw?: number;
+}
+
+/** How far off the route a station may be. */
+const MAX_DETOUR_M = 1500;
+/** Not planned below this much left: a fifth of the range in reserve. */
+const RESERVE = 0.2;
+/** A stop is not picked before half the reach is used (no needless early stops). */
+const EARLIEST = 0.5;
+/** An electric car is charged to 80 %, as fast chargers slow down past it. */
+const ELECTRIC_REFILL = 0.8;
+/** The route thinned to a point every this many metres for the Overpass corridor. */
+const CORRIDOR_STEP_M = 2000;
+
+function thinned(line: Coordinates[], stepM: number): Coordinates[] {
+  const out = [line[0]];
+  let since = 0;
+  for (let i = 1; i < line.length; i++) {
+    since += distanceMeters(line[i - 1], line[i]);
+    if (since >= stepM) {
+      out.push(line[i]);
+      since = 0;
+    }
+  }
+  if (out[out.length - 1] !== line[line.length - 1]) {
+    out.push(line[line.length - 1]);
+  }
+  return out;
+}
+
+/** "150 kW" / "22" / "50 kW;11 kW" → the highest number of kW. */
+function powerOf(tags: Record<string, string>): number | undefined {
+  let best = 0;
+  for (const [key, value] of Object.entries(tags)) {
+    if (!/^(socket:[^:]+:output|charging_station:output|maxpower)$/.test(key)) {
+      continue;
+    }
+    for (const part of value.split(/[;,]/)) {
+      const n = parseFloat(part);
+      if (Number.isFinite(n)) {
+        // A bare number under 1000 is kW; above, watts.
+        const kw = /mw/i.test(part) ? n * 1000 : /kw/i.test(part) || n < 1000 ? n : n / 1000;
+        best = Math.max(best, kw);
+      }
+    }
+  }
+  return best > 0 ? best : undefined;
+}
+
+/** Fuel or charging stations within the corridor, from OpenStreetMap. */
+async function osmStations(line: Coordinates[], electric: boolean): Promise<OverpassElement[]> {
+  const points = thinned(line, CORRIDOR_STEP_M)
+    .map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`)
+    .join(',');
+  const what = electric ? 'amenity=charging_station' : 'amenity=fuel';
+  const query = `[out:json][timeout:90];\nnwr[${what}](around:${MAX_DETOUR_M},${points});\nout center tags;`;
+  const data = await overpassSchedule(() => askOverpass(query, 100_000));
+  return data.elements;
+}
+
+/** A cheap test before the exact projection: near some thinned point. */
+function nearCorridor(thin: Coordinates[], at: Coordinates): boolean {
+  const reach = CORRIDOR_STEP_M / 2 + MAX_DETOUR_M;
+  return thin.some((p) => distanceMeters(p, at) <= reach);
+}
+
+/**
+ * The stops a drive needs, or none when the car makes it as it is.
+ * `level` is how full it is now (0–1).
+ */
+export async function planRefuelStops(
+  route: Route,
+  fuel: Exclude<CarFuel, 'none'>,
+  rangeKm: number,
+  level: number,
+  preference: RefuelPreference,
+): Promise<RefuelPlan> {
+  const line = route.coordinates;
+  const total = route.distanceMeters;
+  const range = rangeKm * 1000;
+  const usable = (fraction: number) => Math.max(0, fraction - RESERVE) * range;
+  if (line.length < 2 || usable(level) >= total) {
+    return { stops: [], short: false };
+  }
+  const electric = fuel === 'electric';
+  const thin = thinned(line, CORRIDOR_STEP_M);
+  const candidates: Candidate[] = [];
+
+  // Portugal's stations with their price for this fuel (DGEG).
+  if (!electric && line.some(coveredByDgeg)) {
+    try {
+      const priced = await stationsWithPrice(DGEG_FUEL_IDS[fuel]);
+      for (const s of priced) {
+        if (!nearCorridor(thin, s.coordinates)) {
+          continue;
+        }
+        const on = alongLine(line, s.coordinates);
+        if (!on || on.meters > MAX_DETOUR_M) {
+          continue;
+        }
+        candidates.push({
+          along: on.along,
+          price: s.price,
+          place: {
+            id: -(2_000_000_000 + s.id),
+            name: s.name,
+            address: s.brand ?? '',
+            coordinates: s.coordinates,
+            kindKey: 'amenity',
+            kindValue: 'fuel',
+          },
+        });
+      }
+    } catch {
+      // DGEG not answering: OpenStreetMap's stations below, without prices.
+    }
+  }
+  // Charging everywhere, and fuel where DGEG does not reach (or did not answer).
+  if (electric || candidates.length === 0 || !line.every(coveredByDgeg)) {
+    try {
+      for (const e of await osmStations(line, electric)) {
+        const lat = e.lat ?? e.center?.lat;
+        const lon = e.lon ?? e.center?.lon;
+        if (lat == null || lon == null) {
+          continue;
+        }
+        const at = { latitude: lat, longitude: lon };
+        // A DGEG station already there is the same one, with its price.
+        if (candidates.some((c) => distanceMeters(c.place.coordinates, at) < 150)) {
+          continue;
+        }
+        const on = alongLine(line, at);
+        if (!on || on.meters > MAX_DETOUR_M) {
+          continue;
+        }
+        const tags = e.tags ?? {};
+        candidates.push({
+          along: on.along,
+          powerKw: electric ? powerOf(tags) : undefined,
+          place: {
+            id: -(1_000_000_000 + (e.id % 1_000_000_000)),
+            name: tags.name || tags.brand || tags.operator || '',
+            address: tags.brand && tags.name ? tags.brand : tags.operator ?? '',
+            coordinates: at,
+            kindKey: 'amenity',
+            kindValue: electric ? 'charging_station' : 'fuel',
+          },
+        });
+      }
+    } catch {
+      // Overpass refused: plan with what there is.
+    }
+  }
+  candidates.sort((a, b) => a.along - b.along);
+
+  // Greedy along the route: each stop in the window from half the reach to
+  // the reserve, the cheapest (or most powerful charger) there, or the last
+  // one in the window "on the way".
+  const stops: Place[] = [];
+  let at = 0;
+  let reach = usable(level);
+  const refill = electric ? usable(ELECTRIC_REFILL) : usable(1);
+  while (at + reach < total) {
+    const from = at + reach * EARLIEST;
+    const to = at + reach;
+    let window = candidates.filter((c) => c.along > at + 1000 && c.along >= from && c.along <= to);
+    if (window.length === 0) {
+      // Nothing in the comfortable window: any station before running dry.
+      window = candidates.filter((c) => c.along > at + 1000 && c.along <= to);
+    }
+    if (window.length === 0) {
+      return { stops, short: true };
+    }
+    let pick: Candidate;
+    if (preference === 'cheapest' && !electric && window.some((c) => c.price != null)) {
+      pick = window
+        .filter((c) => c.price != null)
+        .reduce((a, b) => ((b.price as number) < (a.price as number) ? b : a));
+    } else if (preference === 'cheapest' && electric && window.some((c) => c.powerKw != null)) {
+      // No open charging prices: the most powerful charger is the quickest stop.
+      pick = window
+        .filter((c) => c.powerKw != null)
+        .reduce((a, b) => ((b.powerKw as number) > (a.powerKw as number) ? b : a));
+    } else {
+      pick = window[window.length - 1];
+    }
+    stops.push({
+      ...pick.place,
+      // What the route panel's stop list shows under the name.
+      details: undefined,
+      category:
+        pick.price != null
+          ? t().place.fuelPrice(pick.price, 'litro')
+          : pick.powerKw
+            ? `${Math.round(pick.powerKw)} kW`
+            : undefined,
+    });
+    at = pick.along;
+    reach = refill;
+    if (stops.length > 20) {
+      break;
+    }
+  }
+  return { stops, short: false };
+}

@@ -47,6 +47,7 @@ import type { ElevationProfile } from '../utils/elevation';
 import { ElevationProfileView } from './ElevationProfileView';
 import { sunsetOn } from '../utils/sun';
 import type { RainAt } from '../services/weather';
+import type { RefuelPreference } from '../services/refuelStops';
 import { NAISMITH_SECONDS_PER_M } from '../utils/eta';
 
 interface RoutePanelProps {
@@ -97,6 +98,25 @@ interface RoutePanelProps {
   onRemoveWaypoint: (index: number) => void;
   /** Add a stop on the way: the search opens to choose it, as in Maps. */
   onAddStop?: () => void;
+  /**
+   * Stops for fuel or charging on a drive longer than the car's range
+   * (`refuelStops.ts`); absent when the car settings are off or it is not a
+   * car route.
+   */
+  refuel?: {
+    /** The drive is longer than what is left in the tank. */
+    needed: boolean;
+    rangeKm: number;
+    electric: boolean;
+    level: number;
+    onLevel: (level: number) => void;
+    preference: RefuelPreference;
+    onPreference: (preference: RefuelPreference) => void;
+    onPlan: () => void;
+    busy: boolean;
+    /** After planning: what to say (short of a station, nothing needed, failed). */
+    note: string | null;
+  };
   /**
    * Bus trips, when public transport is the chosen mode.
    *
@@ -190,6 +210,7 @@ export function RoutePanel({
   waypoints,
   onRemoveWaypoint,
   onAddStop,
+  refuel,
   options,
   optionIndex,
   onChooseOption,
@@ -421,12 +442,85 @@ export function RoutePanel({
               <MaterialCommunityIcons name="map-marker-path" size={16} color={theme.textMuted} />
               <Text style={styles.paragemNome} numberOfLines={1}>
                 {w.name}
+                {/* A fuel stop's price or a charger's power (`refuelStops.ts`). */}
+                {w.category && (w.kindValue === 'fuel' || w.kindValue === 'charging_station') ? (
+                  <Text style={styles.paragemExtra}>{`  ${w.category}`}</Text>
+                ) : null}
               </Text>
               <Pressable onPress={() => onRemoveWaypoint(i)} hitSlop={10}>
                 <MaterialCommunityIcons name="close" size={16} color={theme.textMuted} />
               </Pressable>
             </View>
           ))}
+        </View>
+      ) : null}
+
+      {/*
+        A drive longer than the car goes: how full it is now, cheapest or on
+        the way, and the stops added as waypoints (author's request, December
+        2026).
+      */}
+      {refuel && travelMode === 'driving' && (refuel.needed || refuel.note) ? (
+        <View style={styles.refuel}>
+          {refuel.needed ? (
+            <Text style={styles.refuelText}>{strings.route.refuelNeeded(refuel.rangeKm)}</Text>
+          ) : null}
+          {refuel.needed ? (
+            <>
+              <Text style={styles.refuelLabel}>
+                {refuel.electric ? strings.route.refuelLevelElectric : strings.route.refuelLevel}
+              </Text>
+              <View style={styles.refuelChips}>
+                {[1, 0.75, 0.5, 0.25].map((l) => (
+                  <Pressable
+                    key={l}
+                    style={[styles.refuelChip, refuel.level === l && styles.refuelChipOn]}
+                    onPress={() => refuel.onLevel(l)}
+                  >
+                    <Text style={[styles.refuelChipText, refuel.level === l && styles.refuelChipTextOn]}>
+                      {strings.route.refuelLevels[String(l)]}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <View style={styles.refuelChips}>
+                {(['cheapest', 'onTheWay'] as const).map((p) => (
+                  <Pressable
+                    key={p}
+                    style={[styles.refuelChip, refuel.preference === p && styles.refuelChipOn]}
+                    onPress={() => refuel.onPreference(p)}
+                  >
+                    <Text style={[styles.refuelChipText, refuel.preference === p && styles.refuelChipTextOn]}>
+                      {p === 'onTheWay'
+                        ? strings.route.refuelOnTheWay
+                        : refuel.electric
+                          ? strings.route.refuelFastest
+                          : strings.route.refuelCheapest}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable
+                style={styles.addStop}
+                onPress={refuel.busy ? undefined : refuel.onPlan}
+                accessibilityRole="button"
+              >
+                <MaterialCommunityIcons
+                  name={refuel.electric ? 'ev-station' : 'gas-station'}
+                  size={18}
+                  color={theme.accent}
+                />
+                <Text style={styles.addStopText}>
+                  {refuel.busy
+                    ? strings.route.refuelBusy
+                    : refuel.electric
+                      ? strings.route.refuelAddElectric
+                      : strings.route.refuelAdd}
+                </Text>
+              </Pressable>
+            </>
+          ) : null}
+          {refuel.note ? <Text style={styles.refuelText}>{refuel.note}</Text> : null}
         </View>
       ) : null}
 
@@ -970,6 +1064,48 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       flex: 1,
       fontSize: 13,
       color: theme.text,
+    },
+    paragemExtra: {
+      color: theme.textMuted,
+      fontVariant: ['tabular-nums'],
+    },
+    refuel: {
+      marginTop: 10,
+      gap: 8,
+    },
+    refuelText: {
+      fontSize: 13,
+      lineHeight: 18,
+      color: theme.text,
+    },
+    refuelLabel: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.textMuted,
+    },
+    refuelChips: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 6,
+    },
+    refuelChip: {
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: theme.border,
+    },
+    refuelChipOn: {
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
+    },
+    refuelChipText: {
+      fontSize: 13,
+      color: theme.text,
+    },
+    refuelChipTextOn: {
+      color: theme.onAccent,
+      fontWeight: '600',
     },
     whenRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
     refresh: {

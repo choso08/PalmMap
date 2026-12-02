@@ -227,6 +227,7 @@ import {
   planTransit,
   type TransitWhen,
 } from './src/services/transitPlan';
+import { planRefuelStops, type RefuelPreference } from './src/services/refuelStops';
 import { TransitGuidePanel } from './src/components/TransitGuidePanel';
 import { notifyNow, prepareTripNotices } from './src/services/arrivalReminders';
 import { ConnectivityBanner } from './src/components/ConnectivityBanner';
@@ -638,6 +639,67 @@ function PalmMap() {
   const [routeOptions, setRouteOptions] = useState<Route[]>([]);
   const [routeIndex, setRouteIndex] = useState(0);
   const route = routeOptions[routeIndex] ?? null;
+
+  /*
+    Stops for fuel or charging on a drive longer than the car's range
+    (`refuelStops.ts`; the car's fuel and range in Settings). How full the
+    tank is and the choice live per destination; the stops become waypoints.
+  */
+  const [tankLevel, setTankLevel] = useState(1);
+  const [refuelPref, setRefuelPref] = useState<RefuelPreference>('cheapest');
+  const [refuelBusy, setRefuelBusy] = useState(false);
+  const [refuelNote, setRefuelNote] = useState<string | null>(null);
+  const refuelFor = useRef<Place | null>(null);
+  if (refuelFor.current !== destination) {
+    refuelFor.current = destination;
+    if (tankLevel !== 1) setTankLevel(1);
+    if (refuelNote) setRefuelNote(null);
+  }
+  // Stops this planner added carry ids from -1e9 down (`refuelStops.ts`).
+  const refuelAdded = waypoints.some(
+    (w) => w.id <= -1_000_000_000 && (w.kindValue === 'fuel' || w.kindValue === 'charging_station'),
+  );
+  const refuelNeeded =
+    settings.carFuel !== 'none' &&
+    settings.travelMode === 'driving' &&
+    route != null &&
+    !refuelAdded &&
+    route.distanceMeters > Math.max(0, tankLevel - 0.2) * settings.carRangeKm * 1000;
+  const handlePlanRefuel = useCallback(() => {
+    const fuel = settings.carFuel;
+    if (!route || fuel === 'none' || refuelBusy) {
+      return;
+    }
+    setRefuelBusy(true);
+    setRefuelNote(null);
+    const forDestination = destination;
+    planRefuelStops(route, fuel, settings.carRangeKm, tankLevel, refuelPref)
+      .then((plan) => {
+        if (refuelFor.current !== forDestination) {
+          return;
+        }
+        if (plan.stops.length === 0) {
+          setRefuelNote(plan.short ? t().route.refuelShort : t().route.refuelNone);
+          return;
+        }
+        // Into the waypoints in the order they come along this route, with the
+        // person's own stops.
+        setWaypoints((current) => {
+          const all = [...current.filter((w) => !plan.stops.some((p) => isSamePlace(p, w))), ...plan.stops];
+          return all
+            .map((w) => ({ w, i: nearestIndex(route.coordinates, w.coordinates) }))
+            .sort((a, b) => a.i - b.i)
+            .map((x) => x.w);
+        });
+        setRefuelNote(plan.short ? t().route.refuelShort : null);
+      })
+      .catch(() => {
+        if (refuelFor.current === forDestination) {
+          setRefuelNote(t().route.refuelFailed);
+        }
+      })
+      .finally(() => setRefuelBusy(false));
+  }, [route, settings.carFuel, settings.carRangeKm, tankLevel, refuelPref, refuelBusy, destination]);
 
   const setRoute = useCallback((novo: Route | null) => {
     setRouteOptions(novo ? [novo] : []);
@@ -4699,6 +4761,22 @@ function PalmMap() {
                 waypoints={waypoints}
                 onRemoveWaypoint={(i) =>
                   setWaypoints((atuais) => atuais.filter((_, j) => j !== i))
+                }
+                refuel={
+                  settings.carFuel !== 'none' && settings.travelMode === 'driving'
+                    ? {
+                        needed: refuelNeeded,
+                        rangeKm: settings.carRangeKm,
+                        electric: settings.carFuel === 'electric',
+                        level: tankLevel,
+                        onLevel: setTankLevel,
+                        preference: refuelPref,
+                        onPreference: setRefuelPref,
+                        onPlan: handlePlanRefuel,
+                        busy: refuelBusy,
+                        note: refuelNote,
+                      }
+                    : undefined
                 }
                 onAddStop={() => {
                   setChoosingStop(true);

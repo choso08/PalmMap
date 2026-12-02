@@ -74,6 +74,12 @@ export type SatelliteDetail = 'normal' | 'alta';
  */
 export type TrailsLayer = 'off' | 'hiking' | 'cycling' | 'mtb';
 
+/** What the car runs on, for stops on long trips (`refuelStops.ts`); `none`: off. */
+export type CarFuel = 'none' | 'diesel' | 'petrol95' | 'petrol98' | 'lpg' | 'electric';
+export const CAR_FUELS: CarFuel[] = ['none', 'diesel', 'petrol95', 'petrol98', 'lpg', 'electric'];
+/** The car's range choices, in km. */
+export const CAR_RANGES_KM = [150, 200, 300, 400, 500, 600, 700, 800, 1000];
+
 export interface Settings {
   /** The app's language. On `auto` it follows the phone's. */
   language: LanguagePreference;
@@ -83,6 +89,10 @@ export interface Settings {
   bikeType: BikeType;
   /** Show businesses on the map by themselves, as one moves around. */
   showPlacesOnMap: boolean;
+  /** What the car runs on; `none` turns stops for fuel or charging off. */
+  carFuel: CarFuel;
+  /** How far the car goes on a full tank or charge, in km. */
+  carRangeKm: number;
   /** Read the instructions aloud while navigating. */
   voiceGuidance: boolean;
   /** Drawn map, satellite imagery or transport. */
@@ -171,6 +181,8 @@ export const DEFAULT_SETTINGS: Settings = {
   travelMode: 'driving',
   bikeType: 'normal',
   showPlacesOnMap: true,
+  carFuel: 'none',
+  carRangeKm: 600,
   voiceGuidance: true,
   // Satellite with the live buses and stops on top (author's choice, December 2026).
   mapType: 'satelliteTransit',
@@ -368,6 +380,12 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             trails: TRAILS_LAYERS.some((l) => l.id === JSON.parse(stored).trails)
               ? JSON.parse(stored).trails
               : DEFAULT_SETTINGS.trails,
+            carFuel: CAR_FUELS.includes(JSON.parse(stored).carFuel)
+              ? JSON.parse(stored).carFuel
+              : DEFAULT_SETTINGS.carFuel,
+            carRangeKm: CAR_RANGES_KM.includes(JSON.parse(stored).carRangeKm)
+              ? JSON.parse(stored).carRangeKm
+              : DEFAULT_SETTINGS.carRangeKm,
             bikeType: ['road', 'normal', 'mtb'].includes(JSON.parse(stored).bikeType)
               ? JSON.parse(stored).bikeType
               : DEFAULT_SETTINGS.bikeType,

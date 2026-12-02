@@ -33,6 +33,8 @@ import { usedBytes as timetablesUsedBytes } from '../services/schedules';
 import type { UpdateInfo } from '../services/update';
 import {
   APPEARANCE_MODES,
+  CAR_FUELS,
+  CAR_RANGES_KM,
   LANGUAGES,
   SATELLITE_DETAILS,
   TRAILS_LAYERS,
@@ -215,6 +217,7 @@ export function SettingsSheet({
       // On the web the browser decides how often the GPS is read, and there
       // are no country maps to refresh.
       battery: !ON_WEB && has(nav, s.batterySaver, s.batterySaverHint),
+      car: has(nav, s.myCar, s.carRange, ...Object.values(s.carFuels)),
       mobileMaps: !ON_WEB && has(s.dataUsage, s.mapsOnMobileData),
       notices: has(
         s.notifications,
@@ -250,7 +253,8 @@ export function SettingsSheet({
         result.cameras ||
         result.tolls ||
         result.speed ||
-        result.battery,
+        result.battery ||
+        result.car,
       nothing: !Object.values(result).some(Boolean),
     };
   }, [filter, s, strings, onlyNavigation]);
@@ -634,6 +638,49 @@ export function SettingsSheet({
                 </>
               ) : null}
 
+              {/*
+                The car's fuel and range, for stops on drives longer than it
+                goes (`refuelStops.ts`; author's request, December 2026).
+              */}
+              {show.car ? (
+                <>
+                  <Text style={styles.sectionTitle}>{s.myCar}</Text>
+                  <View style={styles.chipWrap}>
+                    {CAR_FUELS.map((fuel) => (
+                      <Pressable
+                        key={fuel}
+                        style={[styles.chip, settings.carFuel === fuel && styles.chipOn]}
+                        onPress={() => update('carFuel', fuel)}
+                      >
+                        <Text style={[styles.chipText, settings.carFuel === fuel && styles.chipTextOn]}>
+                          {s.carFuels[fuel]}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                  {settings.carFuel !== 'none' ? (
+                    <>
+                      <Text style={styles.note}>
+                        {settings.carFuel === 'electric' ? s.carRangeElectric : s.carRange}
+                      </Text>
+                      <View style={styles.chipWrap}>
+                        {CAR_RANGES_KM.map((km) => (
+                          <Pressable
+                            key={km}
+                            style={[styles.chip, settings.carRangeKm === km && styles.chipOn]}
+                            onPress={() => update('carRangeKm', km)}
+                          >
+                            <Text style={[styles.chipText, settings.carRangeKm === km && styles.chipTextOn]}>
+                              {`${km} km`}
+                            </Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    </>
+                  ) : null}
+                </>
+              ) : null}
+
               {show.battery ? (
                 <>
                   <View style={styles.switchRow}>
@@ -944,6 +991,32 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       fontSize: 13,
       color: theme.textMuted,
       marginTop: 5,
+    },
+    chipWrap: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      marginTop: 10,
+    },
+    chip: {
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: 8,
+      backgroundColor: theme.surfaceMuted,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: theme.border,
+    },
+    chipOn: {
+      backgroundColor: theme.accent,
+      borderColor: theme.accent,
+    },
+    chipText: {
+      fontSize: 13,
+      color: theme.text,
+    },
+    chipTextOn: {
+      color: theme.onAccent,
+      fontWeight: '600',
     },
     choiceRow: {
       flexDirection: 'row',

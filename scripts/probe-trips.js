@@ -104,6 +104,39 @@ const hora = (u) => new Date(u * 1000).toLocaleTimeString('pt-PT', { timeZone: '
     }
     process.exit(0);
   }
+  // `sondar: refuel`: stops for fuel or charging on real long drives.
+  if (process.env.PROBE_ONLY === 'refuel') {
+    const refuel = require(path.join(pasta, 'services/refuelStops.js'));
+    const axios = require('axios');
+    const drives = [
+      ['Lisboa → Porto, diesel 300 km, half tank, cheapest', [38.7253, -9.15], [41.1496, -8.611], 'diesel', 300, 0.5, 'cheapest'],
+      ['Lisboa → Porto, diesel 300 km, half tank, on the way', [38.7253, -9.15], [41.1496, -8.611], 'diesel', 300, 0.5, 'onTheWay'],
+      ['Lisboa → Faro, electric 200 km, full, fastest', [38.7253, -9.15], [37.0194, -7.9304], 'electric', 200, 1, 'cheapest'],
+      ['Lisboa → Madrid, petrol95 400 km, 3/4, cheapest', [38.7253, -9.15], [40.4168, -3.7038], 'petrol95', 400, 0.75, 'cheapest'],
+    ];
+    for (const [name, a, b, fuel, km, level, pref] of drives) {
+      try {
+        const url = `https://routing.openstreetmap.de/routed-car/route/v1/driving/${a[1]},${a[0]};${b[1]},${b[0]}?overview=full&geometries=geojson`;
+        const { data } = await axios.get(url, { headers: { 'User-Agent': 'PalmMap/1.0 (personal project; https://github.com/choso08/PalmMap)' }, timeout: 60000 });
+        const r = data.routes[0];
+        const route = {
+          coordinates: r.geometry.coordinates.map(([lon, lat]) => ({ latitude: lat, longitude: lon })),
+          distanceMeters: r.distance,
+          durationSeconds: r.duration,
+        };
+        const t = Date.now();
+        const plan = await refuel.planRefuelStops(route, fuel, km, level, pref);
+        console.log(`\n${name}: ${(r.distance / 1000).toFixed(0)} km, ${Date.now() - t} ms, short=${plan.short}`);
+        for (const s of plan.stops) {
+          console.log(`  ${s.name} | ${s.address} | ${s.category ?? ''} | ${s.coordinates.latitude.toFixed(4)},${s.coordinates.longitude.toFixed(4)}`);
+        }
+      } catch (error) {
+        console.log(`${name}: FAILED`, error && error.message);
+      }
+      await new Promise((r) => setTimeout(r, 2000));
+    }
+    process.exit(0);
+  }
   if (process.env.PROBE_ONLY === 'eta') {
     try {
       await require('./probe-eta.js')(pasta);
