@@ -97,6 +97,37 @@ class DownloaderModule : Module() {
       }
     }
 
+    /**
+     * Asks to be told when a download ends, by a notification Android posts
+     * itself (`DownloadDoneReceiver`) — for the update, whose end JavaScript
+     * cannot see with the app in the background.
+     */
+    Function("noticeWhenDone") { id: String, title: String, body: String, channelId: String, channelName: String ->
+      val context = appContext.reactContext ?: return@Function false
+      context.getSharedPreferences(DownloadDoneReceiver.PREFS, Context.MODE_PRIVATE).edit()
+        .putString(id, listOf(title, body, channelId, channelName).joinToString(DownloadDoneReceiver.SEPARATOR))
+        .apply()
+      true
+    }
+
+    /**
+     * No system notice for this download any more (JavaScript saw it end and
+     * posts its own), and the one already posted is taken away.
+     */
+    Function("clearNotice") { id: String ->
+      val context = appContext.reactContext ?: return@Function false
+      context.getSharedPreferences(DownloadDoneReceiver.PREFS, Context.MODE_PRIVATE).edit().remove(id).apply()
+      id.toLongOrNull()?.let { downloadId ->
+        try {
+          (context.getSystemService(Context.NOTIFICATION_SERVICE) as android.app.NotificationManager)
+            .cancel(DownloadDoneReceiver.noticeId(downloadId))
+        } catch (e: Exception) {
+          // Nothing posted.
+        }
+      }
+      true
+    }
+
     /** Cancels a download and deletes what it wrote. */
     Function("remove") { id: String ->
       try {

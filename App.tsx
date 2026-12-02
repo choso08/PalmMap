@@ -29,6 +29,7 @@ import { UpdateSplash } from './src/components/UpdateSplash';
 import { WebNotice } from './src/components/WebNotice';
 import {
   checkForUpdate,
+  updateInFlight,
   forgetInstallAttempt,
   unfinishedInstall,
   type UpdateInfo,
@@ -443,6 +444,29 @@ function PalmMap() {
    */
   /** The version already dismissed. 0 when none was. */
   const [updateDismissed, setUpdateDismissed] = useState(0);
+  /**
+   * Opened from Android's "update downloaded" notice with the app's earlier
+   * run gone (`palmmap://atualizacao`): the finished download is picked up
+   * and the installer opened, nothing downloaded again (`systemDownload`
+   * keeps the download's id). While the first run is still alive, its own
+   * download goes on by itself and opens the installer: nothing to do then.
+   */
+  const [resumingUpdate, setResumingUpdate] = useState(false);
+  const resumeUpdate = useCallback(() => {
+    if (updateInFlight()) {
+      return;
+    }
+    setResumingUpdate(true);
+    void checkForUpdate()
+      .then((found) => {
+        if (found) {
+          setUpdateInfo(found);
+        } else {
+          setResumingUpdate(false);
+        }
+      })
+      .catch(() => setResumingUpdate(false));
+  }, []);
   /** The installer was opened last time and the new version is not running. */
   const [installUnfinished, setInstallUnfinished] = useState(false);
   /** The stops and arrival times panel. */
@@ -3456,6 +3480,11 @@ function PalmMap() {
    */
   useEffect(() => {
     const open = (url: string | null) => {
+      // The system's "update downloaded" notice (`DownloadDoneReceiver.kt`).
+      if (url?.startsWith('palmmap://atualizacao')) {
+        resumeUpdate();
+        return;
+      }
       const link = url ? parseGeoLink(url) : null;
       if (!link) {
         return;
@@ -3497,7 +3526,7 @@ function PalmMap() {
     void Linking.getInitialURL().then(open).catch(() => undefined);
     const subscription = Linking.addEventListener('url', (event) => open(event.url));
     return () => subscription.remove();
-  }, [handleSearchSelect]);
+  }, [handleSearchSelect, resumeUpdate]);
 
   /**
    * Adds a stop to the existing route.
@@ -4646,6 +4675,11 @@ function PalmMap() {
               setRouteOrigin(null);
               handleSearchSelect(place);
             }}
+            onNever={() => {
+              setSuggestion(null);
+              update('suggestOnOpen', false);
+              ToastAndroid.show(t().suggestion.neverDone, ToastAndroid.LONG);
+            }}
             onDismiss={() => {
               setSuggestion(null);
               void AsyncStorage.setItem(SUGGESTION_DISMISSED_KEY, new Date().toDateString()).catch(
@@ -4985,14 +5019,16 @@ function PalmMap() {
 
       <UpdateSplash
         info={
-          updateInfo && (installUnfinished || updateInfo.build > updateDismissed)
+          updateInfo && (installUnfinished || resumingUpdate || updateInfo.build > updateDismissed)
             ? updateInfo
             : null
         }
         unfinished={installUnfinished}
-        // The installer is not opened by itself for someone who just saw it fail.
-        autoDownload={false}
+        // The installer is not opened by itself for someone who just saw it
+        // fail; it is for someone who tapped "downloaded" in the notification.
+        autoDownload={resumingUpdate && !installUnfinished}
         onDismiss={() => {
+          setResumingUpdate(false);
           if (!updateInfo) {
             return;
           }

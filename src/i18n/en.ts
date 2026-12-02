@@ -104,6 +104,8 @@ export const en: typeof pt = {
   },
   suggestion: {
     goingTo: (name: string) => `Going to ${name}?`,
+    never: "Don't suggest again",
+    neverDone: 'Suggestions are off. Turn them back on in Settings, Notifications.',
   },
   parked: {
     paidUntil: (clock: string) => `Paid until ${clock}`,
@@ -652,7 +654,7 @@ export const en: typeof pt = {
     notifyGetOff: 'Get off at the next stop',
     notifyParking: 'Paid parking ending',
     notifyUpdates: 'New version downloaded',
-    suggestOnOpen: 'Suggest a trip on opening',
+    suggestOnOpen: 'Destination suggestions from habits',
     routeHints: 'Rain and sunset notes',
     climbPace: (secondsPer10m: number) => `Climbs ${secondsPer10m} s/10 m`,
     searchPlaceholder: 'Search settings',

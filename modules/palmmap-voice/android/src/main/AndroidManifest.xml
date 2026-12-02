@@ -1,0 +1,17 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <application>
+    <!--
+      The system's "download finished": tells the person an update is ready
+      even when the app is in the background and its JavaScript is paused.
+      Only Android's download service may send it (its signature permission).
+    -->
+    <receiver
+      android:name="expo.modules.palmmapvoice.DownloadDoneReceiver"
+      android:exported="true"
+      android:permission="android.permission.SEND_DOWNLOAD_COMPLETED_INTENTS">
+      <intent-filter>
+        <action android:name="android.intent.action.DOWNLOAD_COMPLETE" />
+      </intent-filter>
+    </receiver>
+  </application>
+</manifest>

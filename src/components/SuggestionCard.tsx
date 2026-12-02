@@ -14,6 +14,8 @@ interface Props {
   time: string | null;
   onGo: () => void;
   onDismiss: () => void;
+  /** Turns the suggestions off for good (Settings, Notifications, turns them back on). */
+  onNever: () => void;
 }
 
 /**
@@ -21,7 +23,7 @@ interface Props {
  * usually starts at this time from here (`services/tripHabits.ts`). One tap
  * and the route is there; ✕ and it is gone for this session.
  */
-export function SuggestionCard({ name, address, kind, time, onGo, onDismiss }: Props) {
+export function SuggestionCard({ name, address, kind, time, onGo, onDismiss, onNever }: Props) {
   const theme = useTheme();
   const strings = useT();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -52,6 +54,9 @@ export function SuggestionCard({ name, address, kind, time, onGo, onDismiss }: P
             {[time, detail].filter(Boolean).join(', ')}
           </Text>
         ) : null}
+        <Pressable onPress={onNever} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.never}>{strings.suggestion.never}</Text>
+        </Pressable>
       </View>
       <Pressable onPress={onDismiss} hitSlop={12} accessibilityLabel={strings.common.close}>
         <MaterialCommunityIcons name="close" size={18} color={theme.textMuted} />
@@ -95,6 +100,12 @@ function makeStyles(theme: Theme) {
       color: theme.text,
       fontSize: 14,
       fontWeight: '600',
+    },
+    never: {
+      fontSize: 12,
+      fontWeight: '600',
+      color: theme.accent,
+      marginTop: 4,
     },
     time: {
       color: theme.textMuted,

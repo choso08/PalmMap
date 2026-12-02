@@ -1,3 +1,4 @@
+import { UPDATE_CHANNEL } from './updateNotice';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Application from 'expo-application';
 import { Directory, File, Paths } from 'expo-file-system';
@@ -234,6 +235,8 @@ const RELEASE_DOWNLOAD_PREFIX = 'https://github.com/choso08/PalmMap/releases/dow
 export function downloadUpdate(
   info: UpdateInfo,
   onProgress?: (fraction: number) => void,
+  /** Android tells the person when it is in, even with the app in the background. */
+  noticeWhenDone = false,
 ): Promise<File> {
   // One at a time: Settings closed and opened again mid-download showed the
   // button again, and a second download emptied the folder under the first.
@@ -247,7 +250,7 @@ export function downloadUpdate(
   if (onProgress) {
     listeners.add(onProgress);
   }
-  const job = downloadUpdateOnce(info, (fraction) => listeners.forEach((l) => l(fraction))).finally(
+  const job = downloadUpdateOnce(info, (fraction) => listeners.forEach((l) => l(fraction)), noticeWhenDone).finally(
     () => {
       if (updateJob?.job === job) {
         updateJob = null;
@@ -256,6 +259,11 @@ export function downloadUpdate(
   );
   updateJob = { build: info.build, job, listeners };
   return job;
+}
+
+/** Whether an update download is under way in this run of the app. */
+export function updateInFlight(): boolean {
+  return updateJob != null;
 }
 
 let updateJob: {
@@ -267,6 +275,7 @@ let updateJob: {
 async function downloadUpdateOnce(
   info: UpdateInfo,
   onProgress?: (fraction: number) => void,
+  noticeWhenDone = false,
 ): Promise<File> {
   if (!FOLDER.exists) {
     FOLDER.create({ intermediates: true });
@@ -307,6 +316,14 @@ async function downloadUpdateOnce(
         title: `PalmMap ${info.version}`,
         expectedBytes: info.bytes,
         expectedSha256: info.sha256,
+        notice: noticeWhenDone
+          ? {
+              title: t().updateNotice.title(info.version),
+              body: t().updateNotice.body,
+              channelId: UPDATE_CHANNEL,
+              channelName: t().updateNotice.channel,
+            }
+          : undefined,
         onProgress,
       });
     } catch (error) {

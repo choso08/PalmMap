@@ -122,6 +122,8 @@ export const pt = {
   },
   suggestion: {
     goingTo: (name: string) => `Vai para ${name}?`,
+    never: 'Não sugerir mais',
+    neverDone: 'Sugestões desligadas. Pode voltar a ligá-las em Definições, Notificações.',
   },
   parked: {
     paidUntil: (clock: string) => `Pago até às ${clock}`,
@@ -677,7 +679,7 @@ export const pt = {
     notifyGetOff: 'Sair na próxima paragem',
     notifyParking: 'Fim do estacionamento pago',
     notifyUpdates: 'Nova versão descarregada',
-    suggestOnOpen: 'Sugerir viagem ao abrir',
+    suggestOnOpen: 'Sugestões de destino pelos hábitos',
     routeHints: 'Avisos de chuva e pôr do sol',
     climbPace: (secondsPer10m: number) => `Subidas ${secondsPer10m} s/10 m`,
     searchPlaceholder: 'Procurar nas definições',

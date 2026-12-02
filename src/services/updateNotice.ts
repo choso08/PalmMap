@@ -18,7 +18,8 @@ import { downloadedUpdate, installUpdate, type UpdateInfo } from './update';
  * Nothing here asks the Internet. The notification permission is asked when
  * the download starts, which the person did by tapping; never at start-up.
  */
-const CHANNEL = 'atualizacoes';
+export const UPDATE_CHANNEL = 'atualizacoes';
+const CHANNEL = UPDATE_CHANNEL;
 const CATEGORY = 'atualizacao';
 const ACTION_INSTALL = 'instalar';
 

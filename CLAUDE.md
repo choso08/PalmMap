@@ -955,6 +955,23 @@ environment cannot reach.
   **Deleting what was learnt asks twice** (author, same day: "too ordinary for data that took
   so long"): how many places over how many days and that it cannot be recovered, then "Are you
   sure?" with "Delete for good" (`confirmForget`, `daysLearnt`).
+- **"Downloaded, install" with the app in the background, from Android itself** (author's
+  report, 2 December 2026: leaving the app mid-download, the notice only came after opening it
+  again; not seen on a phone, needs a full build). JavaScript's timers stop in the background,
+  so `systemDownload`'s polling never saw the end. Now the update's download asks
+  `PalmMapDownloader.noticeWhenDone` (kept in SharedPreferences `palmmap.descargasAviso`), and
+  `DownloadDoneReceiver.kt` — a manifest receiver for `DOWNLOAD_COMPLETE`, guarded by
+  `SEND_DOWNLOAD_COMPLETED_INTENTS` so only the download service can send it — posts the notice
+  on the `atualizacoes` channel when the system says the file is in. A tap opens the app with
+  `palmmap://atualizacao`: with the earlier run alive, its download carries on and opens the
+  installer; with it gone, `resumeUpdate` asks for the release again and `UpdateSplash`
+  (`autoDownload`) picks the finished download up — nothing downloaded twice. When JavaScript
+  sees the end itself it clears the system's notice (`clearNotice`) and posts its own, with
+  the Install button. Follows `notifyUpdates`.
+- **"Não sugerir mais" on the opening suggestion** (author, same day: "I have no option to turn
+  off the habit suggestions" — there was one, `suggestOnOpen`, in Notifications, named "Sugerir
+  viagem ao abrir"): the card turns them off itself, with a toast saying where to turn them
+  back on, and the switch is now "Sugestões de destino pelos hábitos".
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
   an account (Tankerkönig, Open Charge Map, Mapillary) and the code review's fixes after them.
   The web version was published with it the same day.

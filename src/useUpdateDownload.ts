@@ -50,7 +50,7 @@ export function useUpdateDownload() {
       void prepareUpdateNotice();
     }
     try {
-      const file = await downloadUpdate(info, setProgress);
+      const file = await downloadUpdate(info, setProgress, noticesOn.current);
       setReady(file);
       // The notice with its Install button: the way back to the installer
       // when the app went to the background meanwhile, or the installer was

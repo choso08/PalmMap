@@ -41,6 +41,9 @@ interface PalmMapDownloader {
   };
   remove(id: string): boolean;
   sha256?(uri: string): Promise<string>;
+  /** Builds from 7.0.76 on. */
+  noticeWhenDone?(id: string, title: string, body: string, channelId: string, channelName: string): boolean;
+  clearNotice?(id: string): boolean;
 }
 
 /** A downloaded file whose SHA-256 is not the manifest's. */
@@ -145,6 +148,11 @@ export function systemDownload(options: {
   expectedBytes?: number;
   expectedSha256?: string;
   allowMetered?: boolean;
+  /**
+   * A notification Android posts itself when the file is in, for when the
+   * app is in the background and this cannot see it (the update).
+   */
+  notice?: { title: string; body: string; channelId: string; channelName: string };
   onProgress?: (fraction: number) => void;
 }): Promise<File> {
   const running = inFlight.get(options.key);
@@ -176,6 +184,7 @@ async function runDownload(
     expectedBytes?: number;
     expectedSha256?: string;
     allowMetered?: boolean;
+    notice?: { title: string; body: string; channelId: string; channelName: string };
   },
   onProgress: (fraction: number) => void,
 ): Promise<File> {
@@ -237,6 +246,24 @@ async function runDownload(
     await AsyncStorage.setItem(storeKey, JSON.stringify({ id, url, metered: allowMetered } satisfies Kept));
   }
   const downloadId = id;
+  const { notice } = options;
+  if (notice) {
+    try {
+      system.noticeWhenDone?.(downloadId, notice.title, notice.body, notice.channelId, notice.channelName);
+    } catch {
+      // Older build: the notice comes when the app is opened again.
+    }
+  }
+  /** Seen from here: the system's notice is not needed (the caller posts its own). */
+  const noticeSeen = () => {
+    if (notice) {
+      try {
+        system.clearNotice?.(downloadId);
+      } catch {
+        // Nothing to clear.
+      }
+    }
+  };
   const forget = async () => {
     system.remove(downloadId);
     await AsyncStorage.removeItem(storeKey).catch(() => undefined);
@@ -247,6 +274,9 @@ async function runDownload(
   let lastMoved = Date.now();
   for (;;) {
     const st = system.status(downloadId);
+    if (st.state === 'done' || st.state === 'failed' || st.state === 'missing') {
+      noticeSeen();
+    }
     if (st.state === 'done' && st.path) {
       try {
         await land(
