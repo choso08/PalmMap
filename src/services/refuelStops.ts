@@ -48,13 +48,29 @@ const ELECTRIC_REFILL = 0.8;
 /** The route thinned to a point every this many metres for the Overpass corridor. */
 const CORRIDOR_STEP_M = 2000;
 
+/**
+ * A point at least every `stepM` metres: long straight segments (motorways
+ * in OSRM's geometry) get points put in between, so nothing along them is
+ * farther than half a step from a point.
+ */
 function thinned(line: Coordinates[], stepM: number): Coordinates[] {
   const out = [line[0]];
   let since = 0;
   for (let i = 1; i < line.length; i++) {
-    since += distanceMeters(line[i - 1], line[i]);
+    const a = line[i - 1];
+    const b = line[i];
+    const seg = distanceMeters(a, b);
+    const pieces = Math.floor(seg / stepM);
+    for (let k = 1; k <= pieces; k++) {
+      const f = (k * stepM) / seg;
+      out.push({
+        latitude: a.latitude + (b.latitude - a.latitude) * f,
+        longitude: a.longitude + (b.longitude - a.longitude) * f,
+      });
+    }
+    since = pieces > 0 ? seg - pieces * stepM : since + seg;
     if (since >= stepM) {
-      out.push(line[i]);
+      out.push(b);
       since = 0;
     }
   }
@@ -244,7 +260,6 @@ export async function planRefuelStops(
     try {
       const chargers = await chargersAlong(thin, MAX_DETOUR_M / 1000);
       if (chargers) {
-        fromOcm = true;
         for (const c of chargers) {
           if (c.operational === false) {
             continue;
@@ -265,6 +280,9 @@ export async function planRefuelStops(
               kindValue: 'charging_station',
             },
           });
+          // Only a useful answer replaces OpenStreetMap: where Open Charge Map
+          // has nothing along the way, OSM's chargers are still asked.
+          fromOcm = true;
         }
       }
     } catch {
@@ -350,6 +368,7 @@ export async function planRefuelStops(
     }
     stops.push({
       ...pick.place,
+      refuelStop: true,
       // What the route panel's stop list shows under the name.
       details: undefined,
       category:

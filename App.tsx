@@ -656,10 +656,9 @@ function PalmMap() {
     if (tankLevel !== 1) setTankLevel(1);
     if (refuelNote) setRefuelNote(null);
   }
-  // Stops this planner added carry ids from -1e9 down (`refuelStops.ts`).
-  const refuelAdded = waypoints.some(
-    (w) => w.id <= -1_000_000_000 && (w.kindValue === 'fuel' || w.kindValue === 'charging_station'),
-  );
+  // Stops the planner added carry `refuelStop` (`refuelStops.ts`); a fuel
+  // station the person added by hand is not one of them.
+  const refuelAdded = waypoints.some((w) => w.refuelStop === true);
   const refuelNeeded =
     settings.carFuel !== 'none' &&
     settings.travelMode === 'driving' &&

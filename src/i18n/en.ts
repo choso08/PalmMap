@@ -754,6 +754,7 @@ export const en: typeof pt = {
     },
     accountKey: 'Key',
     accountShow: 'Show the key',
+    accountNotSaved: 'Could not save the key.',
     accountSignup: 'Make an account and get the key',
     accountsNote: 'Each key stays on the phone and only goes to its own service.',
     requestService: 'Missing a service? Ask on GitHub',

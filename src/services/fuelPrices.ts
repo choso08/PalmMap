@@ -260,8 +260,40 @@ export function stationsWithPrice(fuelId: number): Promise<PricedStation[]> {
   return data;
 }
 
-/** Whether a point is inside the area DGEG covers. */
+/**
+ * Mainland Portugal's outline, roughly (a few km out at most), longitude and
+ * latitude: the box above also takes in Badajoz, Cáceres and western Galicia,
+ * where DGEG lists nothing — a route there must still ask OpenStreetMap.
+ */
+const MAINLAND: [number, number][] = [
+  [-8.88, 41.87], [-8.66, 42.04], [-8.2, 42.16], [-7.4, 41.86], [-6.6, 41.98],
+  [-6.18, 41.6], [-6.2, 41.5], [-6.9, 41.02], [-6.79, 40.6], [-6.8, 40.35],
+  [-6.95, 40.05], [-7.0, 39.67], [-7.53, 39.66], [-7.0, 39.0], [-7.33, 38.43],
+  [-6.95, 38.2], [-7.5, 37.55], [-7.43, 37.2], [-7.41, 37.1], [-8.0, 36.93],
+  [-9.0, 36.9], [-9.6, 38.75], [-9.05, 41.9],
+];
+
+function insidePolygon(at: Coordinates, ring: [number, number][]): boolean {
+  let inside = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [xi, yi] = ring[i];
+    const [xj, yj] = ring[j];
+    if (yi > at.latitude !== yj > at.latitude && at.longitude < ((xj - xi) * (at.latitude - yi)) / (yj - yi) + xi) {
+      inside = !inside;
+    }
+  }
+  return inside;
+}
+
+/** Whether a point is inside the area DGEG covers: mainland Portugal, Madeira, the Azores. */
 export function coveredByDgeg(at: Coordinates): boolean {
-  return inPortugal(at);
+  if (!inPortugal(at)) {
+    return false;
+  }
+  if (at.longitude < -15 || at.latitude < 34) {
+    // The islands: nothing else in the box out there.
+    return true;
+  }
+  return insidePolygon(at, MAINLAND);
 }
 

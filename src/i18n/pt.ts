@@ -779,6 +779,7 @@ export const pt = {
     },
     accountKey: 'Chave',
     accountShow: 'Mostrar a chave',
+    accountNotSaved: 'Não foi possível guardar a chave.',
     accountSignup: 'Criar conta e obter a chave',
     accountsNote: 'Cada chave fica no telemóvel e só vai para o seu serviço.',
     requestService: 'Falta um serviço? Peça-o no GitHub',

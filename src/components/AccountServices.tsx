@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Collapsible } from './Collapsible';
@@ -66,11 +66,26 @@ function ServiceKey({ service }: { service: AccountService }) {
     setDraft(stored ?? '');
   }, [stored]);
 
-  const save = () => {
-    if (draft.trim() !== (stored ?? '')) {
-      void setAccountKey(service.id, draft);
+  const [failed, setFailed] = useState(false);
+  const save = (text = draft) => {
+    if (text.trim() !== (keyNow.current ?? '')) {
+      setAccountKey(service.id, text).then(
+        () => setFailed(false),
+        () => setFailed(true),
+      );
     }
   };
+  /*
+    Closing Settings with the field still focused fires no blur: what was
+    typed is saved when the field goes away too.
+  */
+  const keyNow = useRef(stored);
+  keyNow.current = stored;
+  const draftNow = useRef(draft);
+  draftNow.current = draft;
+  const saveNow = useRef(save);
+  saveNow.current = save;
+  useEffect(() => () => saveNow.current(draftNow.current), []);
 
   return (
     <View style={styles.service}>
@@ -84,8 +99,8 @@ function ServiceKey({ service }: { service: AccountService }) {
           style={styles.input}
           value={draft}
           onChangeText={setDraft}
-          onBlur={save}
-          onSubmitEditing={save}
+          onBlur={() => save()}
+          onSubmitEditing={() => save()}
           placeholder={s.accountKey}
           placeholderTextColor={theme.textMuted}
           secureTextEntry={!visible}
@@ -103,6 +118,7 @@ function ServiceKey({ service }: { service: AccountService }) {
           <MaterialCommunityIcons name={visible ? 'eye-off-outline' : 'eye-outline'} size={20} color={theme.textMuted} />
         </Pressable>
       </View>
+      {failed ? <Text style={styles.failed}>{s.accountNotSaved}</Text> : null}
       <Pressable onPress={() => void Linking.openURL(service.signupUrl).catch(() => undefined)} hitSlop={6}>
         <Text style={styles.link}>{s.accountSignup}</Text>
       </Pressable>
@@ -146,6 +162,10 @@ function makeStyles(theme: Theme) {
       paddingVertical: 8,
       fontSize: 14,
       color: theme.text,
+    },
+    failed: {
+      fontSize: 13,
+      color: theme.danger,
     },
     link: {
       fontSize: 13,

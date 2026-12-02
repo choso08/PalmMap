@@ -48,6 +48,8 @@ export interface Place {
   kindKey?: string;
   kindValue?: string;
   details?: PlaceDetails;
+  /** A fuel or charging stop added by the refuel planner (`refuelStops.ts`). */
+  refuelStop?: true;
 }
 
 /** One route instruction ("Turn right onto Rua Augusta"). */

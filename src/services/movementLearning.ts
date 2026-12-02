@@ -496,13 +496,13 @@ export function forgetLearnt(): Promise<void> {
   return serial(async () => {
     await AsyncStorage.multiRemove([LEARNT_KEY, STATE_KEY]).catch(() => undefined);
     // The services' keys share the vault: read them before its key goes.
-    await accountKeysLoaded();
+    await accountKeysLoaded().catch(() => undefined);
     try {
       vault?.destroy();
     } catch {
       // Already gone.
     }
-    await resealAccountKeys();
+    await resealAccountKeys().catch(() => undefined);
     told(EMPTY);
   });
 }

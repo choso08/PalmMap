@@ -443,7 +443,7 @@ export function RoutePanel({
               <Text style={styles.paragemNome} numberOfLines={1}>
                 {w.name}
                 {/* A fuel stop's price or a charger's power (`refuelStops.ts`). */}
-                {w.category && (w.kindValue === 'fuel' || w.kindValue === 'charging_station') ? (
+                {w.category && w.refuelStop ? (
                   <Text style={styles.paragemExtra}>{`  ${w.category}`}</Text>
                 ) : null}
               </Text>

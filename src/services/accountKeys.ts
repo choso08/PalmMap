@@ -42,31 +42,47 @@ const vault = requireOptionalNativeModule<{
 
 let keys: Partial<Record<AccountServiceId, string>> = {};
 let loaded: Promise<void> | null = null;
+/**
+ * The stored keys exist but could not be opened this time (a Keystore
+ * hiccup): nothing is written over them, and the next call tries again —
+ * otherwise adding one key would replace the others for good.
+ */
+let unreadable = false;
 const listeners = new Set<() => void>();
 
 function load(): Promise<void> {
   if (!loaded) {
     loaded = (async () => {
+      let values: Record<string, string>;
       try {
         const raw = await AsyncStorage.getItem(STORE_KEY);
         if (!raw) {
+          unreadable = false;
           return;
         }
         const stored = JSON.parse(raw) as { sealed?: string; plain?: Record<string, string> };
-        let text: string | null = null;
-        if (stored.sealed && vault) {
-          text = vault.open(stored.sealed);
-        }
-        const values = text ? (JSON.parse(text) as Record<string, string>) : stored.plain ?? {};
-        keys = {};
-        for (const service of ACCOUNT_SERVICES) {
-          const value = values[service.id];
-          if (typeof value === 'string' && value.trim()) {
-            keys[service.id] = value.trim();
+        if (stored.sealed) {
+          const text = vault ? vault.open(stored.sealed) : null;
+          if (!text) {
+            throw new Error('unreadable');
           }
+          values = JSON.parse(text) as Record<string, string>;
+        } else {
+          values = stored.plain ?? {};
         }
       } catch {
-        keys = {};
+        unreadable = true;
+        // Not remembered: the next ask reads again.
+        loaded = null;
+        return;
+      }
+      unreadable = false;
+      keys = {};
+      for (const service of ACCOUNT_SERVICES) {
+        const value = values[service.id];
+        if (typeof value === 'string' && value.trim()) {
+          keys[service.id] = value.trim();
+        }
       }
     })();
     void loaded.then(() => listeners.forEach((l) => l()));
@@ -75,17 +91,14 @@ function load(): Promise<void> {
 }
 
 async function save(): Promise<void> {
-  const text = JSON.stringify(keys);
-  let stored: { sealed?: string; plain?: Record<string, string> };
-  if (vault) {
-    try {
-      stored = { sealed: vault.seal(text) };
-    } catch {
-      stored = { plain: { ...keys } as Record<string, string> };
-    }
-  } else {
-    stored = { plain: { ...keys } as Record<string, string> };
+  if (unreadable) {
+    // What is stored could not be read: never written over.
+    throw new Error('unreadable');
   }
+  const text = JSON.stringify(keys);
+  // With the vault, sealed or not at all — never the clear text on a phone
+  // that has it. Without it (the web, an older build), plain.
+  const stored = vault ? { sealed: vault.seal(text) } : { plain: { ...keys } as Record<string, string> };
   await AsyncStorage.setItem(STORE_KEY, JSON.stringify(stored));
 }
 
@@ -106,9 +119,15 @@ export function accountKeyNow(id: AccountServiceId): string | null {
   return keys[id] ?? null;
 }
 
-/** Sets (or, with an empty text, removes) a service's key. */
+/**
+ * Sets (or, with an empty text, removes) a service's key. Rejects when the
+ * stored keys cannot be read, or sealing fails: nothing is then written.
+ */
 export async function setAccountKey(id: AccountServiceId, value: string): Promise<void> {
   await load();
+  if (unreadable) {
+    throw new Error('unreadable');
+  }
   const clean = value.trim();
   if (clean) {
     keys = { ...keys, [id]: clean };
@@ -117,7 +136,7 @@ export async function setAccountKey(id: AccountServiceId, value: string): Promis
     keys = rest;
   }
   listeners.forEach((l) => l());
-  await save().catch(() => undefined);
+  await save();
 }
 
 /** A service's key, kept current as it changes. */

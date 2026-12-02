@@ -1357,6 +1357,8 @@ export function MapView({
       */}
       {streetView && mapillaryToken ? (
         <VectorSource
+          // A new token is a new source: the native one keeps its first URL.
+          key={mapillaryToken}
           id="mapillary"
           tiles={[mapillaryTiles(mapillaryToken)]}
           maxzoom={MAPILLARY_TILES_MAXZOOM}

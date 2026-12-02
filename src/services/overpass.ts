@@ -163,7 +163,7 @@ function tagFilter(key: string, values: string[] | null): string {
 export function displayName(tags: Record<string, string>): string | undefined {
   const name = tags.name;
   // Mobi.E's codes, alone ("ALM-90010") or several at a site ("GDL-00009/29/30").
-  const isCode = !!name && (name === tags.ref || /^[A-Z]{2,5}[-.]\d+([/,; ]\S*)*$/.test(name));
+  const isCode = !!name && (name === tags.ref || /^[A-Z]{2,5}[-.]\d+(?:[/,;]\s*\d+)*$/.test(name));
   if (!name || isCode) {
     return tags.brand ?? tags.operator ?? name;
   }
