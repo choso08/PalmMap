@@ -767,6 +767,14 @@ environment cannot reach.
     positions. Fixed: another app's `geo:` label/search text is cut to 80/200 characters and
     stripped of control characters (`geoLink.ts`); `Linking.openURL` calls on a place card
     catch a refusal.
+- **How fresh live buses can be, measured** (author, 2 December 2026: "with 10 s chosen they
+  take about a minute to update"; `sondar: vehicles_pace`, Carris Metropolitana `/vehicles`
+  every 5 s for 4 minutes, 08:07 UTC): **each bus reports about every 30 s** (median 28 s,
+  p10 15 s, p90 36 s), the answer is cached 5 s by Cloudflare (`max-age=5`) and 35 of 48
+  answers were identical to the one before, and the newest report is already 22 s old
+  (median) when asked. So a bus on screen is 15–45 s behind, and moves in ~30 s steps
+  whatever the interval chosen; the app's loop is not the cause (it asks every
+  `vehiclesRefresh`). Under 30 s, a shorter interval mostly fetches the same list again.
 - **Zones for Austria, Switzerland, Belgium, Denmark and Croatia** (author, 2 December 2026;
   the whole maps were 1067, 506, 565, 457 and 694 MB). Geofabrik does not split them, so a
   zone is a list of ISO 3166-2 codes (`limite` in `map-regions.json`) whose boundary
