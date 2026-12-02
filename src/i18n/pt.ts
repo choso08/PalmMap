@@ -546,17 +546,11 @@ export const pt = {
   },
   /** Alerts of the copy outside the app (`services/backup.ts`). */
   webNotice: {
-    title: 'Versão web',
-    intro: 'No browser, o PalmMap não faz tudo o que a app Android faz:',
-    items: [
-      'Não há mapas para usar sem rede: o mapa precisa de Internet.',
-      'A navegação para com o ecrã desligado ou noutra app.',
-      'Não há notificações, como os lembretes de autocarros.',
-      'Não há pesquisa por voz nem aprendizagem dos teus percursos.',
-    ],
-    android: 'Num telemóvel Android, a app tem tudo isto.',
-    ok: 'OK',
-    never: 'Não mostrar mais',
+    title: 'Estás na versão web',
+    body:
+      'Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e não há notificações nem pesquisa por voz. No Android, a app faz isto tudo.',
+    ok: 'Percebi',
+    never: 'Não mostrar outra vez',
   },
   backup: {
     restored: 'Cópia reposta. A app vai recomeçar.',

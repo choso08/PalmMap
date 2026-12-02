@@ -828,10 +828,13 @@ environment cannot reach.
   (`quietAttribution` in `src/web/maplibre.tsx`): MapLibre GL JS's compact control opened
   itself on a phone-width screen whenever its text went from empty to something (start, map
   type change), and a block of credits covered the map (author's photo).
-  **Each time the web version opens, a notice** (`WebNotice.tsx`, author's request) lists
-  what it cannot do that a person would notice (no maps without a connection, navigation
-  stops off screen, no notifications, no voice search or learning), with "Don't show again"
-  (`palmmap.avisoWebDispensado`). The microphone is not offered on web (`voiceAvailable`).
+  **Each time the web version opens, a notice** (`WebNotice.tsx`, author's request) says in
+  one plain paragraph what a person would notice it cannot do (the map needs a connection,
+  navigation stops with the screen locked, no notifications or voice search), with "Don't
+  show this again" (`palmmap.avisoWebDispensado`); a bulleted list read as generated.
+  **The home-screen icon is a full square** (`build-web.sh`, from the adaptive icon's two
+  layers): iOS cuts its own corners and paints transparency black, so the APK's rounded icon
+  showed black corners; a maskable one for Android's "Install app". The microphone is not offered on web (`voiceAvailable`).
   About on Android links to the web version (`WEB_URL`). **How it updates**: the service
   worker asks the network first for the page, so each opening with a connection gets the
   latest published version — the iPhone's home-screen shortcut too; offline it opens the

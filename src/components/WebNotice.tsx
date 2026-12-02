@@ -58,16 +58,7 @@ export function WebNotice() {
             <MaterialCommunityIcons name="web" size={30} color={theme.onAccent} />
           </View>
           <Text style={styles.title}>{s.title}</Text>
-          <Text style={styles.intro}>{s.intro}</Text>
-          <View style={styles.list}>
-            {s.items.map((item) => (
-              <View key={item} style={styles.row}>
-                <Text style={styles.dot}>•</Text>
-                <Text style={styles.item}>{item}</Text>
-              </View>
-            ))}
-          </View>
-          <Text style={styles.intro}>{s.android}</Text>
+          <Text style={styles.body}>{s.body}</Text>
           <Pressable style={styles.primary} onPress={() => setVisible(false)}>
             <Text style={styles.primaryText}>{s.ok}</Text>
           </Pressable>
@@ -116,30 +107,12 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       color: theme.text,
       textAlign: 'center',
     },
-    intro: {
+    body: {
       alignSelf: 'stretch',
-      fontSize: 14,
-      lineHeight: 20,
-      color: theme.text,
-    },
-    list: {
-      alignSelf: 'stretch',
-      gap: 6,
-    },
-    row: {
-      flexDirection: 'row',
-      gap: 8,
-    },
-    dot: {
-      fontSize: 14,
-      lineHeight: 20,
-      color: theme.accent,
-    },
-    item: {
-      flex: 1,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 15,
+      lineHeight: 22,
       color: theme.textMuted,
+      textAlign: 'center',
     },
     primary: {
       alignSelf: 'stretch',

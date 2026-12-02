@@ -48,6 +48,7 @@ jobs:
           (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
           node scripts/web-screenshots.js http://localhost:8080/PalmMap/ shots
+          cp dist-web/icon-180.png shots/zz-icon-180.png
       - name: Screenshots into the log
         # Artifacts cannot be read from every place the screenshots are looked
         # at; small JPEGs in base64 in the log can.

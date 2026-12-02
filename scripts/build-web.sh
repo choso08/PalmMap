@@ -44,9 +44,21 @@ python3 - "$OUT" <<'PY'
 import json, sys
 from PIL import Image
 out = sys.argv[1]
-icon = Image.open("assets/icon.png").convert("RGBA")
+# Home-screen icons are full squares with no transparency: iOS cuts its own
+# rounded corners and paints anything see-through black, so the APK's icon
+# (rounded, transparent corners) showed black corners. Built from the adaptive
+# icon's two layers, the palm a little larger, as the APK's icon shows it.
+back = Image.open("assets/android-icon-background.png").convert("RGBA")
+front = Image.open("assets/android-icon-foreground.png").convert("RGBA").resize(back.size, Image.LANCZOS)
+full = Image.alpha_composite(back, front).convert("RGB")
+w, h = full.size
+cut = int(w * 0.11)
+home = full.crop((cut, cut, w - cut, h - cut))
 for size in (180, 192, 512):
-    icon.resize((size, size), Image.LANCZOS).save(f"{out}/icon-{size}.png")
+    home.resize((size, size), Image.LANCZOS).save(f"{out}/icon-{size}.png")
+# Android's "Install app" masks the icon itself: the whole square, palm in the
+# safe zone.
+full.resize((512, 512), Image.LANCZOS).save(f"{out}/icon-maskable-512.png")
 json.dump({
     "name": "PalmMap",
     "short_name": "PalmMap",
@@ -58,6 +70,7 @@ json.dump({
     "icons": [
         {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
         {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ],
 }, open(f"{out}/manifest.json", "w"), indent=1)
 path = f"{out}/index.html"
@@ -65,6 +78,7 @@ html = open(path, encoding="utf-8").read()
 head = (
     '<link rel="manifest" href="manifest.json">'
     '<link rel="apple-touch-icon" href="icon-180.png">'
+    '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">'
     '<meta name="apple-mobile-web-app-capable" content="yes">'
     '<meta name="mobile-web-app-capable" content="yes">'
     '<meta name="apple-mobile-web-app-title" content="PalmMap">'

@@ -509,17 +509,11 @@ export const en: typeof pt = {
   },
   /** Alerts of the copy outside the app (`services/backup.ts`). */
   webNotice: {
-    title: 'Web version',
-    intro: 'In a browser, PalmMap does not do everything the Android app does:',
-    items: [
-      'No maps for use without a connection: the map needs the Internet.',
-      'Navigation stops with the screen off or in another app.',
-      'No notifications, such as bus reminders.',
-      'No voice search, and no learning from your trips.',
-    ],
-    android: 'On an Android phone, the app does all of this.',
-    ok: 'OK',
-    never: "Don't show again",
+    title: "You're on the web version",
+    body:
+      "Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and there are no notifications or voice search. On Android, the app does all of this.",
+    ok: 'Got it',
+    never: "Don't show this again",
   },
   backup: {
     restored: 'Copy restored. The app will start again.',
