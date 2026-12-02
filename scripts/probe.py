@@ -1642,6 +1642,138 @@ def check_pins():
     print(r.stdout, r.stderr, "exit", r.returncode)
 
 
+
+def _cors_request(url, method="GET", headers=None, data=None, origin="https://choso08.github.io"):
+    """One request as a browser page on GitHub Pages would make it: with its Origin and
+    Referer, without following redirects (a browser checks CORS at every hop)."""
+    class NoRedirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, *a, **k):
+            return None
+    opener = urllib.request.build_opener(NoRedirect)
+    h = {"User-Agent": UA, "Origin": origin, "Referer": origin + "/PalmMap/"}
+    h.update(headers or {})
+    req = urllib.request.Request(url, data=data, method=method, headers=h)
+    try:
+        r = opener.open(req, timeout=40)
+        status, hdrs = r.status, r.headers
+        r.read(4096)
+    except urllib.error.HTTPError as e:
+        status, hdrs = e.code, e.headers
+    except Exception as e:  # noqa: BLE001
+        return None, {}, str(e)[:120]
+    keep = {k.lower(): v for k, v in hdrs.items()
+            if k.lower().startswith("access-control-") or k.lower() in ("location", "content-type")}
+    return status, keep, ""
+
+
+def _cors_check(name, url, method="GET", headers=None, data=None, preflight=None):
+    """Follows redirects by hand; each hop must allow the origin. `preflight` is the
+    (method, request headers) a browser would ask about first with OPTIONS."""
+    ok = True
+    if preflight:
+        m, rh = preflight
+        st, h, err = _cors_request(url, "OPTIONS", {"Access-Control-Request-Method": m,
+                                                   **({"Access-Control-Request-Headers": rh} if rh else {})})
+        allow = h.get("access-control-allow-origin")
+        meth = h.get("access-control-allow-methods", "")
+        hd = h.get("access-control-allow-headers", "")
+        pre_ok = st is not None and 200 <= st < 300 and allow in ("*", "https://choso08.github.io")
+        ok &= pre_ok
+        print(f"  preflight {m} [{rh}] -> {st} ACAO={allow} methods={meth} headers={hd} {err}")
+    hop = 0
+    while hop < 5:
+        st, h, err = _cors_request(url, method, headers, data)
+        allow = h.get("access-control-allow-origin")
+        good = st is not None and allow in ("*", "https://choso08.github.io")
+        ok &= good
+        print(f"  {method} {url[:110]} -> {st} ACAO={allow} type={h.get('content-type','')} {err}")
+        if st in (301, 302, 303, 307, 308) and h.get("location"):
+            url = urllib.parse.urljoin(url, h["location"])
+            hop += 1
+            continue
+        break
+    print(f"== {'OK ' if ok else 'NO '} {name}")
+    return ok
+
+
+def web_cors():
+    """Can a web version of PalmMap, served from GitHub Pages, ask every service the app
+    uses straight from the browser? A browser only reads an answer from another site when
+    that site allows it (CORS: Access-Control-Allow-Origin). Read-only: nothing is posted."""
+    section("WEB CORS (origin https://choso08.github.io)")
+    lat, lon = 38.7139, -9.1394          # Rossio, Lisbon (public square)
+    lat2, lon2 = 38.7253, -9.1500        # Marquês de Pombal
+    x, y = _tile(lat, lon, 15)
+    results = {}
+    q = urllib.parse.quote
+    results["nominatim search"] = _cors_check("nominatim search",
+        f"https://nominatim.openstreetmap.org/search?q={q('Rossio Lisboa')}&format=jsonv2&limit=1")
+    results["nominatim reverse"] = _cors_check("nominatim reverse",
+        f"https://nominatim.openstreetmap.org/reverse?lat={lat}&lon={lon}&format=jsonv2")
+    results["photon"] = _cors_check("photon",
+        f"https://photon.komoot.io/api/?q={q('Rossio Lisboa')}&limit=1")
+    for mode in ("car", "foot", "bike"):
+        results[f"osrm {mode}"] = _cors_check(f"osrm {mode}",
+            f"https://routing.openstreetmap.de/routed-{mode}/route/v1/driving/{lon},{lat};{lon2},{lat2}?overview=false")
+    vjson = json.dumps({"locations": [{"lat": lat, "lon": lon}, {"lat": lat2, "lon": lon2}],
+                        "costing": "bicycle", "directions_type": "none"})
+    results["valhalla GET"] = _cors_check("valhalla GET",
+        f"https://valhalla1.openstreetmap.de/route?json={q(vjson)}")
+    results["valhalla POST json"] = _cors_check("valhalla POST json", "https://valhalla1.openstreetmap.de/route",
+        "POST", {"Content-Type": "application/json"}, vjson.encode(), preflight=("POST", "content-type"))
+    oq = f'[out:json][timeout:10];node(around:50,{lat},{lon})["amenity"="cafe"];out 1;'
+    results["overpass POST form"] = _cors_check("overpass POST form", "https://overpass-api.de/api/interpreter",
+        "POST", {"Content-Type": "application/x-www-form-urlencoded"}, ("data=" + q(oq)).encode())
+    results["overpass fallback"] = _cors_check("overpass fallback",
+        f"https://overpass.private.coffee/api/interpreter?data={q(oq)}")
+    for path in ("lines", "alerts", "vehicles", "stops"):
+        results[f"carris /{path}"] = _cors_check(f"carris /{path}", f"{CARRIS}/{path}")
+    results["carris lisboa gtfs-rt"] = _cors_check("carris lisboa gtfs-rt",
+        "https://gateway.carris.pt/gateway/gtfs/api/v2.11/GTFS/realtime/vehiclepositions")
+    results["github api releases"] = _cors_check("github api releases",
+        "https://api.github.com/repos/choso08/PalmMap/releases?per_page=1")
+    results["release mapas.json"] = _cors_check("release mapas.json",
+        "https://github.com/choso08/PalmMap/releases/download/mapas/mapas.json")
+    results["release horarios.json"] = _cors_check("release horarios.json",
+        "https://github.com/choso08/PalmMap/releases/download/horarios/horarios.json")
+    # A country map is read in pieces (HTTP Range) by the pmtiles library.
+    st, _, body = get("https://github.com/choso08/PalmMap/releases/download/mapas/mapas.json")
+    try:
+        small = min(json.loads(body)["regioes"], key=lambda r: r.get("bytes", 1e12))["ficheiro"]
+    except Exception:  # noqa: BLE001
+        small = "sao-tome.pmtiles"
+    results["release pmtiles range"] = _cors_check("release pmtiles range",
+        f"https://github.com/choso08/PalmMap/releases/download/mapas/{small}",
+        headers={"Range": "bytes=0-16383"}, preflight=("GET", "range"))
+    # The API's asset endpoint is the other way to a Release file.
+    st, _, body = get("https://api.github.com/repos/choso08/PalmMap/releases/tags/mapas")
+    try:
+        asset = next(a for a in json.loads(body)["assets"] if a["name"] == "mapas.json")["url"]
+        results["github api asset"] = _cors_check("github api asset", asset,
+            headers={"Accept": "application/octet-stream"}, preflight=("GET", "accept"))
+    except Exception as e:  # noqa: BLE001
+        print("  asset lookup failed", e)
+    tiles = {
+        "osm tile": f"https://tile.openstreetmap.org/15/{x}/{y}.png",
+        "openfreemap tilejson": "https://tiles.openfreemap.org/planet",
+        "eox sentinel": f"https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2025_3857/default/g/12/{y >> 3}/{x >> 3}.jpg",
+        "dgt wms": "https://ortos.dgterritorio.gov.pt/wms/ortosat2023?SERVICE=WMS&REQUEST=GetCapabilities",
+        "pnoa wms": "https://www.ign.es/wms-inspire/pnoa-ma?SERVICE=WMS&REQUEST=GetCapabilities",
+        "opnvkarte tile": f"https://tileserver.memomaps.de/tilegen/15/{x}/{y}.png",
+        "waymarked tile": f"https://tile.waymarkedtrails.org/hiking/15/{x}/{y}.png",
+        "panoramax api": f"https://api.panoramax.xyz/api/search?bbox={lon-0.001},{lat-0.001},{lon+0.001},{lat+0.001}&limit=1",
+        "panoramax tiles": "https://api.panoramax.xyz/api/map/14/7999/6276.mvt",
+        "open-meteo": f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&hourly=precipitation",
+        "wikidata": "https://www.wikidata.org/wiki/Special:EntityData/Q1.json",
+        "osm api notes GET": f"https://api.openstreetmap.org/api/0.6/notes.json?bbox={lon-0.001},{lat-0.001},{lon+0.001},{lat+0.001}&limit=1",
+    }
+    for name, url in tiles.items():
+        results[name] = _cors_check(name, url)
+    section("WEB CORS SUMMARY")
+    for name, ok in results.items():
+        print(f"{'OK ' if ok else 'NO '} {name}")
+
+
 def post_json(url, payload, timeout=60):
     req = urllib.request.Request(url, data=json.dumps(payload).encode(),
                                  headers={"User-Agent": UA, "Content-Type": "application/json"})
