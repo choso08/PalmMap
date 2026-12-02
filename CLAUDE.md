@@ -1021,6 +1021,27 @@ environment cannot reach.
   (`GIVE_UP_AFTER`); Tankerkönig's non-JSON answer is "could not check", not "refused"; a
   touch-screen laptop counts as a computer (`looksLikePhone`: phone user agent or a coarse
   pointer).
+- **Street view redone, the pin's own icon, clearer account services** (author, 2 December
+  2026; not seen on a phone, the WebView needs a full build):
+  - **A real 360° viewer** ("street view is a bit janky… smarter?"): `panoramaHtml.ts`, one
+    page drawn with WebGL — a fragment shader turns each screen pixel into a ray and reads the
+    equirectangular picture there, so it is the true sphere: look all around and up/down, pinch
+    to zoom (30–110°), double tap, a flick keeps turning. Plain pictures are fitted, pinch and
+    move, and an unzoomed sideways swipe walks. Each picture fades in over the last, small
+    version first. In Android's `react-native-webview` (`PanoramaView.tsx`, origin
+    `choso08.github.io` so CORS applies) and in an iframe on the web (`PanoramaView.web.tsx`).
+    Panoramax sends `Access-Control-Allow-Origin: *` on every picture (`sondar:
+    streetview_cors`), which WebGL needs. No three.js. Without WebGL, plain `Image`s.
+    **Forward is where one faces**: turned round in a 360° picture, the forward arrow walks
+    back along the sequence, and the next picture opens facing the same way. Checked in
+    Chromium with a test panorama (perspective, drag direction, plain fit).
+  - **The red pin carries the place's own glyph** (`pinGlyphFor`, `PoiLook.glyph`): a fuel
+    station showed the "service" family's office block. It pops in as the pin lands
+    (`PopIn delay`, `PIN_GLYPH_DELAY_MS`).
+  - **Account services, clearer** ("Panoramax and Mapillary, the settings look confusing"):
+    each drop-down lists its services' names; each service says what it adds (Mapillary: more
+    street view pictures in green, beside Panoramax's orange, which needs no account); moving
+    keys to another device is its own drop-down.
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
@@ -1828,6 +1849,7 @@ to produce an AAB. For Android Auto it is the only way — see that section.
 │   │   ├── FavouriteStopRow.tsx # A favourite stop with its next buses (Saved)
 │   │   ├── TripTimeline.tsx  # A trip's steps as a Maps-style timeline
 │   │   ├── StreetViewSheet.tsx # Street view: a Panoramax picture, ‹ › along the street
+│   │   ├── PanoramaView.tsx  # Its WebGL viewer in a WebView (.web.tsx: an iframe); page in panoramaHtml.ts
 │   │   ├── LabelEditor.tsx   # A label of one's own: name, colour, icon or emoji, place
 │   │   ├── LabelIcon.tsx     # A label's icon: the font's or an emoji
 │   │   ├── PerfCard.tsx      # Settings → About: what blocked the app, this session

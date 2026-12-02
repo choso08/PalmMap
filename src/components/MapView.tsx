@@ -58,6 +58,24 @@ import {
 import { POI_IMAGE_SOURCES } from '../../assets/poi';
 
 /** The MaterialCommunityIcons glyph inside the red pin, per family. */
+/** The pin's icon pops in this long after it starts falling, as it lands. */
+const PIN_GLYPH_DELAY_MS = 220;
+
+/** The glyph inside the red pin: the kind's own, else its family's, else a dot. */
+function pinGlyphFor(place: Place | null | undefined): string {
+  if (!place) {
+    return 'circle';
+  }
+  const look = poiLook(place.kindKey, place.kindValue);
+  if (place.kindKey || place.kindValue) {
+    const own = look.glyph;
+    if (own && own in MaterialCommunityIcons.glyphMap) {
+      return own;
+    }
+  }
+  return PIN_GLYPH[look.family];
+}
+
 const PIN_GLYPH: Record<PoiFamily, string> = {
   food: 'silverware-fork-knife',
   shop: 'shopping',
@@ -1206,6 +1224,7 @@ export function MapView({
     ];
   };
 
+  const pinGlyphName = pinGlyphFor(pinned);
   return (
     <>
     <Map
@@ -2482,17 +2501,16 @@ export function MapView({
                 ]}
               />
               <View style={styles.pinGlyph}>
-                <MaterialCommunityIcons
-                  name={
-                    (pinned
-                      ? PIN_GLYPH[poiLook(pinned.kindKey, pinned.kindValue).family]
-                      : 'circle') as never
-                  }
-                  size={
-                    pinned && poiLook(pinned.kindKey, pinned.kindValue).family !== 'other' ? 16 : 9
-                  }
-                  color={theme.pinOutline}
-                />
+                {/* The place's own icon (a pump, a fork, a pill), not its
+                    family's: a fuel station showed an office block (author's
+                    photo, 2 December 2026). It pops in once the pin has landed. */}
+                <PopIn delay={PIN_GLYPH_DELAY_MS} key={pinGlyphName}>
+                  <MaterialCommunityIcons
+                    name={pinGlyphName as never}
+                    size={pinned && pinGlyphName !== 'circle' ? 16 : 9}
+                    color={theme.pinOutline}
+                  />
+                </PopIn>
               </View>
             </View>
           </DroppingPin>
@@ -2687,11 +2705,12 @@ function DroppingPin({ children, shadowColor }: { children: ReactNode; shadowCol
 }
 
 /** A quick pop for the long-press pin: from small to its size, with a hint of overshoot. */
-function PopIn({ children }: { children: ReactNode }) {
+function PopIn({ children, delay = 0 }: { children: ReactNode; delay?: number }) {
   const pop = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.timing(pop, {
       toValue: 1,
+      delay,
       duration: 260,
       easing: Easing.out(Easing.back(2)),
       useNativeDriver: true,

@@ -44,13 +44,21 @@ export function AccountServices({ forceOpen }: { forceOpen: boolean }) {
   return (
     <>
       {groups.map((group) => (
-        <Collapsible key={group.id} title={group.title} forceOpen={forceOpen}>
+        // The services' names under the group's, so a closed drop-down says what is in it.
+        <Collapsible
+          key={group.id}
+          title={group.title}
+          hint={group.services.map((service) => NAMES[service.id]).join(', ')}
+          forceOpen={forceOpen}
+        >
           {group.services.map((service) => (
             <ServiceKey key={service.id} service={service} />
           ))}
         </Collapsible>
       ))}
-      <KeysTransfer />
+      <Collapsible title={s.transferGroup} hint={s.transferGroupHint} forceOpen={forceOpen}>
+        <KeysTransfer />
+      </Collapsible>
     </>
   );
 }
@@ -148,7 +156,6 @@ function KeysTransfer() {
 
   return (
     <View style={styles.transfer}>
-      <Text style={styles.name}>{s.transferTitle}</Text>
       <Pressable onPress={() => void show()} hitSlop={6}>
         <Text style={styles.link}>{shown ? s.transferHide : s.transferShow}</Text>
       </Pressable>

@@ -1,20 +1,9 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Animated,
-  Image,
-  Modal,
-  PanResponder,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { ActivityIndicator, Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
+import { PanoramaView, type PanoramaEvent, type PanoramaHandle } from './PanoramaView';
 import { PHOTO_HEADERS } from '../services/photos';
 import { pictureById, preloadAround, type StreetPicture } from '../services/streetView';
 import { useLanguage, useT, useTheme } from '../settings';
@@ -29,21 +18,17 @@ interface Props {
 }
 
 /**
- * Street view, from Panoramax (`services/streetView.ts`): one picture at a
- * time, with arrows to the one before and after in the same sequence — as
- * walking along the street in Google's.
+ * Street view, from Panoramax (and Mapillary with the person's key): one
+ * picture at a time, with arrows along the sequence — as walking along the
+ * street in Google's.
  *
- * A 360° picture is the whole panorama unrolled (equirectangular): drawn at
- * the screen's height, twice as wide, three copies side by side so turning
- * never meets an end, and turned by dragging sideways. Not
- * the true sphere — that would need a 3-D view, a native library and a full
- * build — but it shows all around, and the middle is where the camera faced.
- * A plain picture is shown whole, and a swipe sideways walks.
- *
- * Fluid, as asked (author, 19 November 2026): the pictures around are
- * preloaded (`preloadAround`), the new one fades in over the old one instead
- * of a black screen and a spinner, the small version shows first, and a 360°
- * picture opens facing where one was looking.
+ * Drawn by a WebGL viewer (`PanoramaView`, `panoramaHtml.ts`): a 360° picture
+ * is the true sphere — look all around, up and down, pinch to zoom, a flick
+ * keeps turning — and a plain one can be pinched and moved. Each new picture
+ * fades in over the last, its small version first, and a 360° one opens
+ * facing where one was looking. **Forward is where one faces** (author, 2
+ * December 2026: "smarter"): turned round in a 360° picture, the forward arrow
+ * walks back along the sequence. If WebGL cannot draw, plain images instead.
  *
  * The credit the licence asks for (CC BY-SA 4.0, the author's name) is always
  * on screen.
@@ -54,50 +39,37 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   const s = strings.streetView;
   const language = useLanguage();
   const insets = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
 
   /** The picture being shown (or arriving). */
   const [shown, setShown] = useState<StreetPicture | null>(picture);
-  /**
-   * The last picture whose image finished drawing: it stays underneath while
-   * the next one arrives, so a step never flashes black.
-   */
-  const [under, setUnder] = useState<StreetPicture | null>(null);
+  /** Its big version is drawn (the spinner goes). */
+  const [fullFor, setFullFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** WebGL could not draw (no WebGL, or a picture without CORS): plain images instead. */
+  const [plain, setPlain] = useState(false);
   /** Whether a 360° picture was turned yet: the hint shows until then. */
   const [turned, setTurned] = useState(false);
-  const fade = useRef(new Animated.Value(0)).current;
   const asking = useRef(0);
-  const scroller = useRef<ScrollView>(null);
-  /** Which way one is looking in a 360° picture, degrees from north. */
+  const viewer = useRef<PanoramaHandle>(null);
+  /**
+   * Which way one is looking, degrees from north: kept from picture to
+   * picture, so the next one opens facing the same way, as walking in Google's.
+   */
   const looking = useRef<number | null>(null);
-  /** The direction being walked, to preload ahead. */
-  const walking = useRef<'next' | 'prev'>('next');
+  /** Facing against the sequence (looking back in a 360° picture). */
+  const [facingBack, setFacingBack] = useState(false);
 
-  // The panorama is drawn three times side by side and kept on the middle copy,
-  // so turning round never meets an end.
-  const panoHeight = Math.max(200, height - insets.top - insets.bottom - 150);
-  const panoWidth = panoHeight * 2;
-
-  /** The scroll offset that puts `heading` in the middle of the screen. */
-  const offsetFor = (p: StreetPicture, heading: number | null) => {
-    const turn =
-      heading === null || p.azimuth === null ? 0 : ((((heading - p.azimuth) % 360) + 540) % 360) - 180;
-    return panoWidth + panoWidth * (0.5 + turn / 360) - width / 2;
-  };
-
-  /** Images being warmed out of sight (see `preloadAround`), newest last. */
-  const [warming, setWarming] = useState<string[]>([]);
-  const warmImage = (uri: string) =>
-    setWarming((list) => (list.includes(uri) ? list : [...list, uri].slice(-WARM_MAX)));
-
-  const show = (next: StreetPicture) => {
-    fade.setValue(0);
-    fadedFor.current = null;
+  const present = (next: StreetPicture) => {
     setShown(next);
-    preloadAround(next, walking.current, warmImage);
+    setFailed(false);
+    const yaw =
+      next.spherical && looking.current !== null && next.azimuth !== null
+        ? ((((looking.current - next.azimuth) % 360) + 540) % 360) - 180
+        : 0;
+    setFacingBack(Math.abs(yaw) > 90);
+    viewer.current?.show({ uri: next.uri, thumb: next.thumbUri, sphere: next.spherical, yaw });
   };
 
   // A new picture from outside (another tap on the map) replaces the one shown.
@@ -105,28 +77,37 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   if (openedWith !== picture) {
     setOpenedWith(picture);
     setShown(picture);
-    setUnder(null);
     setFailed(false);
     setLoading(false);
     setTurned(false);
+    setFacingBack(false);
+    setFullFor(null);
+    setPlain(false);
     looking.current = null;
     asking.current += 1;
   }
   useEffect(() => {
     if (picture) {
-      fade.setValue(0);
-      fadedFor.current = null;
-      preloadAround(picture, 'next', warmImage);
+      present(picture);
+      preloadAround(picture, 'next', (uri) => viewer.current?.warm([uri]));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [picture, fade]);
+  }, [picture]);
 
-  const go = (dir: 'next' | 'prev') => {
-    const id = shown?.[dir];
-    if (!id || !shown) {
+  /**
+   * One step along the street. "Forward" is where one is looking: in a 360°
+   * picture turned to face back, it is the picture before in the sequence.
+   */
+  const go = (way: 'forward' | 'back') => {
+    if (!shown) {
       return;
     }
-    walking.current = dir;
+    const ahead: 'next' | 'prev' = facingBack ? 'prev' : 'next';
+    const dir: 'next' | 'prev' = way === 'forward' ? ahead : ahead === 'next' ? 'prev' : 'next';
+    const id = shown[dir];
+    if (!id) {
+      return;
+    }
     const token = ++asking.current;
     setLoading(true);
     setFailed(false);
@@ -137,7 +118,8 @@ export function StreetViewSheet({ picture, onClose }: Props) {
         }
         setLoading(false);
         if (next) {
-          show(next);
+          present(next);
+          preloadAround(next, dir, (uri) => viewer.current?.warm([uri]));
         } else {
           setFailed(true);
         }
@@ -149,59 +131,41 @@ export function StreetViewSheet({ picture, onClose }: Props) {
         }
       });
   };
-
-  // A 360° picture opens facing where one was looking in the last one (as
-  // walking in Google's), else where its camera faced.
-  useEffect(() => {
-    if (shown?.spherical) {
-      scroller.current?.scrollTo({ x: startOffset, animated: false });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [shown?.id, panoWidth, width]);
-
-  // Worked out once per picture: a prop that changed while turning would
-  // throw the view back.
-  const startOffset = useMemo(
-    () => (shown?.spherical ? offsetFor(shown, looking.current) : 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [shown?.id, panoWidth, width],
-  );
-
-  const onPanoScroll = (x: number) => {
-    if (!shown?.spherical) {
-      return;
-    }
-    const f = (x + width / 2 - panoWidth) / panoWidth;
-    if (shown.azimuth !== null) {
-      looking.current = (shown.azimuth + (f - 0.5) * 360 + 360) % 360;
-    }
-  };
-  /** Back to the middle copy when a turn ends on one of the side ones. */
-  const recentre = (x: number) => {
-    if (x < panoWidth * 0.5) {
-      scroller.current?.scrollTo({ x: x + panoWidth, animated: false });
-    } else if (x > panoWidth * 1.5) {
-      scroller.current?.scrollTo({ x: x - panoWidth, animated: false });
-    }
-  };
-
-  // A plain picture: a swipe sideways walks, as the arrows do.
-  const swipe = useMemo(
-    () =>
-      PanResponder.create({
-        onMoveShouldSetPanResponder: (_e, g) => Math.abs(g.dx) > 20 && Math.abs(g.dx) > Math.abs(g.dy) * 1.5,
-        onPanResponderRelease: (_e, g) => {
-          if (g.dx < -60) {
-            goRef.current('next');
-          } else if (g.dx > 60) {
-            goRef.current('prev');
-          }
-        },
-      }),
-    [],
-  );
   const goRef = useRef(go);
   goRef.current = go;
+
+  const onViewer = (e: PanoramaEvent) => {
+    switch (e.type) {
+      case 'loaded':
+        setFullFor(shownRef.current?.id ?? null);
+        break;
+      case 'error':
+        if (e.reason === 'load') {
+          setFailed(true);
+        } else {
+          setPlain(true);
+        }
+        break;
+      case 'turned':
+        setTurned(true);
+        break;
+      case 'look': {
+        const p = shownRef.current;
+        if (p?.azimuth != null) {
+          looking.current = (p.azimuth + e.deg + 360) % 360;
+        }
+        setFacingBack(Math.abs(e.deg) > 90);
+        break;
+      }
+      case 'swipe':
+        goRef.current(e.dir === 'next' ? 'forward' : 'back');
+        break;
+      default:
+        break;
+    }
+  };
+  const shownRef = useRef(shown);
+  shownRef.current = shown;
 
   const date = shown?.takenAt
     ? new Date(shown.takenAt).toLocaleDateString(language === 'en' ? 'en-GB' : 'pt-PT', {
@@ -210,80 +174,8 @@ export function StreetViewSheet({ picture, onClose }: Props) {
       })
     : null;
 
-  /**
-   * The fade starts with whichever image of the new picture arrives first —
-   * the 500 px thumbnail usually — so the thumbnail is really seen (it sat
-   * inside a view that stayed see-through until the big one loaded). The big
-   * one landing is what makes it the picture underneath the next step.
-   */
-  const fadedFor = useRef<string | null>(null);
-  const [fullFor, setFullFor] = useState<string | null>(null);
-  const drawn = (p: StreetPicture, top: boolean) => {
-    const startFade = () => {
-      if (fadedFor.current === p.id) {
-        return;
-      }
-      fadedFor.current = p.id;
-      Animated.timing(fade, { toValue: 1, duration: 180, useNativeDriver: true }).start();
-    };
-    const fullLoaded = () => {
-      startFade();
-      setFullFor(p.id);
-      setUnder(p);
-    };
-    const layer = (uri: string, key: string, load?: () => void, error?: () => void) =>
-      p.spherical ? (
-        <View key={key} style={[styles.panoRow, { width: panoWidth * 3, height: panoHeight }]}>
-          {[0, 1, 2].map((i) => (
-            <Image
-              key={i}
-              source={{ uri, headers: PHOTO_HEADERS }}
-              style={{ width: panoWidth, height: panoHeight }}
-              resizeMode="cover"
-              fadeDuration={0}
-              onLoad={i === 1 ? load : undefined}
-              onError={i === 1 ? error : undefined}
-            />
-          ))}
-        </View>
-      ) : (
-        <Image
-          key={key}
-          source={{ uri, headers: PHOTO_HEADERS }}
-          style={StyleSheet.absoluteFill}
-          resizeMode="contain"
-          fadeDuration={0}
-          onLoad={load}
-          onError={error}
-        />
-      );
-    return (
-      <Animated.View
-        key={p.id}
-        style={[StyleSheet.absoluteFill, top ? { opacity: fade } : null]}
-      >
-        {/* The small version first, then the big one over it. A thumbnail that
-            fails says nothing: the big one may still come. */}
-        {top && p.thumbUri ? layer(p.thumbUri, 'thumb', startFade) : null}
-        <View style={p.spherical ? styles.panoOver : StyleSheet.absoluteFill}>
-          {layer(
-            p.uri,
-            'full',
-            top ? fullLoaded : undefined,
-            top ? () => setFailed(true) : undefined,
-          )}
-        </View>
-      </Animated.View>
-    );
-  };
-
-  const sameKind = under && shown && under.spherical === shown.spherical && under.id !== shown.id;
-  const pictures = (
-    <>
-      {sameKind && under ? drawn(under, false) : null}
-      {shown ? drawn(shown, true) : null}
-    </>
-  );
+  const ahead = shown ? shown[facingBack ? 'prev' : 'next'] : null;
+  const behind = shown ? shown[facingBack ? 'next' : 'prev'] : null;
 
   return (
     <Modal
@@ -315,43 +207,33 @@ export function StreetViewSheet({ picture, onClose }: Props) {
         </View>
 
         <View style={styles.picture}>
-          {shown?.spherical ? (
-            <ScrollView
-              ref={scroller}
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              bounces={false}
-              overScrollMode="never"
-              decelerationRate="fast"
-              scrollEventThrottle={32}
-              contentOffset={{ x: startOffset, y: 0 }}
-              onScroll={(e) => onPanoScroll(e.nativeEvent.contentOffset.x)}
-              onScrollBeginDrag={() => setTurned(true)}
-              onScrollEndDrag={(e) => recentre(e.nativeEvent.contentOffset.x)}
-              onMomentumScrollEnd={(e) => recentre(e.nativeEvent.contentOffset.x)}
-            >
-              <View style={{ width: panoWidth * 3, height: panoHeight }}>{pictures}</View>
-            </ScrollView>
+          {plain ? (
+            shown ? (
+              <Image
+                key={shown.id}
+                source={{ uri: shown.uri, headers: PHOTO_HEADERS }}
+                style={StyleSheet.absoluteFill}
+                resizeMode="contain"
+                onLoad={() => setFullFor(shown.id)}
+                onError={() => setFailed(true)}
+              />
+            ) : null
           ) : (
-            <View style={StyleSheet.absoluteFill} {...swipe.panHandlers}>
-              {pictures}
-            </View>
+            <PanoramaView ref={viewer} onEvent={onViewer} />
           )}
           {failed ? <Text style={styles.failed}>{s.failed}</Text> : null}
-          {/* The pictures around, loaded out of sight so a step is instant. */}
-          <View style={styles.warm} pointerEvents="none">
-            {warming.map((uri) => (
-              <Image key={uri} source={{ uri, headers: PHOTO_HEADERS }} style={styles.warmImage} fadeDuration={0} />
-            ))}
-          </View>
-          {shown?.spherical && !turned ? <Text style={styles.hint}>{s.dragHint}</Text> : null}
+          {shown?.spherical && !turned && !plain ? (
+            <Text style={styles.hint} pointerEvents="none">
+              {s.dragHint}
+            </Text>
+          ) : null}
         </View>
 
         <View style={styles.footer}>
           <Pressable
-            style={[styles.step, !shown?.prev && styles.stepOff]}
-            disabled={!shown?.prev}
-            onPress={() => go('prev')}
+            style={[styles.step, !behind && styles.stepOff]}
+            disabled={!behind}
+            onPress={() => go('back')}
             accessibilityLabel={s.back}
           >
             <MaterialCommunityIcons name="chevron-left" size={30} color={theme.onAccent} />
@@ -360,9 +242,9 @@ export function StreetViewSheet({ picture, onClose }: Props) {
             {s.credit(shown?.author ?? null, shown?.source === 'mapillary' ? 'Mapillary' : 'Panoramax')}
           </Text>
           <Pressable
-            style={[styles.step, !shown?.next && styles.stepOff]}
-            disabled={!shown?.next}
-            onPress={() => go('next')}
+            style={[styles.step, !ahead && styles.stepOff]}
+            disabled={!ahead}
+            onPress={() => go('forward')}
             accessibilityLabel={s.forward}
           >
             <MaterialCommunityIcons name="chevron-right" size={30} color={theme.onAccent} />
@@ -378,9 +260,6 @@ export function StreetViewSheet({ picture, onClose }: Props) {
  * photo's own colours are what matters. These are its only colours not from
  * the theme — the recorded exception, like the map's blue dot.
  */
-/** How many images are kept warming out of sight at once. */
-const WARM_MAX = 6;
-
 const VIEWER = {
   ground: '#000000',
   ink: '#FFFFFF',
@@ -407,10 +286,6 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     title: { color: VIEWER.ink, fontSize: 18, fontWeight: '700' },
     subtitle: { color: VIEWER.inkSoft, fontSize: 13 },
     picture: { flex: 1, justifyContent: 'center' },
-    panoRow: { flexDirection: 'row' },
-    warm: { position: 'absolute', width: 1, height: 1, opacity: 0, overflow: 'hidden' },
-    warmImage: { width: 1, height: 1 },
-    panoOver: { position: 'absolute', top: 0, left: 0 },
     failed: {
       position: 'absolute',
       alignSelf: 'center',

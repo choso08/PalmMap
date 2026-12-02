@@ -152,6 +152,8 @@ const PRIORITY: Record<PoiFamily, number> = {
 export interface PoiLook {
   /** The image name, as registered with the map. */
   icon: string;
+  /** The MaterialCommunityIcons glyph drawn in it (the red pin uses it too). */
+  glyph: string;
   family: PoiFamily;
   colour: string;
   priority: number;
@@ -163,6 +165,7 @@ export function poiLook(key?: string, value?: string): PoiLook {
     (value && BY_VALUE[value]) || (key && BY_KEY[key]) || FALLBACK;
   return {
     icon: imageName(icon, family),
+    glyph: icon,
     family,
     colour: POI_FAMILY_COLOURS[family],
     priority: PRIORITY[family],
