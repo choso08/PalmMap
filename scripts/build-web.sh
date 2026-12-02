@@ -51,6 +51,7 @@ head = (
     '<meta name="apple-mobile-web-app-title" content="PalmMap">'
     '<meta name="apple-mobile-web-app-status-bar-style" content="default">'
     '<meta name="theme-color" content="#2456A4">'
+    "<style>input,textarea{outline:none}</style>"
     '<meta name="referrer" content="strict-origin-when-cross-origin">'
 )
 html = html.replace("</head>", head + "</head>", 1)
