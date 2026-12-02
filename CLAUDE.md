@@ -789,6 +789,23 @@ environment cannot reach.
   `VEHICLES_EVERY_MS` 15 s, `VEHICLES_WATCHING_MS` 10 s with a bus's panel open or on a trip,
   `VEHICLES_IDLE_EVERY_MS` 45 s with the map untouched for 90 s; `vehiclesRefresh` and
   `vehiclesIdleSlowdown` are gone (an old stored value is ignored).
+- **Stops to refuel or charge on long drives** (author's request, 2 December 2026; not seen
+  on a phone): Settings → Navigation → "My car" (`carFuel`: none/diesel/petrol 95/98/LPG/
+  electric, `carRangeKm` 150–1000). On a car route longer than what is left (how full the
+  tank is now: chips in the route panel, full by default, per destination; a fifth always
+  kept in reserve), the panel offers "Add stops to refuel/charge", cheapest (fastest charger
+  for electric — no charging prices are open) or on the way. `services/refuelStops.ts`: in
+  Portugal DGEG's whole list for the car's fuel with prices (`stationsWithPrice`, one request,
+  30 min), elsewhere and for charging OpenStreetMap through Overpass, **one query of boxes
+  every ~40 km** (an `around` over the whole polyline took 100 s and failed); stations within
+  1.5 km of the route, greedy along it — each stop between half the reach and the reserve,
+  an electric car charged to 80 % — and a stop that barely moves on (stations ran out at a
+  border) ends the plan as "short". The stops become waypoints in route order, with the
+  price or the charger's kW beside the name. Checked with real routes (`trajetos` + `sondar:
+  refuel`): Lisbon to Porto on half a tank of diesel, Lisbon to Faro electric (a Galp charger
+  and the Loulé Supercharger — Tesla's, which may not serve every car), Lisbon to Madrid on
+  petrol (Pingo Doce Borba, then a Ballenoil near Toledo). Mobi.E site codes as names
+  ("GDL-00009/29/30") now show the brand (`displayName`).
 - **Fuel prices on a station's card, from DGEG** (author's request, 2 December 2026; not seen
   on a phone): `services/fuelPrices.ts`. DGEG has no search by place, so the stations'
   positions come from `PesquisarPostos` for gasóleo simples and gasolina 95 (every station
@@ -1858,6 +1875,7 @@ in one place instead of spread through the code.
   | `travelMode` | Car, walk, bike or bus (chosen in Directions and the route panel) |
   | `bikeType` | Road, normal or BTT — chosen in the route panel when cycling (see the Valhalla rules) |
   | `showPlacesOnMap` | Show businesses on the map by themselves |
+  | `carFuel`, `carRangeKm` | The car's fuel (or none: off) and range, for stops on long drives (`refuelStops.ts`) |
   | `voiceGuidance` | Read instructions aloud while navigating |
   | `mapType` | Drawn map, satellite, transport or satellite + bus — **remembered between sessions**; **satellite + bus by default** since December 2026 (author's request; switched once on existing installs, `palmmap.satelliteBusPorDefeito`) |
   | `satelliteDetail` | Normal (Sentinel-2) or high (DGT orthophotos in Portugal, IGN's PNOA in Spain) — **high by default** since November 2026 (author's request; switched once on existing phones, `palmmap.satelliteAltaPorDefeito`) |
