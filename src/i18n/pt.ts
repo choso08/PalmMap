@@ -544,14 +544,20 @@ export const pt = {
     forgetTitle: 'Apagar tudo o que aprendeu?',
     needsPermission: 'Parado: falta a localização "Permitir sempre". Toque para dar.',
   },
-  /** Alerts of the copy outside the app (`services/backup.ts`). */
+  /** The web version's notice on each opening (`WebNotice.tsx`). */
   webNotice: {
     title: 'Estás na versão web',
     body:
       'Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e não há notificações nem pesquisa por voz. No Android, a app faz isto tudo.',
+    iphoneTitle: 'PalmMap no iPhone',
+    iphoneBody:
+      'Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e o iPhone não deixa enviar notificações nem pesquisar por voz.',
+    safariTitle: 'Estás no Safari',
+    safariHint: 'Para o teres no ecrã principal como uma app: Partilhar, depois Adicionar ao ecrã principal.',
     ok: 'Percebi',
     never: 'Não mostrar outra vez',
   },
+  /** Alerts of the copy outside the app (`services/backup.ts`). */
   backup: {
     restored: 'Cópia reposta. A app vai recomeçar.',
     ok: 'OK',

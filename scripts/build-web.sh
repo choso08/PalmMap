@@ -101,7 +101,9 @@ PY
 # at once) and fall back to the kept copy; files whose names carry a hash, the
 # fonts and icons come from the copy. Timetable files are not kept here: the
 # app stores the ones it downloads itself.
-version=$(cat "$OUT"/_expo/static/js/web/*.js | sha256sum | cut -c1-12)
+# The icons and manifest count too: they are served from the kept copy, so a
+# change to them alone would otherwise never reach a phone.
+version=$(cat "$OUT"/_expo/static/js/web/*.js "$OUT"/icon-*.png "$OUT"/manifest.json | sha256sum | cut -c1-12)
 cat > "$OUT/sw.js" <<JS
 const CACHE = 'palmmap-$version';
 self.addEventListener('install', (e) => {

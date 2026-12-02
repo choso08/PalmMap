@@ -507,14 +507,20 @@ export const en: typeof pt = {
     forgetTitle: 'Delete everything it learnt?',
     needsPermission: 'Stopped: location is not set to "Allow all the time". Tap to allow.',
   },
-  /** Alerts of the copy outside the app (`services/backup.ts`). */
+  /** The web version's notice on each opening (`WebNotice.tsx`). */
   webNotice: {
     title: "You're on the web version",
     body:
       "Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and there are no notifications or voice search. On Android, the app does all of this.",
+    iphoneTitle: 'PalmMap on iPhone',
+    iphoneBody:
+      "Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and the iPhone doesn't allow notifications or voice search.",
+    safariTitle: "You're in Safari",
+    safariHint: 'To have it on your Home Screen like an app: Share, then Add to Home Screen.',
     ok: 'Got it',
     never: "Don't show this again",
   },
+  /** Alerts of the copy outside the app (`services/backup.ts`). */
   backup: {
     restored: 'Copy restored. The app will start again.',
     ok: 'OK',

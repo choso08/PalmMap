@@ -17,6 +17,17 @@ function toRadians(degrees: number): number {
 }
 
 /** Distance in metres between two points, over the Earth's surface. */
+/** The compass direction from `a` to `b`, in degrees (0 north, 90 east). */
+export function bearingDegrees(a: Coordinates, b: Coordinates): number {
+  const rad = Math.PI / 180;
+  const φ1 = a.latitude * rad;
+  const φ2 = b.latitude * rad;
+  const Δλ = (b.longitude - a.longitude) * rad;
+  const y = Math.sin(Δλ) * Math.cos(φ2);
+  const x = Math.cos(φ1) * Math.sin(φ2) - Math.sin(φ1) * Math.cos(φ2) * Math.cos(Δλ);
+  return (Math.atan2(y, x) / rad + 360) % 360;
+}
+
 export function distanceMeters(a: Coordinates, b: Coordinates): number {
   const dLat = toRadians(b.latitude - a.latitude);
   const dLon = toRadians(b.longitude - a.longitude);

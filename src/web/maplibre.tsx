@@ -117,7 +117,7 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
    */
   const [generation, setGeneration] = useState(0);
   /** Where the map was, so a remade one opens there. */
-  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number } | null>(null);
+  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number; padding?: maplibregl.PaddingOptions } | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
   const lastStyle = useRef(props.mapStyle);
@@ -127,6 +127,8 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       if (!map) {
         return [];
       }
+      // A map being remade (lost context) may already be removed: no answer.
+      try {
       const layers = options?.layers?.filter((id) => map.getLayer(id));
       if (options?.layers && !layers?.length) {
         return [];
@@ -138,12 +140,25 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
             ? [[box[0], box[1]], [box[2], box[3]]]
             : box;
       return map.queryRenderedFeatures(geometry as any, { layers, filter: options?.filter });
+      } catch {
+        return [];
+      }
     },
     getCenter: async () => {
-      const c = map?.getCenter();
-      return c ? [c.lng, c.lat] : [0, 0];
+      try {
+        const c = map?.getCenter();
+        return c ? [c.lng, c.lat] : [0, 0];
+      } catch {
+        return [0, 0];
+      }
     },
-    getZoom: async () => map?.getZoom() ?? 0,
+    getZoom: async () => {
+      try {
+        return map?.getZoom() ?? 0;
+      } catch {
+        return 0;
+      }
+    },
   }));
 
   useEffect(() => {
@@ -163,6 +178,11 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     if (props.attribution !== false) {
       created.addControl(quietAttribution(), 'bottom-right');
     }
+    // The centre was kept inside the camera's padding (a panel open below):
+    // the remade map takes the same padding, so the view does not shift.
+    if (lastView.current?.padding) {
+      created.jumpTo({ center: lastView.current.center, padding: lastView.current.padding });
+    }
     let interacting = false;
     created.on('movestart', (e: any) => {
       interacting = !!e.originalEvent;
@@ -172,7 +192,12 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     });
     created.on('moveend', () => {
       const c = created.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: created.getZoom(), bearing: created.getBearing() };
+      lastView.current = {
+        center: [c.lng, c.lat],
+        zoom: created.getZoom(),
+        bearing: created.getBearing(),
+        padding: created.getPadding(),
+      };
       propsRef.current.onRegionDidChange?.(nativeEvent(viewState(created, interacting)));
     });
     // A lost drawing context: if the browser has not given it back a moment
@@ -254,7 +279,12 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
         clearTimeout(remake);
       }
       const c = created.getCenter();
-      lastView.current = { center: [c.lng, c.lat], zoom: created.getZoom(), bearing: created.getBearing() };
+      lastView.current = {
+        center: [c.lng, c.lat],
+        zoom: created.getZoom(),
+        bearing: created.getBearing(),
+        padding: created.getPadding(),
+      };
       created.remove();
     };
     // Made once, and again only after a lost drawing context; the style
@@ -645,13 +675,18 @@ export function Images({ images }: { images: Record<string, any> }) {
         // The @3x drawing beside the 1x one (the export ships every scale
         // under the same hashed name): the 1x one, stretched on a phone's
         // screen, drew pixelated icons (author's photo, December 2026).
-        const sharp = asset.uri.replace(/\.png(\?.*)?$/, '@3x.png$1');
+        // expo-asset may already have picked a scale (`@2x`), which is dropped
+        // first. One fallback to the URI as given, and no more: comparing
+        // `img.src` (absolute) with the URI (relative) looped forever offline.
+        const sharp = asset.uri.replace(/(@\dx)?\.png(\?.*)?$/, '@3x.png$2');
+        let fellBack = sharp === asset.uri;
         img.onerror = () => {
-          if (img.src !== asset.uri) {
+          if (!fellBack) {
+            fellBack = true;
             img.src = asset.uri;
           }
         };
-        img.src = sharp !== asset.uri ? sharp : asset.uri;
+        img.src = sharp;
       } catch {
         // An image that does not load: its layer draws without it.
       }

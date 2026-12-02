@@ -39,6 +39,24 @@ export const USER_AGENT = 'PalmMap/1.0 (personal project; https://github.com/cho
 /** True in the web version (a browser), false on the phone. */
 export const ON_WEB = Platform.OS === 'web';
 
+/**
+ * The web version on an iPhone or iPad (iPadOS calls itself a Mac with a touch
+ * screen). Its text speaks of the iPhone, not of "the web" (author's request,
+ * December 2026).
+ */
+export const ON_IPHONE =
+  ON_WEB &&
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
+
+/** Opened from the home screen (an installed web app), not in a browser tab. */
+export const FROM_HOME_SCREEN =
+  ON_WEB &&
+  typeof window !== 'undefined' &&
+  ((window.matchMedia?.('(display-mode: standalone)').matches ?? false) ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true);
+
 /** The web version, on GitHub Pages (`web.yml`). Linked from About on Android. */
 export const WEB_URL = 'https://choso08.github.io/PalmMap/';
 

@@ -28,7 +28,9 @@ const fs = require('fs');
     await page.waitForTimeout(12000);
     await page.screenshot({ path: `${out}/${scheme}-1-map.png` });
     // The web notice opens on every start; close it as a person would.
-    await page.getByText(/^(Percebi|Got it)$/).click().catch(() => undefined);
+    await page.getByText(/^(Percebi|Got it)$/).click({ timeout: 3000 }).catch(() => undefined);
+    // Its fade-out still covers the page for a moment and takes the next tap.
+    await page.waitForTimeout(1000);
     // A search, as someone would type it.
     try {
       await page.getByPlaceholder(/Pesquisar aqui|Search here/).click();
@@ -56,6 +58,23 @@ const fs = require('fs');
     }
     fs.writeFileSync(`${out}/${scheme}-console.txt`, [...new Set(log)].join('\n'));
     console.log(`--- ${scheme}\n${[...new Set(log)].slice(0, 40).join('\n')}`);
+    await context.close();
+  }
+  // As an iPhone in Safari: the notice speaks of the iPhone, not the web.
+  {
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      isMobile: true,
+      hasTouch: true,
+      locale: 'pt-PT',
+      userAgent:
+        'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1',
+    });
+    const page = await context.newPage();
+    await page.goto(base, { waitUntil: 'load' });
+    await page.waitForTimeout(8000);
+    await page.screenshot({ path: `${out}/iphone-1-map.png` });
     await context.close();
   }
   await browser.close();

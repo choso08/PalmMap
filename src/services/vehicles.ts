@@ -13,6 +13,7 @@ import {
   VEHICLE_MAX_AGE_S,
 } from './config';
 import type { Coordinates } from '../types/geo';
+import { bearingDegrees, distanceMeters } from '../utils/geometry';
 import type { CarrisVehicle } from '../types/transit';
 
 /**
@@ -255,6 +256,8 @@ export function mergeVehicles(
     if (newer) {
       if (old.reportedAt > newer.reportedAt) {
         byId.set(old.id, old);
+      } else if (newer.bearing == null) {
+        byId.set(old.id, { ...newer, bearing: headingFrom(old, newer) });
       }
       continue;
     }
@@ -271,6 +274,25 @@ export function mergeVehicles(
     }
   }
   return [...byId.values()];
+}
+
+/**
+ * Below this, two reports are the GPS wandering, not the bus moving, and the
+ * direction kept is the one from before.
+ */
+const HEADING_MIN_MOVE_M = 15;
+
+/**
+ * A heading for a bus whose service sends none — Carris de Lisboa's GTFS-RT
+ * has no `bearing`, so its buses were plain discs with no point (author's
+ * report, December 2026): the way it went since its last report, or the one
+ * worked out before while it stands still.
+ */
+function headingFrom(old: LiveVehicle, now: LiveVehicle): number | null {
+  if (distanceMeters(old.coordinates, now.coordinates) >= HEADING_MIN_MOVE_M) {
+    return bearingDegrees(old.coordinates, now.coordinates);
+  }
+  return old.bearing;
 }
 
 /** Per operator: the newest report seen. */

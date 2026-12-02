@@ -838,7 +838,18 @@ environment cannot reach.
   drawing** (the export ships every scale under one hashed name; the 1x one stretched looked
   pixelated). **A lost WebGL context remakes the map** where it was (`generation` in the web
   `Map`): a phone's browser takes it away on switching apps and may not give it back, which
-  left a dark empty map (author's photo); the screenshots force a loss to check it. The microphone is not offered on web (`voiceAvailable`).
+  left a dark empty map (author's photo); the screenshots force a loss to check it.
+  **An iPhone reads about the iPhone** (author: "one is on the iPhone, the other on the
+  web"): `ON_IPHONE` (iOS user agent, or iPadOS's touch Mac) and `FROM_HOME_SCREEN`
+  (`display-mode: standalone` / `navigator.standalone`) in `config.ts`; the notice says
+  "PalmMap no iPhone" from the home screen, "Estás no Safari" with how to add it in Safari,
+  and the web text with its Android line elsewhere. **Carris de Lisboa's buses get a point**
+  too: its GTFS-RT has no `bearing`, so `mergeVehicles` takes the way the bus went since its
+  last report (15 m or more, `headingFrom`), keeping the one before while it stands. The
+  review fixes: the @3x icon falls back to the URI once (a relative/absolute compare looped
+  offline) and drops a scale expo-asset already chose; a remade map keeps the camera's
+  padding; the map's handle answers nothing while it is being remade; the service worker's
+  cache name counts the icons and manifest. The microphone is not offered on web (`voiceAvailable`).
   About on Android links to the web version (`WEB_URL`). **How it updates**: the service
   worker asks the network first for the page, so each opening with a connection gets the
   latest published version — the iPhone's home-screen shortcut too; offline it opens the
