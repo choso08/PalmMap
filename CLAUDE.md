@@ -1060,6 +1060,7 @@ environment cannot reach.
   - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
     (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
     protection and blockers refuse; the author's picture said "could not open".
+- **Built in 7.0.78** (2 December), with the web: the unfrozen destination planning, "Best" weighing walking more, the review fixes, the WebGL street view, the pin's own icon, the clearer account services, and on the web the SVG icons, the left column and the Mapillary fallback.
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
