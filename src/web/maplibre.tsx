@@ -110,8 +110,17 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
   const holder = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
   const [styleGen, setStyleGen] = useState(0);
+  /**
+   * Bumped to make the map again. A phone's browser drops a page's WebGL
+   * context when it goes to another app, and does not always give it back: the
+   * map came back as a dark empty square (author's photo, December 2026).
+   */
+  const [generation, setGeneration] = useState(0);
+  /** Where the map was, so a remade one opens there. */
+  const lastView = useRef<{ center: [number, number]; zoom: number; bearing: number } | null>(null);
   const propsRef = useRef(props);
   propsRef.current = props;
+  const lastStyle = useRef(props.mapStyle);
 
   useImperativeHandle(ref, () => ({
     queryRenderedFeatures: async (box: any, options?: { layers?: string[]; filter?: any }) => {
@@ -143,10 +152,11 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     }
     const created = new maplibregl.Map({
       container: holder.current,
-      style: props.mapStyle,
+      style: propsRef.current.mapStyle,
       attributionControl: false,
-      center: [-9.14, 38.72],
-      zoom: 12,
+      center: lastView.current?.center ?? [-9.14, 38.72],
+      zoom: lastView.current?.zoom ?? 12,
+      bearing: lastView.current?.bearing ?? 0,
       dragRotate: true,
       pitchWithRotate: false,
     });
@@ -161,8 +171,34 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       propsRef.current.onRegionIsChanging?.(nativeEvent(viewState(created, interacting)));
     });
     created.on('moveend', () => {
+      const c = created.getCenter();
+      lastView.current = { center: [c.lng, c.lat], zoom: created.getZoom(), bearing: created.getBearing() };
       propsRef.current.onRegionDidChange?.(nativeEvent(viewState(created, interacting)));
     });
+    // A lost drawing context: if the browser has not given it back a moment
+    // after the page is seen again, the map is made again where it was.
+    let lost = false;
+    let remake: ReturnType<typeof setTimeout> | null = null;
+    const checkLost = () => {
+      if (!lost || document.visibilityState !== 'visible' || remake) {
+        return;
+      }
+      remake = setTimeout(() => {
+        remake = null;
+        if (lost) {
+          setGeneration((n) => n + 1);
+        }
+      }, 1500);
+    };
+    created.on('webglcontextlost', () => {
+      lost = true;
+      checkLost();
+    });
+    created.on('webglcontextrestored', () => {
+      lost = false;
+      created.triggerRepaint();
+    });
+    document.addEventListener('visibilitychange', checkLost);
     created.on('load', () => {
       propsRef.current.onDidFinishLoadingMap?.();
     });
@@ -211,11 +247,20 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     created.on('touchmove', cancel);
     created.on('movestart', cancel);
     setMap(created);
-    return () => created.remove();
-    // The map is made once; the style changes below.
-  }, []);
+    lastStyle.current = propsRef.current.mapStyle;
+    return () => {
+      document.removeEventListener('visibilitychange', checkLost);
+      if (remake) {
+        clearTimeout(remake);
+      }
+      const c = created.getCenter();
+      lastView.current = { center: [c.lng, c.lat], zoom: created.getZoom(), bearing: created.getBearing() };
+      created.remove();
+    };
+    // Made once, and again only after a lost drawing context; the style
+    // changes below.
+  }, [generation]);
 
-  const lastStyle = useRef(props.mapStyle);
   useEffect(() => {
     if (map && props.mapStyle !== lastStyle.current) {
       lastStyle.current = props.mapStyle;

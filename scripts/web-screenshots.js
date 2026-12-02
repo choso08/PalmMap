@@ -27,6 +27,8 @@ const fs = require('fs');
     await page.goto(base, { waitUntil: 'load' });
     await page.waitForTimeout(12000);
     await page.screenshot({ path: `${out}/${scheme}-1-map.png` });
+    // The web notice opens on every start; close it as a person would.
+    await page.getByText(/^(Percebi|Got it)$/).click().catch(() => undefined);
     // A search, as someone would type it.
     try {
       await page.getByPlaceholder(/Pesquisar aqui|Search here/).click();
@@ -38,6 +40,19 @@ const fs = require('fs');
       await page.screenshot({ path: `${out}/${scheme}-3-place.png` });
     } catch (e) {
       log.push(`STEP FAILED: ${e.message.slice(0, 200)}`);
+    }
+    // What a phone's browser does on switching apps: the map's drawing context
+    // is taken away and not given back. The map should be made again.
+    try {
+      await page.evaluate(() => {
+        const canvas = document.querySelector('canvas.maplibregl-canvas');
+        const gl = canvas && (canvas.getContext('webgl2') || canvas.getContext('webgl'));
+        gl?.getExtension('WEBGL_lose_context')?.loseContext();
+      });
+      await page.waitForTimeout(6000);
+      await page.screenshot({ path: `${out}/${scheme}-4-context-lost.png` });
+    } catch (e) {
+      log.push(`LOST STEP FAILED: ${e.message.slice(0, 200)}`);
     }
     fs.writeFileSync(`${out}/${scheme}-console.txt`, [...new Set(log)].join('\n'));
     console.log(`--- ${scheme}\n${[...new Set(log)].slice(0, 40).join('\n')}`);
