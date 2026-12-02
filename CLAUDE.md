@@ -798,6 +798,14 @@ environment cannot reach.
   DGEG, de 26/11 09:25" — DGEG's terms ask for the source and the prices' date and time. Fuel
   names are DGEG's, in English the common ones (`place.fuelName`). In `PRIVACY.md`. Checked
   with the app's code: `trajetos` + `sondar: fuel` (`probe-trips.js`).
+- **Charging prices for electric cars: no open source** (author, 2 December 2026: "and the
+  price of electricity?"; `sondar: ev_prices`, `ev_mobie_api`, `ev_mobie_docs`). Mobi.E's
+  data is OCPI 2.2.1 for registered operators and suppliers (`pgm.mobie.pt/api/locations`
+  answers 401; `docs.mobie.pt` is the integration guide), and its public map shows place,
+  power and state, no prices. Open Charge Map wants a key (403 without). OSM has 6857
+  charging stations in Portugal and none with a `charge` tag. **What is open is the
+  wholesale price**: OMIE's day-ahead file for Portugal (`marginalpdbcpt_<date>.1`, €/MWh
+  per period, no key) — not what a charger or a home bill charges, except indexed tariffs.
 - **Fuel prices: open sources, probed** (author, 2 December 2026: "for an update later";
   `sondar: fuel_prices`; nothing built yet). **Portugal: DGEG's portal answers with no key**
   (`precoscombustiveis.dgeg.gov.pt/api/PrecoComb`, JSON, `Access-Control-Allow-Origin: *`,
