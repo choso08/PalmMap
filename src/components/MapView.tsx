@@ -2577,6 +2577,7 @@ function useAdvancingVehicles(
           c.longitude < view.west - margin ||
           c.longitude > view.east + margin)
       ) {
+        lastDrawn.current.delete(v.id);
         return c;
       }
       const h = history.current.get(v.id);
