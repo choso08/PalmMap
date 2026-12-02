@@ -5,6 +5,7 @@ import type { GestureResponderHandlers } from 'react-native';
 
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
+import { fuelPricesAt, type StationPrices } from '../services/fuelPrices';
 import { PHOTO_HEADERS, placePhotos, type PlacePhoto } from '../services/photos';
 import { ReportPlace } from './ReportPlace';
 import { useEta, useTheme, useT } from '../settings';
@@ -138,6 +139,32 @@ export function PlaceSheet({
     };
     // The tags, not the whole place: the card re-renders with the same place.
   }, [place.id, photoTags?.image, photoTags?.commons, photoTags?.wikidata, photoTags?.panoramax]);
+  /*
+    A fuel station's prices, from DGEG (Portugal only; nothing when DGEG has
+    no station there). Asked when the card opens, kept half an hour.
+  */
+  const isFuel = place.kindValue === 'fuel';
+  const [fuel, setFuel] = useState<StationPrices | null>(null);
+  useEffect(() => {
+    setFuel(null);
+    if (!isFuel) {
+      return;
+    }
+    let cancelled = false;
+    fuelPricesAt(place.coordinates)
+      .then((found) => {
+        if (!cancelled) {
+          setFuel(found);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [place.id, isFuel, place.coordinates.latitude, place.coordinates.longitude]);
+  const fuelWhen = fuel?.prices.length
+    ? shortStamp(Math.max(...fuel.prices.map((p) => p.updatedAt)))
+    : '';
   const photoSources = [
     ...new Set(photos.map((p) => (p.source === 'commons' ? 'Wikimedia Commons' : p.source === 'panoramax' ? 'Panoramax' : ''))),
   ]
@@ -327,6 +354,24 @@ export function PlaceSheet({
           </View>
         ) : null}
 
+        {fuel && fuel.prices.length > 0 ? (
+          <View style={styles.detailRow}>
+            <MaterialCommunityIcons name="gas-station-outline" size={19} color={theme.textMuted} />
+            <View style={styles.detailBody}>
+              {fuel.prices.map((p) => (
+                <View key={p.fuel} style={styles.fuelRow}>
+                  <Text style={styles.detailText} numberOfLines={1}>
+                    {s.fuelName(p.fuel)}
+                  </Text>
+                  <Text style={styles.fuelPrice}>{s.fuelPrice(p.price, p.unit)}</Text>
+                </View>
+              ))}
+              {/* DGEG's terms: name the source and the prices' date and time. */}
+              <Text style={styles.fuelSource}>{s.fuelSource(fuelWhen)}</Text>
+            </View>
+          </View>
+        ) : null}
+
         {openingHours ? (
           <Pressable
             onPress={week ? () => setWeekOpen((v) => !v) : undefined}
@@ -378,6 +423,16 @@ export function PlaceSheet({
       </View>
     </View>
   );
+}
+
+/** "26/11 09:25": when DGEG last heard from the station. */
+function shortStamp(ms: number): string {
+  if (!ms) {
+    return '';
+  }
+  const d = new Date(ms);
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${two(d.getDate())}/${two(d.getMonth() + 1)} ${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
 function rangesText(ranges: [number, number][], closed: string): string {
@@ -545,6 +600,23 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     },
     detailBody: {
       flex: 1,
+    },
+    fuelRow: {
+      flexDirection: 'row',
+      alignItems: 'baseline',
+      gap: 12,
+    },
+    fuelPrice: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '700',
+      color: theme.text,
+      fontVariant: ['tabular-nums'],
+    },
+    fuelSource: {
+      marginTop: 4,
+      fontSize: 12,
+      color: theme.textMuted,
     },
     detailText: {
       flex: 1,

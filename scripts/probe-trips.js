@@ -40,7 +40,10 @@ Module._load = function (pedido, ...resto) {
   }
   // The performance log listens to the app's state; network state for downloads.
   if (pedido === 'react-native') {
-    return { AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) } };
+    return {
+      AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
+      Platform: { OS: 'android' },
+    };
   }
   if (pedido === 'expo-network') {
     return { getNetworkStateAsync: async () => ({ type: 'NONE' }), NetworkStateType: { WIFI: 'WIFI' } };
@@ -67,6 +70,26 @@ const hora = (u) => new Date(u * 1000).toLocaleTimeString('pt-PT', { timeZone: '
 
 (async () => {
   // `sondar: eta` in `trajetos` mode: only the arrival-estimate study.
+  // `sondar: fuel`: the app's DGEG fuel prices (`fuelPricesAt`), real answers.
+  if (process.env.PROBE_ONLY === 'fuel') {
+    const fuel = require(path.join(pasta, 'services/fuelPrices.js'));
+    const spots = [
+      // A station DGEG lists (Intermarché, Arruda dos Vinhos), 40 m off its point.
+      ['station, 40 m off', 38.99838, -9.08514],
+      ['Rossio (no station within 150 m)', 38.7139, -9.1394],
+      ['Madrid (outside Portugal)', 40.4168, -3.7038],
+    ];
+    for (const [name, lat, lon] of spots) {
+      const t = Date.now();
+      try {
+        const r = await fuel.fuelPricesAt({ latitude: lat, longitude: lon });
+        console.log(`${name}: ${Date.now() - t} ms`, JSON.stringify(r));
+      } catch (error) {
+        console.log(`${name}: FAILED`, error && error.message);
+      }
+    }
+    process.exit(0);
+  }
   if (process.env.PROBE_ONLY === 'eta') {
     try {
       await require('./probe-eta.js')(pasta);

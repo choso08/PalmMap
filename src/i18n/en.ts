@@ -234,6 +234,23 @@ export const en: typeof pt = {
 
   place: {
     photosCredit: (sources: string) => `Photos: ${sources}`,
+    fuelPrice: (price: number, unit: string) => `€${price.toFixed(3)}/${unit === 'litro' ? 'l' : unit}`,
+    fuelSource: (when: string) => `Prices from DGEG, as of ${when}`,
+    // DGEG names its fuels in Portuguese; the common ones in English.
+    fuelName: (name: string) =>
+      (
+        {
+          'Gasóleo simples': 'Diesel',
+          'Gasóleo especial': 'Premium diesel',
+          'Gasóleo colorido': 'Red diesel',
+          'Gasolina simples 95': 'Petrol 95',
+          'Gasolina especial 95': 'Premium petrol 95',
+          'Gasolina 98': 'Petrol 98',
+          'Gasolina especial 98': 'Premium petrol 98',
+          'GPL Auto': 'LPG',
+          'Biodiesel B15': 'Biodiesel B15',
+        } as Record<string, string>
+      )[name] ?? name,
     streetView: (sources: string) => `Street view: ${sources}`,
     route: 'Directions',
     addWaypoint: 'Add stop',

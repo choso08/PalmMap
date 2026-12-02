@@ -104,6 +104,7 @@ jobs:
           node_modules/.bin/tsc "$GITHUB_WORKSPACE/src/services/transit.ts" \
             "$GITHUB_WORKSPACE/src/services/vehicles.ts" \
             "$GITHUB_WORKSPACE/src/services/busEta.ts" \
+            "$GITHUB_WORKSPACE/src/services/fuelPrices.ts" \
             --rootDir "$GITHUB_WORKSPACE/src" --outDir /tmp/t/out \
             --module commonjs --target es2020 --skipLibCheck --esModuleInterop \
             --moduleResolution node || true

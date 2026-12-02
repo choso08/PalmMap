@@ -24,6 +24,7 @@ and not you.
 | Public transport (Carris Metropolitana, Carris) | The operators | Which stop, line or bus you look at; the live bus list | Transport map and trips |
 | Live buses of other operators (Rome, Prague, Helsinki, Kraków, Bucharest…; GTFS-RT) | Each operator, or the open proxy it publishes through (busone.app for several Italian ones) | Nothing but the request: the whole fleet's positions come back, filtered on the phone | Transport map, only over that operator's area, only with its timetable downloaded |
 | Weather at the destination (Open-Meteo) | Open-Meteo | The destination rounded to about 1 km, and the hour | A route with route hints on |
+| Fuel prices (DGEG) | Direção-Geral de Energia e Geologia | The list of stations (nothing about you), then the id of the station whose card is open | A fuel station's card opened in Portugal |
 | Photos and street view (Wikimedia, Wikidata, Panoramax) | Wikimedia, Panoramax | The business's photo name, or a point near the place; with street view on, the coverage squares of the area in view and the point tapped | Opening a card, using street view |
 | OpenStreetMap notes | OSM Foundation | Your report's text and the place, **anonymously** | Only when you press Send on "Report" |
 | Updates, maps and timetables (GitHub) | GitHub | That a copy of PalmMap is checking | At start (at most every 15 min), and downloads you start |

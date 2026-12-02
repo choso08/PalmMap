@@ -737,6 +737,12 @@ export const ALTERNATIVES_MAX_KM = 1000;
 export const REQUEST_TIMEOUT_MS = 15000;
 
 /**
+ * DGEG's fuel price portal (`fuelPrices.ts`): open, no key, reuse allowed
+ * naming DGEG with the prices' date and time (its terms, December 2026).
+ */
+export const DGEG_FUEL_URL = 'https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb';
+
+/**
  * OpenStreetMap's own API, only for notes ("this shop closed"), sent by a tap
  * on the place card — see `osmNotes.ts`. Anonymous, no key.
  */

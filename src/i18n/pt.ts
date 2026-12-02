@@ -255,6 +255,10 @@ export const pt = {
   place: {
     route: 'Direções',
     photosCredit: (sources: string) => `Fotos: ${sources}`,
+    fuelPrice: (price: number, unit: string) =>
+      `${price.toFixed(3).replace('.', ',')} €/${unit === 'litro' ? 'l' : unit}`,
+    fuelSource: (when: string) => `Preços da DGEG, de ${when}`,
+    fuelName: (name: string) => name,
     streetView: (sources: string) => `Vista da rua: ${sources}`,
     addWaypoint: 'Paragem',
     report: 'Reportar',

@@ -789,6 +789,15 @@ environment cannot reach.
   `VEHICLES_EVERY_MS` 15 s, `VEHICLES_WATCHING_MS` 10 s with a bus's panel open or on a trip,
   `VEHICLES_IDLE_EVERY_MS` 45 s with the map untouched for 90 s; `vehiclesRefresh` and
   `vehiclesIdleSlowdown` are gone (an old stored value is ignored).
+- **Fuel prices on a station's card, from DGEG** (author's request, 2 December 2026; not seen
+  on a phone): `services/fuelPrices.ts`. DGEG has no search by place, so the stations'
+  positions come from `PesquisarPostos` for gasóleo simples and gasolina 95 (every station
+  sells one), kept on the phone a week (`dgeg-postos.json` in the cache); a fuel card
+  (`kindValue` `fuel`) in Portugal takes DGEG's station within 150 m and asks its
+  `GetDadosPosto` (every fuel, kept 30 min). The card lists each fuel and price and "Preços da
+  DGEG, de 26/11 09:25" — DGEG's terms ask for the source and the prices' date and time. Fuel
+  names are DGEG's, in English the common ones (`place.fuelName`). In `PRIVACY.md`. Checked
+  with the app's code: `trajetos` + `sondar: fuel` (`probe-trips.js`).
 - **Fuel prices: open sources, probed** (author, 2 December 2026: "for an update later";
   `sondar: fuel_prices`; nothing built yet). **Portugal: DGEG's portal answers with no key**
   (`precoscombustiveis.dgeg.gov.pt/api/PrecoComb`, JSON, `Access-Control-Allow-Origin: *`,
