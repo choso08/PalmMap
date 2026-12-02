@@ -3211,6 +3211,50 @@ def ev_prices():
     get(f"https://www.omie.es/es/file-download?parents%5B0%5D=marginalpdbcpt&filename=marginalpdbcpt_{d:%Y%m%d}.1",
         accept="text/plain", n=700)
 
+def ev_mobie_api():
+    """Where Mobi.E's charger map takes its data from: the addresses its page
+    and scripts mention, then a try at the likely ones (read-only)."""
+    import gzip
+    import re as _re
+
+    def get(url, accept="*/*"):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept,
+                                                   "Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            if r.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+            return r.status, dict(r.headers), body.decode("utf-8", "replace")
+
+    section("addresses in the map page and its scripts")
+    _, _, html = get("https://www.mobie.pt/redemobie/encontrar-posto", "text/html")
+    found = set(_re.findall(r"https?://[a-zA-Z0-9.-]+(?:/[\w\-./?=&%]*)?", html))
+    scripts = [u for u in _re.findall(r'src="([^"]+\.m?js)"', html)]
+    for src in scripts[:25]:
+        url = src if src.startswith("http") else "https://www.mobie.pt" + src
+        try:
+            _, _, js = get(url)
+            found |= set(_re.findall(r"https?://[a-zA-Z0-9.-]+(?:/[\w\-./?=&%]*)?", js))
+        except Exception:  # noqa: BLE001
+            pass
+    interesting = sorted(u for u in found if any(w in u.lower() for w in
+                         ("api", "mobie", "charger", "posto", "ocpi", "location", "tarif", "iframe", "map")))
+    for u in interesting[:80]:
+        print("  ", u[:200])
+    for m in _re.finditer(r"<iframe[^>]+src=\"([^\"]+)\"", html):
+        print("  iframe:", m.group(1)[:200])
+    section("likely data addresses")
+    for url in ("https://www.mobie.pt/api/chargers", "https://pgm.mobie.pt/integration/nap/evcharging",
+                "https://pgm.mobie.pt/api/locations", "https://mapa.mobie.pt/",
+                "https://www.mobie.pt/api/locations", "https://api.mobie.pt/locations"):
+        try:
+            st, h, body = get(url, "application/json")
+            print(f"  {st} {url} {h.get('Content-Type')} {len(body)} B {body[:300]!r}")
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code} {url}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {url} {type(e).__name__}")
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
