@@ -20,9 +20,9 @@ biggest unknown and no longer is.
    The author asked: **build only when they say so.** Do not start the workflow unasked.
 2. **The maps are published under the `mapas` tag** — in November 2026 mainland Portugal's
    five zones (Norte, Centro, Lisboa e Vale do Tejo, Alentejo, Algarve), Madeira, Azores, São Tomé and Príncipe, Cape Verde, Guinea-Bissau, Angola,
-   Mozambique, Timor-Leste, Morocco, Ireland, Belgium, Luxembourg, Switzerland, Austria,
-   Croatia, Denmark and Greece whole; Spain (with the Canaries), France, Italy, Germany, the
-   United Kingdom, the Netherlands, Poland, Czechia and Brazil by zone only. The manifest (`mapas.json` in that Release) is the truth;
+   Mozambique, Timor-Leste, Morocco, Ireland, Luxembourg and Greece whole; Spain
+   (with the Canaries), France, Italy, Germany, the United Kingdom, the Netherlands, Poland,
+   Czechia, Brazil, Austria, Switzerland, Belgium, Denmark and Croatia by zone only (December 2026). The manifest (`mapas.json` in that Release) is the truth;
    read it rather than this list.
 3. **When touching the offline map, always test with data off.** If the stored map fails to
    open, the app falls back to the Internet tiles by itself and everything looks fine — a
@@ -798,7 +798,8 @@ environment cannot reach.
   Region, Mittelland, Northwestern, Zurich, Eastern, Central, Ticino); Belgium by its three
   regions; Denmark by its five; Croatia in three (Adriatic, Pannonian, North and Zagreb —
   the NUTS 2 regions with the city of Zagreb joined to the north). The whole-country entries
-  left the catalogue and leave the manifest once the zones are published (`remover`).
+  left the catalogue. **All 27 zones published on 2 December 2026**, and the five whole maps
+  removed from `mapas.json` the same day.
 - **The web version, for iPhones and computers** (author, 1–2 December 2026: "a browser
   version on GitHub, then a shortcut on the home screen"; not seen on a phone). The same app
   built for the browser with Expo's web export (`react-native-web`), published on GitHub Pages
