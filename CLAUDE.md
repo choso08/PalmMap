@@ -849,7 +849,11 @@ environment cannot reach.
   maxzoom 14) and the nearer of Panoramax's and Mapillary's pictures on a tap (ids
   `mly:<id>`, ‹ › from `image_ids?sequence_id=`). Answer fields taken from each API's reference,
   **not tried with a real key** (none in the development environment); `sondar:
-  account_services` checks the addresses and how each refuses a made-up key. In `PRIVACY.md`.
+  account_services` (2 December 2026): every sign-up page answers (Tankerkönig's registration
+  is `onboarding.tankerkoenig.de`); Tankerkönig and Open Charge Map send `CORS *`, so the web
+  version can use them too; Open Charge Map says "Invalid API key." (403) to a made-up key;
+  Tankerkönig's documented demo key answers `ok` with no stations; Mapillary's Graph API
+  answered a transient 500 that time. In `PRIVACY.md`.
   The Settings text is now 2164 characters.
 - **Charging prices for electric cars: no open source** (author, 2 December 2026: "and the
   price of electricity?"; `sondar: ev_prices`, `ev_mobie_api`, `ev_mobie_docs`). Mobi.E's

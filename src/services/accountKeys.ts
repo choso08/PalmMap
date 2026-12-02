@@ -28,7 +28,7 @@ export interface AccountService {
 
 /** The services, in the order Settings lists them. */
 export const ACCOUNT_SERVICES: AccountService[] = [
-  { id: 'tankerkoenig', country: 'DE', signupUrl: 'https://creativecommons.tankerkoenig.de/' },
+  { id: 'tankerkoenig', country: 'DE', signupUrl: 'https://onboarding.tankerkoenig.de/' },
   { id: 'mapillary', country: null, signupUrl: 'https://www.mapillary.com/dashboard/developers' },
   { id: 'openchargemap', country: null, signupUrl: 'https://openchargemap.org/site/profile/applications' },
 ];
