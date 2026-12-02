@@ -957,7 +957,7 @@ environment cannot reach.
   sure?" with "Delete for good" (`confirmForget`, `daysLearnt`).
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
   an account (Tankerkönig, Open Charge Map, Mapillary) and the code review's fixes after them.
-  The web version was not republished with it.
+  The web version was published with it the same day.
 - **Built in 7.0.71** (24 November): the trip notification with a progress bar, the ride's bus
   on the map, minimising a transport trip, replans keeping the chosen bus from a fresh
   position, and "depart at" offering buses from 5 min before.
