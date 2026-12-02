@@ -340,6 +340,25 @@ function rememberView(bounds: Bounds, zoom: number): void {
 
 /** A dropped pin this close to Home, Work or a saved place is named after it. */
 const PIN_SAVED_M = 40;
+
+/**
+ * Home, Work, one of the person's labels or a saved place within `radius` of
+ * a point, with the name the person knows it by — the dropped pin and the
+ * opening suggestion both say "Casa" or "Ginásio" rather than a road number.
+ */
+function savedNear(coordinates: Coordinates, radius: number, favourites: Place[]): { name: string; place: Place } | null {
+  const homeWork = homeWorkNow();
+  const near = (p: Place | null | undefined) => p != null && distanceMeters(p.coordinates, coordinates) <= radius;
+  if (near(homeWork.home)) return { name: t().saved.home, place: homeWork.home! };
+  if (near(homeWork.work)) return { name: t().saved.work, place: homeWork.work! };
+  const label = labelsNow().find((l) => near(l.place));
+  if (label?.place) return { name: label.name, place: label.place };
+  const fav = favourites
+    .filter(near)
+    .sort((a, b) => distanceMeters(a.coordinates, coordinates) - distanceMeters(b.coordinates, coordinates))[0];
+  return fav ? { name: fav.name, place: fav } : null;
+}
+
 /** A "leave now" transport plan older than this is redone on coming back. */
 const TRANSIT_STALE_MS = 2 * 60_000;
 /** A replanned option leaving within this of the one chosen is the same bus. */
@@ -3301,22 +3320,7 @@ function PalmMap() {
     // **On a place the person saved, the pin says which** (author's photo,
     // November 2026: a pin on their own house read "Point on the map"): Home,
     // Work or a saved place within `PIN_SAVED_M`, with its address.
-    const homeWork = homeWorkNow();
-    const saved: { name: string; place: Place } | null = (() => {
-      const near = (p: Place | null | undefined) =>
-        p != null && distanceMeters(p.coordinates, coordinates) <= PIN_SAVED_M;
-      if (near(homeWork.home)) return { name: t().saved.home, place: homeWork.home! };
-      if (near(homeWork.work)) return { name: t().saved.work, place: homeWork.work! };
-      // The person's own labels next ("Gym", "Mum's").
-      const label = labelsNow().find((l) => near(l.place));
-      if (label?.place) return { name: label.name, place: label.place };
-      const fav = favouritesRef.current
-        .filter(near)
-        .sort(
-          (a, b) => distanceMeters(a.coordinates, coordinates) - distanceMeters(b.coordinates, coordinates),
-        )[0];
-      return fav ? { name: fav.name, place: fav } : null;
-    })();
+    const saved = savedNear(coordinates, PIN_SAVED_M, favouritesRef.current);
     const fallback: Place = {
       // Negative id so it never clashes with OpenStreetMap's.
       id: -Date.now(),
@@ -4563,7 +4567,8 @@ function PalmMap() {
 
         {suggestion && !searchFocused && !shownPanel ? (
           <SuggestionCard
-            name={suggestion.place.name}
+            name={savedNear(suggestion.place.coordinates, 150, favouritesRef.current)?.name ?? suggestion.place.name}
+            address={suggestion.place.address}
             kind={suggestion.kind}
             time={suggestionTime}
             onGo={() => {

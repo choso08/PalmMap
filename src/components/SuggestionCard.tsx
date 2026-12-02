@@ -7,6 +7,8 @@ import type { Theme } from '../theme';
 
 interface Props {
   name: string;
+  /** Where it is, under the name: a road number alone says little. */
+  address?: string;
   kind: 'home' | 'work' | null;
   /** "25 min", once known. */
   time: string | null;
@@ -19,10 +21,19 @@ interface Props {
  * usually starts at this time from here (`services/tripHabits.ts`). One tap
  * and the route is there; ✕ and it is gone for this session.
  */
-export function SuggestionCard({ name, kind, time, onGo, onDismiss }: Props) {
+export function SuggestionCard({ name, address, kind, time, onGo, onDismiss }: Props) {
   const theme = useTheme();
   const strings = useT();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  // The address without the name repeated at its start.
+  const detail = address
+    ? address
+        .split(',')
+        .map((part) => part.trim())
+        .filter((part) => part && part !== name)
+        .slice(0, 2)
+        .join(', ')
+    : '';
   return (
     <Pressable style={styles.card} onPress={onGo} accessibilityRole="button">
       <View style={styles.icon}>
@@ -36,7 +47,11 @@ export function SuggestionCard({ name, kind, time, onGo, onDismiss }: Props) {
         <Text style={styles.title} numberOfLines={1}>
           {strings.suggestion.goingTo(kind ? strings.saved[kind] : name)}
         </Text>
-        {time ? <Text style={styles.time}>{time}</Text> : null}
+        {detail || time ? (
+          <Text style={styles.time} numberOfLines={1}>
+            {[time, detail].filter(Boolean).join(', ')}
+          </Text>
+        ) : null}
       </View>
       <Pressable onPress={onDismiss} hitSlop={12} accessibilityLabel={strings.common.close}>
         <MaterialCommunityIcons name="close" size={18} color={theme.textMuted} />

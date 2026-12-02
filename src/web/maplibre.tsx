@@ -1,0 +1,672 @@
+/**
+ * `@maplibre/maplibre-react-native` for the browser.
+ *
+ * The phone app draws its map with MapLibre's native library through React
+ * Native components (`Map`, `Camera`, `GeoJSONSource`, `Layer`…). There is no
+ * web build of that package, so on web the bundler is pointed here instead
+ * (`metro.config.js`): the same components, with the same props the app uses,
+ * on top of MapLibre GL JS — the same engine family, so the style and the
+ * layers' paint and layout carry over unchanged.
+ *
+ * Only what `MapView.tsx` and `tiles.ts` use is here. Sources are added in
+ * layout effects and layers in passive effects, so a source always exists
+ * before its layers, and layers are added in the order they are rendered —
+ * as on the phone, where a layer mounted later lands on top. When the style
+ * changes every source and layer is added again (`styleGen`).
+ *
+ * TypeScript checks the app against the real package's types; this file is
+ * only what runs in the browser.
+ */
+import 'maplibre-gl/dist/maplibre-gl.css';
+import * as maplibregl from 'maplibre-gl';
+import { Asset } from 'expo-asset';
+import {
+  createContext,
+  forwardRef,
+  useContext,
+  useEffect,
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { createPortal } from 'react-dom';
+import { View } from 'react-native';
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+
+type MapCtx = { map: maplibregl.Map | null; styleGen: number };
+const MapContext = createContext<MapCtx>({ map: null, styleGen: 0 });
+const SourceContext = createContext<string | null>(null);
+
+/** Sources with an `onPress`, by id: a tap asks them first, top layer first. */
+type PressHandler = (event: any) => void;
+const pressBySource = new globalThis.Map<string, PressHandler>();
+
+const USER_SOURCE = 'mlrn-user-location';
+const EMPTY = { type: 'FeatureCollection', features: [] } as const;
+
+function nativeEvent<T>(value: T) {
+  let stopped = false;
+  return {
+    nativeEvent: value,
+    stopPropagation: () => {
+      stopped = true;
+    },
+    get stopped() {
+      return stopped;
+    },
+  };
+}
+
+function viewState(map: maplibregl.Map, userInteraction: boolean) {
+  const b = map.getBounds();
+  const c = map.getCenter();
+  return {
+    center: [c.lng, c.lat],
+    zoom: map.getZoom(),
+    bearing: map.getBearing(),
+    pitch: map.getPitch(),
+    bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()],
+    animated: false,
+    userInteraction,
+  };
+}
+
+// --- Map -------------------------------------------------------------------
+
+export const Map = forwardRef<any, any>(function Map(props, ref) {
+  const holder = useRef<HTMLDivElement | null>(null);
+  const [map, setMap] = useState<maplibregl.Map | null>(null);
+  const [styleGen, setStyleGen] = useState(0);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+
+  useImperativeHandle(ref, () => ({
+    queryRenderedFeatures: async (box: any, options?: { layers?: string[]; filter?: any }) => {
+      if (!map) {
+        return [];
+      }
+      const layers = options?.layers?.filter((id) => map.getLayer(id));
+      if (options?.layers && !layers?.length) {
+        return [];
+      }
+      const geometry =
+        Array.isArray(box[0])
+          ? [box[0] as [number, number], box[1] as [number, number]]
+          : box.length === 4
+            ? [[box[0], box[1]], [box[2], box[3]]]
+            : box;
+      return map.queryRenderedFeatures(geometry as any, { layers, filter: options?.filter });
+    },
+    getCenter: async () => {
+      const c = map?.getCenter();
+      return c ? [c.lng, c.lat] : [0, 0];
+    },
+    getZoom: async () => map?.getZoom() ?? 0,
+  }));
+
+  useEffect(() => {
+    if (!holder.current) {
+      return;
+    }
+    const created = new maplibregl.Map({
+      container: holder.current,
+      style: props.mapStyle,
+      attributionControl: props.attribution === false ? false : { compact: true },
+      center: [-9.14, 38.72],
+      zoom: 12,
+      dragRotate: true,
+      pitchWithRotate: false,
+    });
+    let interacting = false;
+    created.on('movestart', (e: any) => {
+      interacting = !!e.originalEvent;
+    });
+    created.on('move', () => {
+      propsRef.current.onRegionIsChanging?.(nativeEvent(viewState(created, interacting)));
+    });
+    created.on('moveend', () => {
+      propsRef.current.onRegionDidChange?.(nativeEvent(viewState(created, interacting)));
+    });
+    created.on('load', () => {
+      propsRef.current.onDidFinishLoadingMap?.();
+    });
+    created.on('style.load', () => setStyleGen((n) => n + 1));
+    created.on('click', (e) => {
+      const point: [number, number] = [e.point.x, e.point.y];
+      const lngLat: [number, number] = [e.lngLat.lng, e.lngLat.lat];
+      // Topmost layer of a source that listens wins, as a native tap does.
+      if (pressBySource.size) {
+        const hit = created.queryRenderedFeatures(e.point).find((f) => pressBySource.has(f.source));
+        if (hit) {
+          const features = created
+            .queryRenderedFeatures(e.point)
+            .filter((f) => f.source === hit.source);
+          const event = nativeEvent({ lngLat, point, features });
+          pressBySource.get(hit.source)?.(event);
+          if (event.stopped) {
+            return;
+          }
+        }
+      }
+      propsRef.current.onPress?.(nativeEvent({ lngLat, point }));
+    });
+    // A long press: the browser's context menu with a mouse, a held finger on
+    // a touch screen (iOS Safari sends no contextmenu for a touch).
+    const longPress = (x: number, y: number) => {
+      const ll = created.unproject([x, y]);
+      propsRef.current.onLongPress?.(nativeEvent({ lngLat: [ll.lng, ll.lat], point: [x, y] }));
+    };
+    created.on('contextmenu', (e) => longPress(e.point.x, e.point.y));
+    let hold: ReturnType<typeof setTimeout> | null = null;
+    created.on('touchstart', (e) => {
+      if (e.originalEvent.touches.length !== 1) {
+        return;
+      }
+      const { x, y } = e.point;
+      hold = setTimeout(() => longPress(x, y), 550);
+    });
+    const cancel = () => {
+      if (hold) {
+        clearTimeout(hold);
+        hold = null;
+      }
+    };
+    created.on('touchend', cancel);
+    created.on('touchmove', cancel);
+    created.on('movestart', cancel);
+    setMap(created);
+    return () => created.remove();
+    // The map is made once; the style changes below.
+  }, []);
+
+  const lastStyle = useRef(props.mapStyle);
+  useEffect(() => {
+    if (map && props.mapStyle !== lastStyle.current) {
+      lastStyle.current = props.mapStyle;
+      map.setStyle(props.mapStyle, { diff: false });
+    }
+  }, [map, props.mapStyle]);
+
+  return (
+    <View style={props.style}>
+      <div ref={holder} style={{ position: 'absolute', inset: 0 }} />
+      {map ? (
+        <MapContext.Provider value={{ map, styleGen }}>{props.children}</MapContext.Provider>
+      ) : null}
+    </View>
+  );
+});
+
+// --- Camera ----------------------------------------------------------------
+
+function paddingOf(p: any) {
+  if (!p) {
+    return undefined;
+  }
+  return {
+    top: p.top ?? p.paddingTop ?? 0,
+    right: p.right ?? p.paddingRight ?? 0,
+    bottom: p.bottom ?? p.paddingBottom ?? 0,
+    left: p.left ?? p.paddingLeft ?? 0,
+  };
+}
+
+let lastUserPosition: [number, number] | null = null;
+const userListeners = new Set<(p: [number, number], heading: number | null) => void>();
+let watchId: number | null = null;
+
+function watchUser() {
+  if (watchId !== null || typeof navigator === 'undefined' || !navigator.geolocation) {
+    return;
+  }
+  watchId = navigator.geolocation.watchPosition(
+    (pos) => {
+      lastUserPosition = [pos.coords.longitude, pos.coords.latitude];
+      userListeners.forEach((l) => l(lastUserPosition!, pos.coords.heading));
+    },
+    () => undefined,
+    { enableHighAccuracy: true, maximumAge: 5000 },
+  );
+}
+
+export const Camera = forwardRef<any, any>(function Camera(props, ref) {
+  const { map } = useContext(MapContext);
+  const propsRef = useRef(props);
+  propsRef.current = props;
+
+  useImperativeHandle(ref, () => ({
+    flyTo: (o: any) =>
+      map?.flyTo({
+        center: o.center,
+        zoom: o.zoom,
+        bearing: o.bearing,
+        pitch: o.pitch,
+        duration: o.duration ?? 800,
+        padding: paddingOf(o.padding),
+      }),
+    easeTo: (o: any) =>
+      map?.easeTo({ center: o.center, zoom: o.zoom, duration: o.duration ?? 500, padding: paddingOf(o.padding) }),
+    jumpTo: (o: any) => map?.jumpTo({ center: o.center, zoom: o.zoom }),
+    fitBounds: (b: [number, number, number, number], o: any = {}) =>
+      map?.fitBounds(
+        [
+          [b[0], b[1]],
+          [b[2], b[3]],
+        ],
+        { padding: paddingOf(o.padding) ?? 40, duration: o.duration ?? 700 },
+      ),
+    zoomTo: (zoom: number, o: any = {}) => map?.zoomTo(zoom, { duration: o.duration ?? 500 }),
+    setStop: (o: any) => map?.easeTo({ center: o.center, zoom: o.zoom, duration: o.duration ?? 500 }),
+  }));
+
+  // The view the camera is born with, once.
+  const born = useRef(false);
+  useEffect(() => {
+    if (!map || born.current) {
+      return;
+    }
+    born.current = true;
+    const v = props.initialViewState;
+    if (v?.center) {
+      map.jumpTo({ center: v.center, zoom: v.zoom ?? map.getZoom() });
+    } else if (v?.bounds) {
+      map.fitBounds(
+        [
+          [v.bounds[0], v.bounds[1]],
+          [v.bounds[2], v.bounds[3]],
+        ],
+        { duration: 0 },
+      );
+    }
+  }, [map]);
+
+  useEffect(() => {
+    if (map && props.padding) {
+      map.setPadding(paddingOf(props.padding)!);
+    }
+  }, [map, JSON.stringify(props.padding)]);
+
+  // Following the person: the camera goes where the browser's position goes,
+  // and lets go when the map is dragged — reported as on the phone.
+  const tracking = props.trackUserLocation;
+  useEffect(() => {
+    if (!map || !tracking) {
+      return;
+    }
+    watchUser();
+    const follow = (p: [number, number], heading: number | null) => {
+      map.easeTo({
+        center: p,
+        bearing: tracking === 'course' && heading !== null && !Number.isNaN(heading) ? heading : map.getBearing(),
+        duration: 600,
+      });
+    };
+    if (lastUserPosition) {
+      follow(lastUserPosition, null);
+    }
+    userListeners.add(follow);
+    const drop = (e: any) => {
+      if (e.originalEvent) {
+        propsRef.current.onTrackUserLocationChange?.(nativeEvent({ trackUserLocation: null }));
+      }
+    };
+    map.on('dragstart', drop);
+    return () => {
+      userListeners.delete(follow);
+      map.off('dragstart', drop);
+    };
+  }, [map, tracking]);
+
+  return null;
+});
+
+// --- Sources ---------------------------------------------------------------
+
+function useSource(id: string, spec: () => any, update: ((s: any) => void) | null, deps: unknown[], onPress?: PressHandler) {
+  const { map, styleGen } = useContext(MapContext);
+  const [ready, setReady] = useState(0);
+  useLayoutEffect(() => {
+    if (!map) {
+      return;
+    }
+    try {
+      if (!map.getSource(id)) {
+        map.addSource(id, spec());
+      }
+      setReady((n) => n + 1);
+    } catch {
+      // The style is between loads: added again on `style.load`.
+    }
+    return () => {
+      try {
+        const style = map.getStyle();
+        for (const layer of style?.layers ?? []) {
+          if ((layer as any).source === id) {
+            map.removeLayer(layer.id);
+          }
+        }
+        if (map.getSource(id)) {
+          map.removeSource(id);
+        }
+      } catch {
+        // The map went first.
+      }
+    };
+  }, [map, styleGen, id]);
+  useLayoutEffect(() => {
+    if (!map || !update) {
+      return;
+    }
+    const source = map.getSource(id);
+    if (source) {
+      update(source);
+    }
+  }, [map, ...deps]);
+  useEffect(() => {
+    if (!onPress) {
+      return;
+    }
+    pressBySource.set(id, onPress);
+    return () => {
+      pressBySource.delete(id);
+    };
+  }, [id, onPress]);
+  return ready;
+}
+
+function parseData(data: any) {
+  if (typeof data === 'string') {
+    try {
+      return JSON.parse(data);
+    } catch {
+      return EMPTY;
+    }
+  }
+  return data ?? EMPTY;
+}
+
+export function GeoJSONSource(props: any) {
+  const ready = useSource(
+    props.id,
+    () => ({ type: 'geojson', data: parseData(props.data), ...(props.cluster ? { cluster: true } : {}) }),
+    (s) => s.setData?.(parseData(props.data)),
+    [props.data],
+    props.onPress,
+  );
+  return ready ? <SourceContext.Provider value={props.id}>{props.children}</SourceContext.Provider> : null;
+}
+
+export function VectorSource(props: any) {
+  const ready = useSource(
+    props.id,
+    () =>
+      props.url
+        ? { type: 'vector', url: props.url, attribution: props.attribution }
+        : {
+            type: 'vector',
+            tiles: props.tiles,
+            minzoom: props.minzoom ?? 0,
+            maxzoom: props.maxzoom ?? 14,
+            attribution: props.attribution,
+          },
+    null,
+    [],
+    props.onPress,
+  );
+  return ready ? <SourceContext.Provider value={props.id}>{props.children}</SourceContext.Provider> : null;
+}
+
+export function RasterSource(props: any) {
+  const ready = useSource(
+    props.id,
+    () => ({
+      type: 'raster',
+      tiles: props.tiles,
+      tileSize: props.tileSize ?? 256,
+      minzoom: props.minzoom ?? 0,
+      maxzoom: props.maxzoom ?? 22,
+      attribution: props.attribution,
+    }),
+    null,
+    [],
+  );
+  return ready ? <SourceContext.Provider value={props.id}>{props.children}</SourceContext.Provider> : null;
+}
+
+// --- Layer -----------------------------------------------------------------
+
+function applyProps(map: maplibregl.Map, id: string, kind: 'paint' | 'layout', next: any, prev: any) {
+  const keys = new Set([...Object.keys(prev ?? {}), ...Object.keys(next ?? {})]);
+  for (const key of keys) {
+    const a = prev?.[key];
+    const b = next?.[key];
+    if (JSON.stringify(a) === JSON.stringify(b)) {
+      continue;
+    }
+    try {
+      if (kind === 'paint') {
+        map.setPaintProperty(id, key as any, b);
+      } else {
+        map.setLayoutProperty(id, key as any, b);
+      }
+    } catch {
+      // A property this engine does not take: left as it is.
+    }
+  }
+}
+
+export function Layer(props: any) {
+  const { map, styleGen } = useContext(MapContext);
+  const contextSource = useContext(SourceContext);
+  const source = props.source ?? contextSource;
+  const prev = useRef<any>(null);
+
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+    const spec: any = { id: props.id, type: props.type };
+    if (props.type !== 'background') {
+      spec.source = source;
+    }
+    if (props['source-layer']) {
+      spec['source-layer'] = props['source-layer'];
+    }
+    if (props.paint) {
+      spec.paint = props.paint;
+    }
+    if (props.layout) {
+      spec.layout = props.layout;
+    }
+    if (props.filter) {
+      spec.filter = props.filter;
+    }
+    if (props.minzoom !== undefined) {
+      spec.minzoom = props.minzoom;
+    }
+    if (props.maxzoom !== undefined) {
+      spec.maxzoom = props.maxzoom;
+    }
+    try {
+      if (map.getLayer(props.id)) {
+        map.removeLayer(props.id);
+      }
+      const before = props.beforeId && map.getLayer(props.beforeId) ? props.beforeId : undefined;
+      map.addLayer(spec, before);
+      prev.current = { paint: props.paint, layout: props.layout, filter: props.filter };
+    } catch {
+      // A source not there (yet): it comes back with the next style load.
+    }
+    return () => {
+      try {
+        if (map.getLayer(props.id)) {
+          map.removeLayer(props.id);
+        }
+      } catch {
+        // The map went first.
+      }
+      prev.current = null;
+    };
+  }, [map, styleGen, props.id, source]);
+
+  useEffect(() => {
+    if (!map || !prev.current || !map.getLayer(props.id)) {
+      return;
+    }
+    applyProps(map, props.id, 'paint', props.paint, prev.current.paint);
+    applyProps(map, props.id, 'layout', props.layout, prev.current.layout);
+    if (JSON.stringify(props.filter) !== JSON.stringify(prev.current.filter)) {
+      try {
+        map.setFilter(props.id, props.filter ?? null);
+      } catch {
+        // Left as it was.
+      }
+    }
+    if (props.minzoom !== undefined || props.maxzoom !== undefined) {
+      try {
+        map.setLayerZoomRange(props.id, props.minzoom ?? 0, props.maxzoom ?? 24);
+      } catch {
+        // Left as it was.
+      }
+    }
+    prev.current = { paint: props.paint, layout: props.layout, filter: props.filter };
+  });
+
+  return null;
+}
+
+// --- Images ----------------------------------------------------------------
+
+const loadedImages: Record<string, { image: HTMLImageElement; pixelRatio: number; sdf: boolean }> = {};
+
+export function Images({ images }: { images: Record<string, any> }) {
+  const { map, styleGen } = useContext(MapContext);
+  const [loaded, setLoaded] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    for (const [name, value] of Object.entries(images)) {
+      if (loadedImages[name]) {
+        continue;
+      }
+      const module = value?.source ?? value;
+      const sdf = !!value?.sdf;
+      try {
+        const asset = Asset.fromModule(module);
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          const ratio = asset.width ? Math.max(1, img.naturalWidth / asset.width) : 1;
+          loadedImages[name] = { image: img, pixelRatio: ratio, sdf };
+          if (alive) {
+            setLoaded((n) => n + 1);
+          }
+        };
+        img.src = asset.uri;
+      } catch {
+        // An image that does not load: its layer draws without it.
+      }
+    }
+    return () => {
+      alive = false;
+    };
+  }, [images]);
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+    for (const [name, entry] of Object.entries(loadedImages)) {
+      try {
+        if (!map.hasImage(name)) {
+          map.addImage(name, entry.image, { pixelRatio: entry.pixelRatio, sdf: entry.sdf });
+        }
+      } catch {
+        // Style between loads.
+      }
+    }
+  }, [map, styleGen, loaded]);
+  return null;
+}
+
+// --- Marker ----------------------------------------------------------------
+
+export function Marker(props: { lngLat: [number, number]; anchor?: string; children?: ReactNode }) {
+  const { map } = useContext(MapContext);
+  const [element] = useState(() => {
+    const div = document.createElement('div');
+    div.style.display = 'flex';
+    return div;
+  });
+  const marker = useRef<maplibregl.Marker | null>(null);
+  useEffect(() => {
+    if (!map) {
+      return;
+    }
+    const m = new maplibregl.Marker({ element, anchor: (props.anchor as any) ?? 'center' })
+      .setLngLat(props.lngLat)
+      .addTo(map);
+    marker.current = m;
+    return () => {
+      m.remove();
+      marker.current = null;
+    };
+  }, [map, props.anchor]);
+  useEffect(() => {
+    marker.current?.setLngLat(props.lngLat);
+  }, [props.lngLat[0], props.lngLat[1]]);
+  return createPortal(<View pointerEvents="box-none">{props.children}</View>, element);
+}
+
+// --- UserLocation ----------------------------------------------------------
+
+/**
+ * The browser's position as the `mlrn-user-location` source the app's own dot
+ * and cone layers draw from, as the native library provides it on the phone.
+ */
+export function UserLocation(props: { children?: ReactNode }) {
+  const { map } = useContext(MapContext);
+  const [position, setPosition] = useState<[number, number] | null>(lastUserPosition);
+  useEffect(() => {
+    watchUser();
+    const listen = (p: [number, number]) => setPosition(p);
+    userListeners.add(listen);
+    return () => {
+      userListeners.delete(listen);
+    };
+  }, []);
+  const data = JSON.stringify(
+    position
+      ? { type: 'FeatureCollection', features: [{ type: 'Feature', properties: {}, geometry: { type: 'Point', coordinates: position } }] }
+      : EMPTY,
+  );
+  if (!map) {
+    return null;
+  }
+  return (
+    <GeoJSONSource id={USER_SOURCE} data={data}>
+      {props.children ?? (
+        <Layer id="mlrn-user-dot" type="circle" paint={{ 'circle-radius': 6.5, 'circle-color': '#1A73E8', 'circle-stroke-width': 2.5, 'circle-stroke-color': '#FFFFFF' }} />
+      )}
+    </GeoJSONSource>
+  );
+}
+
+// --- Modules ---------------------------------------------------------------
+
+/** No ambient cache to size on web: the browser keeps its own HTTP cache. */
+export const OfflineManager = {
+  setMaximumAmbientCacheSize: async () => undefined,
+  clearAmbientCache: async () => undefined,
+  resetDatabase: async () => undefined,
+};
+
+/** A browser sets its own User-Agent; the Referer names the site instead. */
+export const TransformRequestManager = {
+  addHeader: () => undefined,
+  removeHeader: () => undefined,
+};
+
+export const LogManager = { setLogLevel: () => undefined };
+export const NetworkManager = { setConnected: () => undefined };
