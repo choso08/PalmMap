@@ -24,7 +24,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: web
+  group: web-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
