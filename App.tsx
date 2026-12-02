@@ -1036,6 +1036,13 @@ function PalmMap() {
   /** Manoeuvres already announced, so the same one is not repeated endlessly. */
   const announced = useRef(new Set<string>());
   const [placesError, setPlacesError] = useState<string | null>(null);
+  // "Waiting for GPS" goes away by itself once a position arrives (author's
+  // screenshot, 2 December 2026: it stayed with the blue dot already there).
+  useEffect(() => {
+    if (userLocation) {
+      setPlacesError((shown) => (shown === t().errors.locationUnavailable ? null : shown));
+    }
+  }, [userLocation]);
 
   /**
    * Shows the hint on how to drop a point, for a few seconds.

@@ -56,6 +56,18 @@ cut = int(w * 0.11)
 home = full.crop((cut, cut, w - cut, h - cut))
 for size in (180, 192, 512):
     home.resize((size, size), Image.LANCZOS).save(f"{out}/icon-{size}.png")
+# Elsewhere (a computer's taskbar, a browser tab, the "any" icons) a white
+# square with hard corners stood out against the dark Windows taskbar
+# (author's screenshot, 2 December 2026): those get the same picture with
+# rounded, transparent corners, as the APK's own icon.
+from PIL import ImageDraw
+for size in (32, 192, 512):
+    picture = home.resize((size, size), Image.LANCZOS).convert("RGBA")
+    big = size * 4
+    mask = Image.new("L", (big, big), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, big - 1, big - 1), radius=int(big * 0.22), fill=255)
+    picture.putalpha(mask.resize((size, size), Image.LANCZOS))
+    picture.save(f"{out}/icon-round-{size}.png")
 # Android's "Install app" masks the icon itself: the whole square, palm in the
 # safe zone.
 full.resize((512, 512), Image.LANCZOS).save(f"{out}/icon-maskable-512.png")
@@ -68,8 +80,8 @@ json.dump({
     "background_color": "#FFFFFF",
     "theme_color": "#2456A4",
     "icons": [
-        {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-        {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+        {"src": "icon-round-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+        {"src": "icon-round-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
         {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ],
 }, open(f"{out}/manifest.json", "w"), indent=1)
@@ -78,7 +90,8 @@ html = open(path, encoding="utf-8").read()
 head = (
     '<link rel="manifest" href="manifest.json">'
     '<link rel="apple-touch-icon" href="icon-180.png">'
-    '<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">'
+    '<link rel="icon" type="image/png" sizes="32x32" href="icon-round-32.png">'
+    '<link rel="icon" type="image/png" sizes="192x192" href="icon-round-192.png">'
     '<meta name="apple-mobile-web-app-capable" content="yes">'
     '<meta name="mobile-web-app-capable" content="yes">'
     '<meta name="apple-mobile-web-app-title" content="PalmMap">'

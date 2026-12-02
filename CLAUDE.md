@@ -972,6 +972,21 @@ environment cannot reach.
   off the habit suggestions" — there was one, `suggestOnOpen`, in Notifications, named "Sugerir
   viagem ao abrir"): the card turns them off itself, with a toast saying where to turn them
   back on, and the switch is now "Sugestões de destino pelos hábitos".
+- **From the author's computer, 2 December 2026 (web, Firefox on Windows):**
+  - **Two to five minutes for a position**: a computer has no GPS, and asking the browser
+    for high accuracy only made it wait. `EVERYDAY_ACCURACY` (`location.ts`) is `Balanced`
+    on a web page without touch (`NO_GPS`), `High` everywhere else; navigation keeps
+    `BestForNavigation`.
+  - **"À espera de sinal de GPS" stayed** with the blue dot already there: it is now cleared
+    when a position arrives.
+  - **Buses off the road**: carrying them on in a straight line between reports
+    (`useAdvancingVehicles`, earlier the same day) crossed blocks and fields on bends. Removed;
+    buses are drawn where they reported, with the glide.
+  - **The icon on Windows' taskbar** was a white square with hard corners: tabs, the
+    computer and the manifest's `any` icons are now rounded with transparent corners
+    (`icon-round-*`); the iPhone keeps its full square (`icon-180`), Android its maskable one.
+    A shortcut pinned before keeps its old icon until pinned again.
+- **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
   an account (Tankerkönig, Open Charge Map, Mapillary) and the code review's fixes after them.
   The web version was published with it the same day.

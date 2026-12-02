@@ -1,6 +1,7 @@
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
 import { requireOptionalNativeModule } from 'expo';
+import { Platform } from 'react-native';
 
 import { t } from '../i18n';
 import type { Coordinates } from '../types/geo';
@@ -11,6 +12,17 @@ import {
   POSITION_FRESH_MS,
   POSITION_TIMEOUT_MS,
 } from './config';
+
+/**
+ * A computer has no GPS: the browser answers from Wi-Fi networks or the IP
+ * address, and asking it for high accuracy only makes it wait — two to five
+ * minutes in Firefox on Windows before any point showed (author's screenshot,
+ * 2 December 2026). Phones (Android, and a phone's browser) keep `High`: see
+ * `watchPositionIdle` for why `Balanced` is useless there without a network.
+ */
+const NO_GPS =
+  Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) === 0;
+const EVERYDAY_ACCURACY = NO_GPS ? Location.Accuracy.Balanced : Location.Accuracy.High;
 
 /**
  * The last position accepted, and when it was measured.
@@ -451,7 +463,7 @@ export async function watchPositionIdle(
       // `High` forces the use of the satellites. With `Balanced`, Android
       // answers from the Wi-Fi networks and cell towers around — which is fast
       // on the ground and completely useless at ten thousand metres.
-      accuracy: Location.Accuracy.High,
+      accuracy: EVERYDAY_ACCURACY,
       timeInterval: timeIntervalMs,
       distanceInterval: distanceIntervalMs,
     },
@@ -524,7 +536,7 @@ export async function getFreshPosition(): Promise<Coordinates | null> {
 
     const position = await Location.getCurrentPositionAsync({
       // See the note in `watchPositionIdle`: `Balanced` depends on the network.
-      accuracy: Location.Accuracy.High,
+      accuracy: EVERYDAY_ACCURACY,
     });
 
     const coordinates = {
