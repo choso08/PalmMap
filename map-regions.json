@@ -13,7 +13,12 @@
     "under one drop-down. poligono: the Geofabrik path whose .poly outline cuts",
     "the zone (pmtiles --region), instead of the rectangle. Portugal has no",
     "Geofabrik sub-regions, so its zones (NUTS II, roughly) are rectangles that",
-    "overlap a little; the app draws every zone in view, so overlaps do no harm."
+    "overlap a little; the app draws every zone in view, so overlaps do no harm.",
+    "limite: ISO 3166-2 codes of the administrative areas a zone is made of, for",
+    "countries Geofabrik does not split (Austria, Switzerland, Belgium, Denmark,",
+    "Croatia; December 2026). The outline is read from the country's extract",
+    "(scripts/osm-zone.py) and the zone's bbox comes from it; the bbox written",
+    "here is the country's, never used to cut."
   ],
   "regioes": [
     {
@@ -842,11 +847,37 @@
       "poligono": "europe/netherlands/zeeland"
     },
     {
-      "id": "belgica",
-      "nome": "Bélgica",
+      "id": "belgica-flandres",
+      "nome": "Flandres",
+      "pais": "Bélgica",
       "bbox": "2.5,49.48,6.42,51.52",
       "maxzoom": 14,
-      "geofabrik": "europe/belgium"
+      "geofabrik": "europe/belgium",
+      "limite": [
+        "BE-VLG"
+      ]
+    },
+    {
+      "id": "belgica-valonia",
+      "nome": "Valónia",
+      "pais": "Bélgica",
+      "bbox": "2.5,49.48,6.42,51.52",
+      "maxzoom": 14,
+      "geofabrik": "europe/belgium",
+      "limite": [
+        "BE-WAL"
+      ]
+    },
+    {
+      "id": "belgica-bruxelas",
+      "nome": "Bruxelas",
+      "pais": "Bélgica",
+      "bbox": "2.5,49.48,6.42,51.52",
+      "maxzoom": 14,
+      "geofabrik": "europe/belgium",
+      "limite": [
+        "BE-BRU"
+      ]
     },
     {
       "id": "luxemburgo",
@@ -856,18 +887,199 @@
       "geofabrik": "europe/luxembourg"
     },
     {
-      "id": "suica",
-      "nome": "Suíça",
+      "id": "suica-lemanica",
+      "nome": "Região do Lemano",
+      "pais": "Suíça",
       "bbox": "5.95,45.8,10.5,47.82",
       "maxzoom": 14,
-      "geofabrik": "europe/switzerland"
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-VD",
+        "CH-VS",
+        "CH-GE"
+      ]
     },
     {
-      "id": "austria",
-      "nome": "Áustria",
+      "id": "suica-mittelland",
+      "nome": "Mittelland",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-BE",
+        "CH-FR",
+        "CH-SO",
+        "CH-NE",
+        "CH-JU"
+      ]
+    },
+    {
+      "id": "suica-noroeste",
+      "nome": "Noroeste da Suíça",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-BS",
+        "CH-BL",
+        "CH-AG"
+      ]
+    },
+    {
+      "id": "suica-zurique",
+      "nome": "Zurique",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-ZH"
+      ]
+    },
+    {
+      "id": "suica-leste",
+      "nome": "Suíça Oriental",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-GL",
+        "CH-SH",
+        "CH-AR",
+        "CH-AI",
+        "CH-SG",
+        "CH-GR",
+        "CH-TG"
+      ]
+    },
+    {
+      "id": "suica-centro",
+      "nome": "Suíça Central",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-LU",
+        "CH-UR",
+        "CH-SZ",
+        "CH-OW",
+        "CH-NW",
+        "CH-ZG"
+      ]
+    },
+    {
+      "id": "suica-ticino",
+      "nome": "Ticino",
+      "pais": "Suíça",
+      "bbox": "5.95,45.8,10.5,47.82",
+      "maxzoom": 14,
+      "geofabrik": "europe/switzerland",
+      "limite": [
+        "CH-TI"
+      ]
+    },
+    {
+      "id": "austria-burgenland",
+      "nome": "Burgenland",
+      "pais": "Áustria",
       "bbox": "9.52,46.36,17.18,49.03",
       "maxzoom": 14,
-      "geofabrik": "europe/austria"
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-1"
+      ]
+    },
+    {
+      "id": "austria-caringia",
+      "nome": "Caríntia",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-2"
+      ]
+    },
+    {
+      "id": "austria-baixa-austria",
+      "nome": "Baixa Áustria",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-3"
+      ]
+    },
+    {
+      "id": "austria-alta-austria",
+      "nome": "Alta Áustria",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-4"
+      ]
+    },
+    {
+      "id": "austria-salzburgo",
+      "nome": "Salzburgo",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-5"
+      ]
+    },
+    {
+      "id": "austria-estiria",
+      "nome": "Estíria",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-6"
+      ]
+    },
+    {
+      "id": "austria-tirol",
+      "nome": "Tirol",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-7"
+      ]
+    },
+    {
+      "id": "austria-vorarlberg",
+      "nome": "Vorarlberg",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-8"
+      ]
+    },
+    {
+      "id": "austria-viena",
+      "nome": "Viena",
+      "pais": "Áustria",
+      "bbox": "9.52,46.36,17.18,49.03",
+      "maxzoom": 14,
+      "geofabrik": "europe/austria",
+      "limite": [
+        "AT-9"
+      ]
     },
     {
       "id": "polonia-dolnoslaskie",
@@ -1154,11 +1366,59 @@
       "geofabrik": "europe/hungary"
     },
     {
-      "id": "dinamarca",
-      "nome": "Dinamarca",
+      "id": "dinamarca-hovedstaden",
+      "nome": "Região da Capital",
+      "pais": "Dinamarca",
       "bbox": "8.06,54.55,15.2,57.76",
       "maxzoom": 14,
-      "geofabrik": "europe/denmark"
+      "geofabrik": "europe/denmark",
+      "limite": [
+        "DK-84"
+      ]
+    },
+    {
+      "id": "dinamarca-zelandia",
+      "nome": "Zelândia",
+      "pais": "Dinamarca",
+      "bbox": "8.06,54.55,15.2,57.76",
+      "maxzoom": 14,
+      "geofabrik": "europe/denmark",
+      "limite": [
+        "DK-85"
+      ]
+    },
+    {
+      "id": "dinamarca-sul",
+      "nome": "Dinamarca do Sul",
+      "pais": "Dinamarca",
+      "bbox": "8.06,54.55,15.2,57.76",
+      "maxzoom": 14,
+      "geofabrik": "europe/denmark",
+      "limite": [
+        "DK-83"
+      ]
+    },
+    {
+      "id": "dinamarca-centro",
+      "nome": "Jutlândia Central",
+      "pais": "Dinamarca",
+      "bbox": "8.06,54.55,15.2,57.76",
+      "maxzoom": 14,
+      "geofabrik": "europe/denmark",
+      "limite": [
+        "DK-82"
+      ]
+    },
+    {
+      "id": "dinamarca-norte",
+      "nome": "Jutlândia do Norte",
+      "pais": "Dinamarca",
+      "bbox": "8.06,54.55,15.2,57.76",
+      "maxzoom": 14,
+      "geofabrik": "europe/denmark",
+      "limite": [
+        "DK-81"
+      ]
     },
     {
       "id": "noruega",
@@ -1189,11 +1449,55 @@
       "geofabrik": "europe/greece"
     },
     {
-      "id": "croacia",
-      "nome": "Croácia",
+      "id": "croacia-adriatica",
+      "nome": "Croácia Adriática",
+      "pais": "Croácia",
       "bbox": "13.48,42.34,19.46,46.56",
       "maxzoom": 14,
-      "geofabrik": "europe/croatia"
+      "geofabrik": "europe/croatia",
+      "limite": [
+        "HR-08",
+        "HR-09",
+        "HR-13",
+        "HR-15",
+        "HR-17",
+        "HR-18",
+        "HR-19"
+      ]
+    },
+    {
+      "id": "croacia-panonica",
+      "nome": "Croácia Panónica",
+      "pais": "Croácia",
+      "bbox": "13.48,42.34,19.46,46.56",
+      "maxzoom": 14,
+      "geofabrik": "europe/croatia",
+      "limite": [
+        "HR-03",
+        "HR-04",
+        "HR-07",
+        "HR-10",
+        "HR-11",
+        "HR-12",
+        "HR-14",
+        "HR-16"
+      ]
+    },
+    {
+      "id": "croacia-norte",
+      "nome": "Norte e Zagreb",
+      "pais": "Croácia",
+      "bbox": "13.48,42.34,19.46,46.56",
+      "maxzoom": 14,
+      "geofabrik": "europe/croatia",
+      "limite": [
+        "HR-01",
+        "HR-02",
+        "HR-05",
+        "HR-06",
+        "HR-20",
+        "HR-21"
+      ]
     },
     {
       "id": "eslovenia",

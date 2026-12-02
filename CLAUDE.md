@@ -767,6 +767,16 @@ environment cannot reach.
     positions. Fixed: another app's `geo:` label/search text is cut to 80/200 characters and
     stripped of control characters (`geoLink.ts`); `Linking.openURL` calls on a place card
     catch a refusal.
+- **Zones for Austria, Switzerland, Belgium, Denmark and Croatia** (author, 2 December 2026;
+  the whole maps were 1067, 506, 565, 457 and 694 MB). Geofabrik does not split them, so a
+  zone is a list of ISO 3166-2 codes (`limite` in `map-regions.json`) whose boundary
+  relations `scripts/osm-zone.py` joins into one outline from the country's Geofabrik extract;
+  `build-map.yml` cuts the map and the business file by it and takes the zone's bbox from it.
+  Austria by its nine states; Switzerland by its seven statistical regions (Lake Geneva
+  Region, Mittelland, Northwestern, Zurich, Eastern, Central, Ticino); Belgium by its three
+  regions; Denmark by its five; Croatia in three (Adriatic, Pannonian, North and Zagreb —
+  the NUTS 2 regions with the city of Zagreb joined to the north). The whole-country entries
+  left the catalogue and leave the manifest once the zones are published (`remover`).
 - **The web version, for iPhones and computers** (author, 1–2 December 2026: "a browser
   version on GitHub, then a shortcut on the home screen"; not seen on a phone). The same app
   built for the browser with Expo's web export (`react-native-web`), published on GitHub Pages
@@ -1570,6 +1580,7 @@ to produce an AAB. For Android Auto it is the only way — see that section.
 │   ├── build-transit.py    # Converts an operator's GTFS into compact timetables
 │   ├── build-pois.py       # Business file for a downloaded country (from Geofabrik)
 │   ├── poly-to-geojson.py  # A zone's Geofabrik outline, for cutting its map
+│   ├── osm-zone.py         # A zone's outline from OSM boundaries (ISO 3166-2 codes)
 │   ├── eu-catalogue.py     # Open EU transport sources from the Mobility Database
 │   ├── catalogue-names.py  # English names of maps and timetables → src/i18n/catalogueNames.ts
 │   ├── probe.py            # Read-only probes run by the timetables workflow (`sondar`)
@@ -1696,7 +1707,8 @@ to produce an AAB. For Android Auto it is the only way — see that section.
 └── .github/workflows/
     ├── build-apk.yml         # Builds the APK and publishes it in a Release
     ├── build-map.yml         # Cuts the country maps (and business files)
-    └── build-transit.yml     # Converts the timetables; also the read-only probes
+    ├── build-transit.yml     # Converts the timetables; also the read-only probes
+    └── web.yml               # The web version: build, screenshots, GitHub Pages
 ```
 
 Note the split inside `src/types/`: `nominatim.ts`, `osrm.ts` and the others describe

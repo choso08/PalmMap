@@ -211,6 +211,31 @@ jobs:
               fi
             fi
 
+            # **Or its administrative areas**, for countries Geofabrik does not
+            # split (Austria, Switzerland, Belgium, Denmark, Croatia): ISO 3166-2
+            # codes, joined from the country's own extract (`osm-zone.py`). The
+            # zone's bbox comes from that outline. No outline, no zone: cut by
+            # the country's rectangle it would be the whole country again.
+            LIMITE=$(jq -r ".regioes[] | select(.id==\"$ID\") | (.limite // []) | join(\" \")" map-regions.json)
+            if [ -n "$LIMITE" ]; then
+              PBF="osm/$(echo "$GEOFABRIK" | tr '/' '_').osm.pbf"
+              mkdir -p osm poly
+              if [ ! -f "$PBF" ]; then
+                rm -f osm/*.osm.pbf
+                curl -sSfL -A "PalmMap map builder (github.com/$REPO)" \
+                  -o "$PBF" "https://download.geofabrik.de/${GEOFABRIK}-latest.osm.pbf" || rm -f "$PBF"
+              fi
+              if [ -f "$PBF" ] && ZONE_BBOX=$(python3 scripts/osm-zone.py "$PBF" "poly/${ID}.geojson" $LIMITE); then
+                REGION_ARG="--region=poly/${ID}.geojson"
+                POLY_FILE="poly/${ID}.geojson"
+                BBOX="$ZONE_BBOX"
+              else
+                echo "::warning::No outline for $NOME ($LIMITE); skipped"
+                FALHADAS="$FALHADAS $ID(contorno)"
+                continue
+              fi
+            fi
+
             echo "::group::$NOME ($BBOX, zoom $MAXZOOM)"
 
             if [ "$APENAS_NEGOCIOS" = "true" ]; then
