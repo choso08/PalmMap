@@ -3109,6 +3109,49 @@ def fuel_prices():
          'nwr.f[~"^(fuel:price|price|charge)"~"."];out count;.f out count;')
     sample(get("https://overpass-api.de/api/interpreter?data=" + urllib.parse.quote(q)), 600)
 
+def fuel_dgeg_detail():
+    """The shapes the app needs from DGEG (author, 2 December 2026: "put the
+    DGEG fuel prices in the app"): every fuel type id, one station's full
+    detail, the first row of ListarDadosPostos, and whether PesquisarPostos
+    takes several fuels or none."""
+    import json as _json
+    base = "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb"
+
+    def get(path):
+        req = urllib.request.Request(base + path, headers={"User-Agent": UA, "Accept": "application/json"})
+        with urllib.request.urlopen(req, timeout=90) as r:
+            return _json.loads(r.read())
+
+    section("fuel types")
+    for t in get("/GetTiposCombustiveis")["resultado"]:
+        print(f"  {t['Id']}: {t['Descritivo']} ({t['UnidadeMedida']}) rodoviario={t['fl_rodoviario']} ativo={t['fl_ativo']}")
+    section("one station, full detail")
+    print(_json.dumps(get("/GetDadosPosto?id=67031"), ensure_ascii=False, indent=1)[:4000])
+    section("ListarDadosPostos first row")
+    d = get("/ListarDadosPostos")
+    rows = d.get("resultado", d) if isinstance(d, dict) else d
+    print(_json.dumps(rows[:2], ensure_ascii=False)[:1500])
+    section("PesquisarPostos with no fuel / several fuels")
+    for path in ("/PesquisarPostos?idsTiposComb=&qtdPorPagina=100000&pagina=1",
+                 "/PesquisarPostos?idsTiposComb=2101,3201&qtdPorPagina=100000&pagina=1"):
+        try:
+            r = get(path)["resultado"]
+            print(f"  {path[:60]} rows={len(r)} first={_json.dumps(r[0], ensure_ascii=False)[:300]}")
+        except Exception as e:  # noqa: BLE001
+            print("  FAIL", path[:60], e)
+    section("terms page")
+    for url in ("https://precoscombustiveis.dgeg.gov.pt/termos-e-condicoes/",
+                "https://precoscombustiveis.dgeg.gov.pt/"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                html = r.read().decode("utf-8", "replace")
+            import re as _re
+            for m in _re.finditer(r"(?i)(reutiliza|licen|termos|direitos|copyright|api)[^<]{0,160}", html):
+                print("  ", url[-30:], m.group(0)[:180])
+        except Exception as e:  # noqa: BLE001
+            print("  FAIL", url, e)
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
