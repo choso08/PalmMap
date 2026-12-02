@@ -290,6 +290,8 @@ interface MapViewProps {
   onVehiclePress?: (vehicleId: string) => void;
   /** The bus whose panel is open, drawn bigger. */
   selectedVehicleId?: string | null;
+  /** A bus drawn where it reported, never carried on (the trip's own bus). */
+  heldVehicleId?: string | null;
   /**
    * The open bus stands at a stop, as its panel places it — a feed that names
    * the stop last passed (Carris de Lisboa) never says "stopped" itself.
@@ -472,6 +474,7 @@ export function MapView({
   vehicles = NONE,
   onVehiclePress,
   selectedVehicleId = null,
+  heldVehicleId = null,
   selectedVehicleStanding = false,
   onStopPress,
   onStationPress,
@@ -720,7 +723,10 @@ export function MapView({
   // Each bus slides from where it was to where it is (`useGlidingVehicles`).
   /** The area on screen, for what only matters there (the buses' glide). */
   const viewBoundsRef = useRef<Bounds | null>(null);
-  const advancedVehicles = useAdvancingVehicles(vehicles, viewBoundsRef);
+  const advancedVehicles = useAdvancingVehicles(vehicles, viewBoundsRef, [
+    selectedVehicleId,
+    heldVehicleId,
+  ]);
   const glidingVehicles = useGlidingVehicles(advancedVehicles, viewBoundsRef);
   // Each Carris Metropolitana line's own colour for its number pill, asked
   // once the first of its buses shows (the list of lines, kept a day).
@@ -2462,7 +2468,6 @@ function lineJson(coordinates: [number, number][]): string {
   });
 }
 
-/** A list of points as GeoJSON text, each with its properties. */
 /** How often the buses between reports are moved on. */
 const ADVANCE_TICK_MS = 2000;
 /** A bus is carried on for at most this long past its report. */
@@ -2489,87 +2494,147 @@ const ADVANCE_PAIR_MAX_S = 90;
 function useAdvancingVehicles(
   vehicles: LiveVehicle[],
   viewRef: { current: Bounds | null },
+  held: readonly (string | null | undefined)[],
 ): LiveVehicle[] {
   /** Per bus: its last two reports' places and times, newest second. */
   const history = useRef(new globalThis.Map<string, { a?: [Coordinates, number]; b: [Coordinates, number] }>());
+  /** Per bus: where it was last drawn (before the glide), to never go back. */
+  const lastDrawn = useRef(new globalThis.Map<string, Coordinates>());
+  /** The last list returned, handed back again when nothing moved. */
+  const lastOut = useRef<LiveVehicle[]>(vehicles);
+  const lastIn = useRef<LiveVehicle[] | null>(null);
+  const movingRef = useRef(false);
+  /** Whether any bus is being carried on: the clock only ticks then. */
+  const [advancing, setAdvancing] = useState(false);
   const [tick, setTick] = useState(0);
 
-  // Gone buses are forgotten (the history is filled below, while drawing, so
-  // a new report is used by the same render that brings it).
+  // Gone buses are forgotten.
   useEffect(() => {
     const seen = new Set(vehicles.map((v) => v.id));
-    for (const id of [...history.current.keys()]) {
-      if (!seen.has(id)) {
-        history.current.delete(id);
+    for (const map of [history.current, lastDrawn.current]) {
+      for (const id of [...map.keys()]) {
+        if (!seen.has(id)) {
+          map.delete(id);
+        }
       }
     }
   }, [vehicles]);
 
   useEffect(() => {
-    if (vehicles.length === 0) {
+    if (!advancing) {
       return;
     }
     const timer = setInterval(() => setTick((n) => n + 1), ADVANCE_TICK_MS);
     return () => clearInterval(timer);
-  }, [vehicles.length === 0]);
+  }, [advancing]);
 
-  return useMemo(() => {
+  const heldKey = held.filter(Boolean).join(',');
+  const out = useMemo(() => {
     const now = Date.now() / 1000;
     const view = viewRef.current;
-    let changed = false;
-    const out = vehicles.map((v) => {
-      // Idempotent: only a newer report moves the pair along.
+    // The same margin as the glide's, so a bus coming into view is already
+    // where it should be.
+    const margin = view ? Math.max(view.north - view.south, view.east - view.west) * 0.25 : 0;
+    const keep = new Set(heldKey ? heldKey.split(',') : []);
+    let moving = false;
+    // A new list always comes out new (other fields may have changed); a
+    // tick only when some bus moved.
+    let changed = vehicles !== lastIn.current;
+    lastIn.current = vehicles;
+    const previous = new globalThis.Map(lastOut.current.map((v) => [v.id, v.coordinates]));
+    const list = vehicles.map((v) => {
+      // The pair is moved along here, in the render that brings a new report,
+      // so that render already draws it carried on (an effect would draw the
+      // raw, older point first and slide back). Only a newer report changes
+      // it, so a render React throws away leaves it right.
       const known = history.current.get(v.id);
       if (!known) {
         history.current.set(v.id, { b: [v.coordinates, v.reportedAt] });
       } else if (v.reportedAt > known.b[1]) {
         history.current.set(v.id, { a: known.b, b: [v.coordinates, v.reportedAt] });
       }
-      if (v.atStop) {
-        return v;
+      const at = place(v);
+      const before = previous.get(v.id);
+      if (!before || before.latitude !== at.latitude || before.longitude !== at.longitude) {
+        changed = true;
       }
+      return at === v.coordinates ? v : { ...v, coordinates: at };
+    });
+
+    /** Where to draw a bus: its report, or carried on from it. */
+    function place(v: LiveVehicle): Coordinates {
+      // The open bus (its panel places it, "stopped" or not) and the trip's
+      // own bus (the person may be on it) are drawn where they reported.
+      if (v.atStop || keep.has(v.id)) {
+        lastDrawn.current.delete(v.id);
+        return v.coordinates;
+      }
+      const c = v.coordinates;
       if (
         view &&
-        (v.coordinates.latitude < view.south ||
-          v.coordinates.latitude > view.north ||
-          v.coordinates.longitude < view.west ||
-          v.coordinates.longitude > view.east)
+        (c.latitude < view.south - margin ||
+          c.latitude > view.north + margin ||
+          c.longitude < view.west - margin ||
+          c.longitude > view.east + margin)
       ) {
-        return v;
+        return c;
       }
       const h = history.current.get(v.id);
       if (!h?.a || h.b[1] !== v.reportedAt) {
-        return v;
+        lastDrawn.current.delete(v.id);
+        return c;
       }
       const [from, fromAt] = h.a;
       const [to, toAt] = h.b;
       const dt = toAt - fromAt;
-      if (dt <= 0 || dt > ADVANCE_PAIR_MAX_S) {
-        return v;
-      }
       const moved = distanceMeters(from, to);
-      const speed = (moved / dt) * ADVANCE_PACE; // m/s
-      if (moved < 10 || speed > 25) {
-        return v;
+      const speed = dt > 0 ? (moved / dt) * ADVANCE_PACE : 0; // m/s
+      if (dt <= 0 || dt > ADVANCE_PAIR_MAX_S || moved < 10 || speed > 25) {
+        // Not moving (or no telling): where it reported, even if that is
+        // behind where it was drawn — the report knows better.
+        lastDrawn.current.delete(v.id);
+        return c;
       }
-      const ahead = Math.min(Math.max(0, now - toAt), ADVANCE_MAX_S) * speed;
-      if (ahead < 2) {
-        return v;
+      const elapsed = Math.max(0, now - toAt);
+      if (elapsed < ADVANCE_MAX_S) {
+        moving = true;
       }
+      const ahead = Math.min(elapsed, ADVANCE_MAX_S) * speed;
       const k = Math.min(ahead, ADVANCE_MAX_M) / moved;
-      changed = true;
-      return {
-        ...v,
-        coordinates: {
-          latitude: to.latitude + (to.latitude - from.latitude) * k,
-          longitude: to.longitude + (to.longitude - from.longitude) * k,
-        },
-      };
-    });
-    return changed ? out : vehicles;
+      const dLat = to.latitude - from.latitude;
+      const dLon = to.longitude - from.longitude;
+      let target = { latitude: to.latitude + dLat * k, longitude: to.longitude + dLon * k };
+      // Never backwards: a bus that slowed reports behind where it was drawn,
+      // and sliding it back looked broken. It waits there until the carried
+      // point passes it (a stop's report, or a jump, still wins).
+      const drawn = lastDrawn.current.get(v.id);
+      if (drawn) {
+        const back =
+          (target.latitude - drawn.latitude) * dLat + (target.longitude - drawn.longitude) * dLon < 0;
+        if (back && distanceMeters(drawn, target) < ADVANCE_MAX_M) {
+          target = drawn;
+        }
+      }
+      lastDrawn.current.set(v.id, target);
+      return target;
+    }
+
+    movingRef.current = moving;
+    if (!changed) {
+      return lastOut.current;
+    }
+    return list;
     // `tick` moves them on between lists.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vehicles, tick]);
+  }, [vehicles, tick, heldKey]);
+  lastOut.current = out;
+  // The clock runs only while some bus is still being carried on.
+  useEffect(() => {
+    if (movingRef.current !== advancing) {
+      setAdvancing(movingRef.current);
+    }
+  });
+  return out;
 }
 
 /** How long a bus takes to slide to its new position. */
@@ -2656,6 +2721,7 @@ function useGlidingVehicles(
   return drawn;
 }
 
+/** A list of points as GeoJSON text, each with its properties. */
 function pointsJson<T>(
   items: readonly T[],
   describe: (item: T) => {

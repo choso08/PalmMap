@@ -33,7 +33,6 @@ import { usedBytes as timetablesUsedBytes } from '../services/schedules';
 import type { UpdateInfo } from '../services/update';
 import {
   APPEARANCE_MODES,
-  VEHICLES_REFRESH,
   LANGUAGES,
   SATELLITE_DETAILS,
   TRAILS_LAYERS,
@@ -205,7 +204,7 @@ export function SettingsSheet({
       satellite: has(s.dataUsage, s.satelliteDetail, ...Object.values(s.satelliteDetails)),
       places: has(s.map, s.showPlaces),
       trails: has(s.map, s.trails, ...Object.values(s.trailsModes)),
-      vehicles: has(s.dataUsage, s.transit, s.showVehicles, s.showVehiclesCost, s.vehiclesRefresh, s.vehiclesIdleSlowdown),
+      vehicles: has(s.dataUsage, s.transit, s.showVehicles, s.showVehiclesCost),
       offline: has(s.offlineMaps, s.offlineMapsNote, s.requestMap),
       schedules: has(s.transit, s.schedules),
       voice: has(nav, s.voice),
@@ -706,38 +705,6 @@ export function SettingsSheet({
                   trackColor={{ true: theme.accent, false: theme.border }}
                 />
               </View>
-              {settings.showVehicles ? (
-                <>
-                  <Text style={styles.switchLabel}>{s.vehiclesRefresh}</Text>
-                  <ChoiceRow
-                    options={VEHICLES_REFRESH}
-                    label={(id) => s.vehiclesRefreshLabel(id)}
-                    value={settings.vehiclesRefresh}
-                    onChange={(id) => update('vehiclesRefresh', id)}
-                    styles={styles}
-                    theme={theme}
-                  />
-                  {/*
-                    What the choice costs at most, the transferred (compressed)
-                    size: ~150 KB per refresh in Lisbon (Carris Metropolitana
-                    ~100 KB + Carris de Lisboa ~45 KB, probed November 2026), so
-                    an hour is 540 / seconds MB; less with the map still.
-                  */}
-                  <Text style={styles.switchHint}>
-                    {s.vehiclesRefreshCost(Math.round(540 / Number(settings.vehiclesRefresh)))}
-                  </Text>
-                  <View style={styles.switchRow}>
-                    <View style={styles.switchText}>
-                      <Text style={styles.switchLabel}>{s.vehiclesIdleSlowdown}</Text>
-                    </View>
-                    <Switch
-                      value={settings.vehiclesIdleSlowdown}
-                      onValueChange={(next) => update('vehiclesIdleSlowdown', next)}
-                      trackColor={{ true: theme.accent, false: theme.border }}
-                    />
-                  </View>
-                </>
-              ) : null}
             </>
           ) : null}
 

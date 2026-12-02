@@ -781,6 +781,14 @@ environment cannot reach.
   wrong) from its report time to now, at most 25 s and 150 m, every 2 s, on screen only, and
   the glide smooths each step; a bus at a stop or seen once stays put. A straight line, so on
   a bend it can leave the road for a moment; the line's shape would fix that if needed.
+  After a review: a bus never slides backwards (a slower report behind the drawn point waits
+  there until the carried point passes it; a stop's or a still bus's report still wins), the
+  open bus and the trip's own bus (`heldVehicleId`) are drawn where they reported, the margin
+  is the glide's, and the 2 s clock only runs while some bus is still being carried.
+  **The refresh interval is no longer a setting** (author, same day: "it should be automatic"):
+  `VEHICLES_EVERY_MS` 15 s, `VEHICLES_WATCHING_MS` 10 s with a bus's panel open or on a trip,
+  `VEHICLES_IDLE_EVERY_MS` 45 s with the map untouched for 90 s; `vehiclesRefresh` and
+  `vehiclesIdleSlowdown` are gone (an old stored value is ignored).
 - **Zones for Austria, Switzerland, Belgium, Denmark and Croatia** (author, 2 December 2026;
   the whole maps were 1067, 506, 565, 457 and 694 MB). Geofabrik does not split them, so a
   zone is a list of ISO 3166-2 codes (`limite` in `map-regions.json`) whose boundary
@@ -1798,8 +1806,7 @@ in one place instead of spread through the code.
   | `showSpeed` | Show the GPS speed |
   | `showVehicles` | Show moving buses on the transport map |
 | `trails` | Marked trails over the map: off, walking, cycling or BTT (Waymarked Trails) |
-  | `vehiclesRefresh` | How often they are asked for: 10, 20 (default), 30 or 60 s — author's request, November 2026; the line under it gives the data per hour (~150 KB compressed per ask) |
-  | `vehiclesIdleSlowdown` | Ask for the buses a third as often (at most once a minute) with the map untouched for 90 s — **off by default** (author's request, 18 November 2026): the chosen interval always |
+  | ~~`vehiclesRefresh`~~ | **Removed 2 December 2026** (author: "it should be an automatic time"): `VEHICLES_EVERY_MS` 15 s, 10 s watching a bus, 45 s with the map still (`config.ts`) |
   | `mapsOnMobileData` | Refresh outdated country maps on mobile data too — off by default (Wi-Fi only, as before); author's request, November 2026 |
   | `transitSort` | Transport options by earliest arrival, least walking or fewest changes — chosen in the route panel |
   | `transitAvoid` | Means left out of transport options (bus, metro, train, boat) — chosen in the route panel |

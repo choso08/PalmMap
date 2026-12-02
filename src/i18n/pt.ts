@@ -720,12 +720,7 @@ export const pt = {
     trailsModes: { off: 'Não', hiking: 'A pé', cycling: 'Bicicleta', mtb: 'BTT' },
     showPlaces: 'Mostrar negócios no mapa',
     showVehicles: 'Autocarros a andar',
-    showVehiclesCost: 'Entre 100 e 150 KB por atualização.',
-    vehiclesRefresh: 'Atualizar a cada',
-    vehiclesRefreshLabel: (s: string) => (s === '60' ? '1 min' : `${s} s`),
-    vehiclesRefreshCost: (perHourMb: number) =>
-      `Até ${perHourMb} MB por hora, menos com o mapa parado.`,
-    vehiclesIdleSlowdown: '3× menos com o mapa parado',
+    showVehiclesCost: 'Até 35 MB por hora com o mapa aberto, menos com ele parado.',
 
     tryAgain: 'Tente novamente.',
 

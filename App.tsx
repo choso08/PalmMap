@@ -88,7 +88,10 @@ import {
   THEN_MAX_METERS,
   MAP_PINS_DEBOUNCE_MS,
   VEHICLES_MIN_ZOOM,
+  VEHICLES_EVERY_MS,
+  VEHICLES_IDLE_EVERY_MS,
   VEHICLES_IDLE_MS,
+  VEHICLES_WATCHING_MS,
   STOPS_MAP_MIN_ZOOM,
   MAP_PINS_MIN_ZOOM,
   OFF_ROUTE_METERS,
@@ -735,6 +738,9 @@ function PalmMap() {
    * `guide` arrives once the walks and the rides' stops are known.
    */
   const [guiding, setGuiding] = useState(false);
+  /** `guiding` for timers that outlive a render (the live buses' pace). */
+  const guidingRef = useRef(false);
+  guidingRef.current = guiding;
   /**
    * The trip goes on while the person is back on the plain map, with the
    * search and the tabs, as Maps allows (author's request, 23 November 2026).
@@ -1217,38 +1223,39 @@ function PalmMap() {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const which = operatorsFromKey(vehicleOperators);
 
-    let nextDelay = Number(settings.vehiclesRefresh) * 1000;
+    // Automatic (`VEHICLES_EVERY_MS`): faster while one bus is being watched.
+    const every = () =>
+      selectedVehicleRef.current || guidingRef.current ? VEHICLES_WATCHING_MS : VEHICLES_EVERY_MS;
+    let nextDelay = every();
     const carregar = async () => {
       try {
         const lista = await liveVehicles(which);
         if (!cancelled) {
           // A bus that missed this list stays a while (`mergeVehicles`).
           setVehicles((before) => mergeVehicles(before, lista, which));
-          nextDelay = nextVehiclesDelay(lista, Number(settings.vehiclesRefresh) * 1000);
+          nextDelay = nextVehiclesDelay(lista, every());
         }
       } catch {
         // See above: without new positions, the old ones stay — and the next
         // ask comes at the chosen interval, not at a quick retry left from
         // the last answer (which repeated every 3 s while the service failed).
-        nextDelay = Number(settings.vehiclesRefresh) * 1000;
+        nextDelay = every();
       }
       if (cancelled) {
         return;
       }
-      // How often is the person's choice (`vehiclesRefresh`, in Settings).
       // A map left untouched for `VEHICLES_IDLE_MS` — the phone on the table —
-      // is refreshed a third as often, at most once a minute; a touch on the
-      // map, or a bus's panel open, brings the chosen pace back at once.
-      const base = Number(settings.vehiclesRefresh) * 1000;
+      // is refreshed less often; a touch on the map, or a bus's panel open,
+      // brings the normal pace back at the next ask.
       const idle =
-        settings.vehiclesIdleSlowdown &&
         Date.now() - lastMapMove.current > VEHICLES_IDLE_MS &&
-        !selectedVehicleRef.current;
-      // The chosen interval, or a quick retry when nothing came newer
+        !selectedVehicleRef.current &&
+        !guidingRef.current;
+      // The interval, or a quick retry when nothing came newer
       // (`nextVehiclesDelay`).
       timer = setTimeout(
         () => void carregar(),
-        idle ? Math.max(nextDelay, Math.min(base * 3, 60000)) : nextDelay,
+        idle ? Math.max(nextDelay, VEHICLES_IDLE_EVERY_MS) : nextDelay,
       );
     };
 
@@ -1263,8 +1270,6 @@ function PalmMap() {
   }, [
     settings.mapType,
     settings.showVehicles,
-    settings.vehiclesRefresh,
-    settings.vehiclesIdleSlowdown,
     vehicleZoomOk,
     appActive,
     online,
@@ -1600,7 +1605,7 @@ function PalmMap() {
   /**
    * The bus of the ride one is on, or about to take, live on the map — on any
    * map type, not only the transport ones (author's request, 23 November
-   * 2026): `findRideVehicle`, asked every `vehiclesRefresh` (15 s at least)
+   * 2026): `findRideVehicle`, asked every `VEHICLES_EVERY_MS`
    * while the app is on screen. Gone after the last ride.
    */
   const [guideBus, setGuideBus] = useState<LiveVehicle | null>(null);
@@ -1644,7 +1649,7 @@ function PalmMap() {
         // No live answer this time: the last bus stays until the next ask.
       }
       if (!cancelled) {
-        timer = setTimeout(() => void ask(), Math.max(15, Number(settings.vehiclesRefresh) || 20) * 1000);
+        timer = setTimeout(() => void ask(), VEHICLES_EVERY_MS);
       }
     };
     void ask();
@@ -1654,7 +1659,7 @@ function PalmMap() {
         clearTimeout(timer);
       }
     };
-  }, [guide, guideRideIndex, guideOnBoard, appActive, online, settings.vehiclesRefresh]);
+  }, [guide, guideRideIndex, guideOnBoard, appActive, online]);
   /** The map's buses: the transport map's list, plus the trip's own bus on any map. */
   const mapVehicles = useMemo(() => {
     if (!guiding || !guideBus) {
@@ -4451,6 +4456,7 @@ function PalmMap() {
         vehicles={mapVehicles}
         onVehiclePress={handleVehiclePress}
         selectedVehicleId={selectedVehicleId}
+        heldVehicleId={guideBus?.id ?? null}
         selectedVehicleStanding={(busProgress?.atIndex ?? -1) >= 0}
         // Under the search bar and the category chips, as in Maps — and not
         // when those are hidden (navigating, or a transport trip under way).

@@ -114,18 +114,6 @@ export interface Settings {
   /** Marked trails over the map (`TRAILS_TILES`, in `MapView.tsx`). */
   trails: TrailsLayer;
   /**
-   * How often the moving buses are asked for, in seconds (author's request,
-   * November 2026). Each ask is the whole fleet, ~1.1 MB; the buses report
-   * every 20–30 s, so faster mostly repeats the same positions.
-   */
-  vehiclesRefresh: VehiclesRefresh;
-  /**
-   * Ask for the buses a third as often while the map is left untouched
-   * (`VEHICLES_IDLE_MS`) — off by default (author's choice); off, the chosen interval always
-   * (author's request, November 2026).
-   */
-  vehiclesIdleSlowdown: boolean;
-  /**
    * The Notifications group (author's request, November 2026: "don't make the
    * app annoying"): what the app may say by itself. The bells a person taps
    * (a bus's arrival, time to leave) are asked for, so they have no switch.
@@ -193,8 +181,6 @@ export const DEFAULT_SETTINGS: Settings = {
   showSpeed: true,
   showVehicles: true,
   trails: 'off',
-  vehiclesRefresh: '20',
-  vehiclesIdleSlowdown: false,
   notifyDirections: true,
   notifyGetOff: true,
   notifyParking: true,
@@ -250,16 +236,6 @@ export const LANGUAGES: { id: LanguagePreference; icon: string }[] = [
   { id: 'auto', icon: 'translate' },
   { id: 'pt', icon: 'alpha-p-box-outline' },
   { id: 'en', icon: 'alpha-e-box-outline' },
-];
-
-/** How often live buses are asked for: seconds, as text so it fits `ChoiceRow`. */
-export type VehiclesRefresh = '10' | '20' | '30' | '60';
-
-export const VEHICLES_REFRESH: { id: VehiclesRefresh; icon: string }[] = [
-  { id: '10', icon: 'clock-fast' },
-  { id: '20', icon: 'timer-outline' },
-  { id: '30', icon: 'clock-outline' },
-  { id: '60', icon: 'timer-sand' },
 ];
 
 export const APPEARANCE_MODES: { id: AppearanceMode; icon: string }[] = [
@@ -371,9 +347,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             mapType: MAP_TYPES.some((m) => m.id === JSON.parse(stored).mapType)
               ? JSON.parse(stored).mapType
               : DEFAULT_SETTINGS.mapType,
-            vehiclesRefresh: VEHICLES_REFRESH.some((r) => r.id === JSON.parse(stored).vehiclesRefresh)
-              ? JSON.parse(stored).vehiclesRefresh
-              : DEFAULT_SETTINGS.vehiclesRefresh,
             transitSort: TRANSIT_SORTS.includes(JSON.parse(stored).transitSort)
               ? JSON.parse(stored).transitSort
               : DEFAULT_SETTINGS.transitSort,

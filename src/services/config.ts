@@ -292,6 +292,20 @@ export const VEHICLES_MIN_ZOOM = 12;
 export const VEHICLES_IDLE_MS = 90 * 1000;
 
 /**
+ * How often live buses are asked for — automatic, no longer a setting
+ * (author, 2 December 2026: "it should be an automatic time"). Each bus
+ * reports about every 30 s and the list changes about every 15–20 s
+ * (`sondar: vehicles_pace`), so asking faster mostly brings the same list:
+ * 15 s normally, 10 s while a bus's panel is open or a trip's bus is on the
+ * map (one is watching that one), 45 s with the map untouched for
+ * `VEHICLES_IDLE_MS`. Between asks the buses are carried on by the drawing
+ * (`useAdvancingVehicles`).
+ */
+export const VEHICLES_EVERY_MS = 15_000;
+export const VEHICLES_WATCHING_MS = 10_000;
+export const VEHICLES_IDLE_EVERY_MS = 45_000;
+
+/**
  * From which zoom every stop in view is drawn on the transport map, ready to
  * be tapped. Further out they would be hundreds of dots on top of each other.
  */
