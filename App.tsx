@@ -59,6 +59,7 @@ import { NavigationPanel } from './src/components/NavigationPanel';
 import { PlaceSheet } from './src/components/PlaceSheet';
 import { StreetViewSheet } from './src/components/StreetViewSheet';
 import { pictureById, pictureNear, type StreetPicture } from './src/services/streetView';
+import { hasMapillary } from './src/services/mapillary';
 import { RoutePanel } from './src/components/RoutePanel';
 import { SearchBar } from './src/components/SearchBar';
 import { SettingsSheet } from './src/components/SettingsSheet';
@@ -1042,7 +1043,7 @@ function PalmMap() {
         if (picture) {
           setStreetPicture(picture);
         } else {
-          ToastAndroid.show(t().streetView.none, ToastAndroid.SHORT);
+          ToastAndroid.show(hasMapillary() ? t().streetView.noneWithMapillary : t().streetView.none, ToastAndroid.SHORT);
         }
       })
       .catch(() => {

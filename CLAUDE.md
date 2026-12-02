@@ -829,6 +829,28 @@ environment cannot reach.
   free registration; a key in the APK is not done). **No station prices open**: Belgium and
   Luxembourg (State maximum prices only), Greece (prefecture averages), Netherlands,
   Ireland, Denmark (nothing in their open data).
+- **Services with an account, the person's own key** (author, 2 December 2026: "if people
+  want a feature behind a key, they make the account and put the key in the app"; not seen on a
+  phone). PalmMap ships no key; Settings → "Serviços com conta" (`AccountServices.tsx`) lists
+  the services in a drop-down per country (`country` in `ACCOUNT_SERVICES`) and one for every
+  country, each with a key field and, under it, the link where the account and key are made;
+  "Falta um serviço? Peça-o no GitHub" (`SERVICE_REQUEST_URL`) as with the maps. Keys live in
+  `services/accountKeys.ts` (`palmmap.chavesServicos`), **sealed by `PalmMapVault`** where it
+  exists (plain on the web and in builds without it), never in `KEPT_KEYS`; deleting what was
+  learnt destroys the vault key, so `forgetLearnt` reads them first and `resealAccountKeys`
+  writes them again. Nothing is asked of a service without its key. The three so far:
+  **Tankerkönig** (Germany, `tankerkoenig.ts`): a fuel card's prices (`fuelPricesAt`,
+  `source: 'tankerkoenig'`, credit "MTS-K, CC BY 4.0") and priced stations along a drive for
+  diesel and petrol 95 (E5; no 98 or LPG there), a 25 km search every ~40 km of the German
+  part; **Open Charge Map** (`openChargeMap.ts`): a charger card's plugs, power and stated
+  price (`chargerAt`), and, for an electric car, the chargers along the route in one request
+  (`polyline`, five decimals) instead of Overpass; **Mapillary** (`mapillary.ts`): its coverage
+  in green under street view (`tiles.mapillary.com` `mly1_public`, layers `sequence`/`image`,
+  maxzoom 14) and the nearer of Panoramax's and Mapillary's pictures on a tap (ids
+  `mly:<id>`, ‹ › from `image_ids?sequence_id=`). Answer fields taken from each API's reference,
+  **not tried with a real key** (none in the development environment); `sondar:
+  account_services` checks the addresses and how each refuses a made-up key. In `PRIVACY.md`.
+  The Settings text is now 2164 characters.
 - **Charging prices for electric cars: no open source** (author, 2 December 2026: "and the
   price of electricity?"; `sondar: ev_prices`, `ev_mobie_api`, `ev_mobie_docs`). Mobi.E's
   data is OCPI 2.2.1 for registered operators and suppliers (`pgm.mobie.pt/api/locations`

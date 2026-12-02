@@ -87,8 +87,9 @@ export const pt = {
     dragHint: 'Arraste para os lados para rodar',
     back: 'Foto anterior',
     forward: 'Foto seguinte',
-    credit: (author: string | null) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, Panoramax`,
+    credit: (author: string | null, source: string) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, ${source}`,
     none: 'Sem fotos aqui. As ruas com fotos estão a laranja.',
+    noneWithMapillary: 'Sem fotos aqui. As ruas com fotos estão a laranja e a verde.',
     open: 'Vista de rua',
   },
   labels: {
@@ -258,6 +259,11 @@ export const pt = {
     fuelPrice: (price: number, unit: string) =>
       `${price.toFixed(3).replace('.', ',')} €/${unit === 'litro' ? 'l' : unit}`,
     fuelSource: (when: string) => `Preços da DGEG, de ${when}`,
+    fuelSourceTankerkoenig: 'Preços do Tankerkönig (MTS-K, CC BY 4.0)',
+    chargerPlug: (type: string, kw: number | null, count: number) =>
+      `${type || 'Tomada'}${kw ? `, ${String(Math.round(kw * 10) / 10).replace('.', ',')} kW` : ''}${count > 1 ? ` (${count})` : ''}`,
+    chargerCost: (cost: string) => `Preço: ${cost}`,
+    chargerSource: 'Dados do Open Charge Map (CC BY 4.0)',
     fuelName: (name: string) => name,
     streetView: (sources: string) => `Vista da rua: ${sources}`,
     addWaypoint: 'Paragem',
@@ -763,6 +769,19 @@ export const pt = {
     feedbackPlaceholder: 'O que acha? O que falta?',
     feedbackSend: 'Enviar pelo GitHub',
     requestMap: 'Falta um país? Peça-o no GitHub',
+    accounts: 'Serviços com conta',
+    accountsAll: 'Todos os países',
+    accountCountries: { DE: 'Alemanha' } as Record<string, string>,
+    accountServices: {
+      tankerkoenig: 'Preços dos combustíveis',
+      mapillary: 'Mais fotos na vista de rua',
+      openchargemap: 'Potência e preços dos carregadores',
+    },
+    accountKey: 'Chave',
+    accountShow: 'Mostrar a chave',
+    accountSignup: 'Criar conta e obter a chave',
+    accountsNote: 'Cada chave fica no telemóvel e só vai para o seu serviço.',
+    requestService: 'Falta um serviço? Peça-o no GitHub',
     offlineMapsNote: 'Os maiores têm centenas de MB: use Wi-Fi.',
 
     schedules: 'Horários',

@@ -1,3 +1,4 @@
+import { accountKeysLoaded, resealAccountKeys } from './accountKeys';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Location from 'expo-location';
 import * as TaskManager from 'expo-task-manager';
@@ -494,11 +495,14 @@ export function takePending(): Promise<Learnt['pending']> {
 export function forgetLearnt(): Promise<void> {
   return serial(async () => {
     await AsyncStorage.multiRemove([LEARNT_KEY, STATE_KEY]).catch(() => undefined);
+    // The services' keys share the vault: read them before its key goes.
+    await accountKeysLoaded();
     try {
       vault?.destroy();
     } catch {
       // Already gone.
     }
+    await resealAccountKeys();
     told(EMPTY);
   });
 }

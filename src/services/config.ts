@@ -17,6 +17,10 @@ import { Platform } from 'react-native';
 export const MAP_REQUEST_URL =
   'https://github.com/choso08/PalmMap/issues/new?title=Map%20request%3A%20';
 
+/** Where someone asks for a service with an account that Settings does not list yet. */
+export const SERVICE_REQUEST_URL =
+  'https://github.com/choso08/PalmMap/issues/new?title=Service%20request%3A%20';
+
 /**
  * Where donations go (author's choice, November 2026: donations towards goals
  * such as the Play Store fee). The author's own page, made by them; until it

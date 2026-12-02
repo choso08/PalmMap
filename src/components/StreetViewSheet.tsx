@@ -357,7 +357,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
             <MaterialCommunityIcons name="chevron-left" size={30} color={theme.onAccent} />
           </Pressable>
           <Text style={styles.credit} numberOfLines={2}>
-            {s.credit(shown?.author ?? null)}
+            {s.credit(shown?.author ?? null, shown?.source === 'mapillary' ? 'Mapillary' : 'Panoramax')}
           </Text>
           <Pressable
             style={[styles.step, !shown?.next && styles.stepOff]}

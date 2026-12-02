@@ -69,8 +69,9 @@ export const en: typeof pt = {
     dragHint: 'Drag sideways to look around',
     back: 'Previous photo',
     forward: 'Next photo',
-    credit: (author: string | null) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, Panoramax`,
+    credit: (author: string | null, source: string) => `${author ? `© ${author}, ` : ''}CC BY-SA 4.0, ${source}`,
     none: 'No photos here. Streets with photos are orange.',
+    noneWithMapillary: 'No photos here. Streets with photos are orange and green.',
     open: 'Street view',
   },
   labels: {
@@ -236,6 +237,11 @@ export const en: typeof pt = {
     photosCredit: (sources: string) => `Photos: ${sources}`,
     fuelPrice: (price: number, unit: string) => `€${price.toFixed(3)}/${unit === 'litro' ? 'l' : unit}`,
     fuelSource: (when: string) => `Prices from DGEG, as of ${when}`,
+    fuelSourceTankerkoenig: 'Prices from Tankerkönig (MTS-K, CC BY 4.0)',
+    chargerPlug: (type: string, kw: number | null, count: number) =>
+      `${type || 'Plug'}${kw ? `, ${Math.round(kw * 10) / 10} kW` : ''}${count > 1 ? ` (${count})` : ''}`,
+    chargerCost: (cost: string) => `Price: ${cost}`,
+    chargerSource: 'Data from Open Charge Map (CC BY 4.0)',
     // DGEG names its fuels in Portuguese; the common ones in English.
     fuelName: (name: string) =>
       (
@@ -738,6 +744,19 @@ export const en: typeof pt = {
     feedbackPlaceholder: 'What do you think? What is missing?',
     feedbackSend: 'Send via GitHub',
     requestMap: 'Missing a country? Ask on GitHub',
+    accounts: 'Services with an account',
+    accountsAll: 'All countries',
+    accountCountries: { DE: 'Germany' } as Record<string, string>,
+    accountServices: {
+      tankerkoenig: 'Fuel prices',
+      mapillary: 'More street view pictures',
+      openchargemap: 'Charger power and prices',
+    },
+    accountKey: 'Key',
+    accountShow: 'Show the key',
+    accountSignup: 'Make an account and get the key',
+    accountsNote: 'Each key stays on the phone and only goes to its own service.',
+    requestService: 'Missing a service? Ask on GitHub',
     offlineMapsNote: 'The largest are hundreds of MB: use Wi-Fi.',
 
     schedules: 'Timetables',

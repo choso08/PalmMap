@@ -1,6 +1,8 @@
 import { t } from '../i18n';
 import { askOverpass, displayName, overpassSchedule } from './overpass';
 import { DGEG_FUEL_IDS, coveredByDgeg, stationsWithPrice } from './fuelPrices';
+import { chargersAlong } from './openChargeMap';
+import { inGermany, tankerkoenigAlong } from './tankerkoenig';
 import type { CarFuel } from '../settings';
 import type { Coordinates, Place, Route } from '../types/geo';
 import type { OverpassElement } from '../types/overpass';
@@ -141,6 +143,15 @@ async function osmStations(line: Coordinates[], electric: boolean): Promise<Over
   return data.elements;
 }
 
+/** A stable number from Tankerkönig's text ids, for a place id. */
+function hashId(text: string): number {
+  let h = 0;
+  for (let i = 0; i < text.length; i++) {
+    h = (h * 31 + text.charCodeAt(i)) >>> 0;
+  }
+  return h;
+}
+
 /** A cheap test before the exact projection: near some thinned point. */
 function nearCorridor(thin: Coordinates[], at: Coordinates): boolean {
   const reach = CORRIDOR_STEP_M / 2 + MAX_DETOUR_M;
@@ -198,8 +209,72 @@ export async function planRefuelStops(
       // DGEG not answering: OpenStreetMap's stations below, without prices.
     }
   }
-  // Charging everywhere, and fuel where DGEG does not reach (or did not answer).
-  if (electric || candidates.length === 0 || !line.every(coveredByDgeg)) {
+  // Germany's stations with their price (Tankerkönig, with the person's key;
+  // it lists diesel, E5 and E10 — no 98 or LPG).
+  const tkFuel = fuel === 'diesel' ? 'diesel' : fuel === 'petrol95' ? 'e5' : null;
+  if (!electric && tkFuel && line.some(inGermany)) {
+    // One search of 25 km around a point every ~40 km of the German part.
+    const points = thinned(line, BOX_STEP_M).filter(inGermany).slice(0, 30);
+    for (const s of await tankerkoenigAlong(points, tkFuel)) {
+      if (!nearCorridor(thin, s.coordinates)) {
+        continue;
+      }
+      const on = alongLine(line, s.coordinates);
+      if (!on || on.meters > MAX_DETOUR_M) {
+        continue;
+      }
+      candidates.push({
+        along: on.along,
+        price: s.price,
+        place: {
+          id: -(3_000_000_000 + (hashId(s.id) % 1_000_000_000)),
+          name: s.name,
+          address: s.brand ?? '',
+          coordinates: s.coordinates,
+          kindKey: 'amenity',
+          kindValue: 'fuel',
+        },
+      });
+    }
+  }
+  // Chargers from Open Charge Map when the person gave a key: power for every
+  // charger, which OpenStreetMap often lacks.
+  let fromOcm = false;
+  if (electric) {
+    try {
+      const chargers = await chargersAlong(thin, MAX_DETOUR_M / 1000);
+      if (chargers) {
+        fromOcm = true;
+        for (const c of chargers) {
+          if (c.operational === false) {
+            continue;
+          }
+          const on = alongLine(line, c.coordinates);
+          if (!on || on.meters > MAX_DETOUR_M) {
+            continue;
+          }
+          candidates.push({
+            along: on.along,
+            powerKw: c.powerKw ?? undefined,
+            place: {
+              id: -(4_000_000_000 + (c.id % 1_000_000_000)),
+              name: c.name || c.operator || '',
+              address: c.operator && c.operator !== c.name ? c.operator : '',
+              coordinates: c.coordinates,
+              kindKey: 'amenity',
+              kindValue: 'charging_station',
+            },
+          });
+        }
+      }
+    } catch {
+      // Open Charge Map refused: OpenStreetMap's chargers below.
+      fromOcm = false;
+    }
+  }
+  // Charging everywhere (without Open Charge Map), and fuel where DGEG does
+  // not reach (or did not answer).
+  if ((electric && !fromOcm) || (!electric && (candidates.length === 0 || !line.every(coveredByDgeg)))) {
     try {
       for (const e of await osmStations(line, electric)) {
         const lat = e.lat ?? e.center?.lat;

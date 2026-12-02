@@ -6,6 +6,7 @@ import type { GestureResponderHandlers } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { fuelPricesAt, type StationPrices } from '../services/fuelPrices';
+import { chargerAt, type Charger } from '../services/openChargeMap';
 import { PHOTO_HEADERS, placePhotos, type PlacePhoto } from '../services/photos';
 import { ReportPlace } from './ReportPlace';
 import { useEta, useTheme, useT } from '../settings';
@@ -162,6 +163,29 @@ export function PlaceSheet({
       cancelled = true;
     };
   }, [place.id, isFuel, place.coordinates.latitude, place.coordinates.longitude]);
+  /*
+    A charger's plugs, power and stated price, from Open Charge Map — only
+    with the person's own key (Settings, services with an account).
+  */
+  const isCharger = place.kindValue === 'charging_station';
+  const [charger, setCharger] = useState<Charger | null>(null);
+  useEffect(() => {
+    setCharger(null);
+    if (!isCharger) {
+      return;
+    }
+    let cancelled = false;
+    chargerAt(place.coordinates)
+      .then((found) => {
+        if (!cancelled) {
+          setCharger(found);
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [place.id, isCharger, place.coordinates.latitude, place.coordinates.longitude]);
   const fuelWhen = fuel?.prices.length
     ? shortStamp(Math.max(...fuel.prices.map((p) => p.updatedAt)))
     : '';
@@ -367,7 +391,24 @@ export function PlaceSheet({
                 </View>
               ))}
               {/* DGEG's terms: name the source and the prices' date and time. */}
-              <Text style={styles.fuelSource}>{s.fuelSource(fuelWhen)}</Text>
+              <Text style={styles.fuelSource}>
+                {fuel.source === 'tankerkoenig' ? s.fuelSourceTankerkoenig : s.fuelSource(fuelWhen)}
+              </Text>
+            </View>
+          </View>
+        ) : null}
+
+        {charger && (charger.plugs.length > 0 || charger.cost) ? (
+          <View style={styles.detailRow}>
+            <MaterialCommunityIcons name="ev-station" size={19} color={theme.textMuted} />
+            <View style={styles.detailBody}>
+              {charger.plugs.map((p, i) => (
+                <Text key={`${p.type}-${p.kw}-${i}`} style={styles.detailText} numberOfLines={1}>
+                  {s.chargerPlug(p.type, p.kw, p.count)}
+                </Text>
+              ))}
+              {charger.cost ? <Text style={styles.detailText}>{s.chargerCost(charger.cost)}</Text> : null}
+              <Text style={styles.fuelSource}>{s.chargerSource}</Text>
             </View>
           </View>
         ) : null}

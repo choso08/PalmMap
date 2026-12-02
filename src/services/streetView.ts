@@ -3,6 +3,7 @@ import { PANORAMAX_URL, STREET_VIEW_TAP_M, STREET_VIEW_TIMEOUT_MS, USER_AGENT, U
 import type { Coordinates } from '../types/geo';
 import type { PanoramaxPictureFeature, PanoramaxPicturesResponse } from '../types/photos';
 import { distanceMeters } from '../utils/geometry';
+import { mapillaryById, mapillaryNear } from './mapillary';
 
 /**
  * Street view from Panoramax, the open street-level photo service (OSM France
@@ -16,7 +17,10 @@ import { distanceMeters } from '../utils/geometry';
  */
 
 export interface StreetPicture {
+  /** Panoramax's id, or `mly:<id>` for a Mapillary picture. */
   id: string;
+  /** Whose picture, for the credit. */
+  source: 'panoramax' | 'mapillary';
   collection: string;
   coordinates: Coordinates;
   /** The picture itself, 2048 px wide. */
@@ -55,6 +59,7 @@ function fromFeature(f: PanoramaxPictureFeature): StreetPicture | null {
   const azimuth = f.properties?.['view:azimuth'];
   return {
     id: f.id,
+    source: 'panoramax',
     collection: f.collection ?? '',
     coordinates: { latitude: lat, longitude: lon },
     uri,
@@ -68,8 +73,31 @@ function fromFeature(f: PanoramaxPictureFeature): StreetPicture | null {
   };
 }
 
-/** The picture nearest a point, within `radius` metres, or null. */
+/**
+ * The picture nearest a point, within `radius` metres, or null: Panoramax's
+ * and, with the person's Mapillary key, Mapillary's, the nearer of the two.
+ */
 export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): Promise<StreetPicture | null> {
+  const [open, mapillary] = await Promise.all([
+    panoramaxNear(at, radius).catch((error) => error as Error),
+    mapillaryNear(at, radius).catch(() => null),
+  ]);
+  if (mapillary) {
+    pictures.set(mapillary.id, Promise.resolve(mapillary));
+  }
+  if (open instanceof Error) {
+    if (mapillary) {
+      return mapillary;
+    }
+    throw open;
+  }
+  if (open && mapillary) {
+    return distanceMeters(at, mapillary.coordinates) < distanceMeters(at, open.coordinates) ? mapillary : open;
+  }
+  return open ?? mapillary;
+}
+
+async function panoramaxNear(at: Coordinates, radius: number): Promise<StreetPicture | null> {
   const dLat = radius / 111320;
   const dLon = dLat / Math.cos((at.latitude * Math.PI) / 180);
   const bbox = [at.longitude - dLon, at.latitude - dLat, at.longitude + dLon, at.latitude + dLat]
@@ -110,6 +138,9 @@ export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): 
  * the prev/next links), the search by id otherwise.
  */
 async function askPicture(id: string, collection?: string): Promise<StreetPicture | null> {
+  if (id.startsWith('mly:')) {
+    return mapillaryById(id);
+  }
   if (collection) {
     const { data } = await client.get<PanoramaxPictureFeature>(
       `${PANORAMAX_URL}/collections/${encodeURIComponent(collection)}/items/${encodeURIComponent(id)}`,

@@ -19,7 +19,8 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { forgetCrash, lastCrash, type CrashReport } from '../services/crash';
 import { clearRecents } from '../services/recents';
-import { DONATE_URL, MAP_REQUEST_URL, ON_WEB, WEB_URL } from '../services/config';
+import { DONATE_URL, MAP_REQUEST_URL, ON_WEB, SERVICE_REQUEST_URL, WEB_URL } from '../services/config';
+import { AccountServices } from './AccountServices';
 import { Collapsible } from './Collapsible';
 import { LearningSettings } from './LearningSettings';
 import { PerfCard } from './PerfCard';
@@ -227,6 +228,16 @@ export function SettingsSheet({
         s.forgetTrips(0),
       ),
       storage: has(s.dataUsage, s.storage),
+      accounts: has(
+        s.accounts,
+        s.accountsAll,
+        s.requestService,
+        'Tankerkönig',
+        'Mapillary',
+        'Open Charge Map',
+        ...Object.values(s.accountCountries),
+        ...Object.values(s.accountServices),
+      ),
       // A folder kept across reinstalls is an Android thing; the browser keeps
       // its own storage.
       backup: !ON_WEB && has(s.dataUsage, s.backup, s.backupRestore, s.backupChoose),
@@ -830,6 +841,25 @@ export function SettingsSheet({
                   </Text>
                 </>
               ) : null}
+            </Collapsible>
+          ) : null}
+
+          {/*
+            Services that need the person's own account and key (author's
+            request): a drop-down per country, one for any country, and a way
+            to ask for one that is missing, like the maps.
+          */}
+          {show.accounts ? (
+            <Collapsible title={s.accounts} icon="key-variant" forceOpen={show.searching}>
+              <AccountServices forceOpen={show.searching} />
+              <Text style={styles.note}>{s.accountsNote}</Text>
+              <Pressable
+                style={styles.forgetRow}
+                onPress={() => void Linking.openURL(SERVICE_REQUEST_URL).catch(() => undefined)}
+              >
+                <MaterialCommunityIcons name="key-plus" size={19} color={theme.accent} />
+                <Text style={styles.linkText}>{s.requestService}</Text>
+              </Pressable>
             </Collapsible>
           ) : null}
 

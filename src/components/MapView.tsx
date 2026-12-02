@@ -44,6 +44,8 @@ import type { Bounds, Coordinates, Place, Route } from '../types/geo';
 import { formatDistance } from '../utils/format';
 import { categoryLabel } from '../utils/categories';
 import { MAP_PINS_MIN_ZOOM, PANORAMAX_TILES, PANORAMAX_TILES_MAXZOOM } from '../services/config';
+import { useAccountKey } from '../services/accountKeys';
+import { MAPILLARY_TILES_MAXZOOM, mapillaryTiles } from '../services/mapillary';
 import type { FilterSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { boundsOf, distanceMeters } from '../utils/geometry';
 import {
@@ -72,6 +74,8 @@ const OPENFREEMAP_TILEJSON = 'https://tiles.openfreemap.org/planet';
 /** Below this zoom only the open stop is drawn: the rest are a heap over the town. */
 const STOPS_SHOWN_MIN_ZOOM = 12;
 const STREET_VIEW_COLOUR = '#FF6F00';
+/** Mapillary's own green, as in its viewer. */
+const MAPILLARY_COLOUR = '#05CB63';
 /** The empty layer under which late overlays go (see where it is drawn). */
 const OVERLAY_FLOOR = 'ancora-camadas';
 /** As text: a source given an object turns it into text on every render. */
@@ -485,6 +489,8 @@ export function MapView({
   labelsReady,
   ref,
 }: MapViewProps) {
+  // Mapillary's coverage under street view, only with the person's token.
+  const mapillaryToken = useAccountKey('mapillary');
   const renderStart = Date.now();
   useLayoutEffect(() => {
     note('Map render', Date.now() - renderStart);
@@ -1336,6 +1342,54 @@ export function MapView({
             minzoom={15}
             paint={{
               'circle-color': STREET_VIEW_COLOUR,
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 6, 22, 9],
+              'circle-stroke-color': '#ffffff',
+              'circle-stroke-width': 1.5,
+            }}
+          />
+        </VectorSource>
+      ) : null}
+
+      {/*
+        Mapillary's coverage too, in its green, when the person gave a token
+        (Settings, services with an account). The same tap opens the nearest
+        picture of either.
+      */}
+      {streetView && mapillaryToken ? (
+        <VectorSource
+          id="mapillary"
+          tiles={[mapillaryTiles(mapillaryToken)]}
+          maxzoom={MAPILLARY_TILES_MAXZOOM}
+          attribution="Mapillary (CC BY-SA 4.0)"
+          onPress={(event) => {
+            event.stopPropagation?.();
+            const [longitude, latitude] = event.nativeEvent.lngLat;
+            onStreetViewPress?.({ latitude, longitude });
+          }}
+        >
+          <Layer
+            key="mapillary-sequences"
+            id="mapillary-sequences"
+            type="line"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="sequence"
+            minzoom={6}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': MAPILLARY_COLOUR,
+              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 1, 12, 3, 16, 5, 20, 7],
+              'line-opacity': 0.8,
+            }}
+          />
+          <Layer
+            key="mapillary-pictures"
+            id="mapillary-pictures"
+            type="circle"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="image"
+            minzoom={15}
+            paint={{
+              'circle-color': MAPILLARY_COLOUR,
               'circle-radius': ['interpolate', ['linear'], ['zoom'], 15, 3, 18, 6, 22, 9],
               'circle-stroke-color': '#ffffff',
               'circle-stroke-width': 1.5,

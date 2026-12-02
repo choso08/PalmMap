@@ -3344,3 +3344,43 @@ if __name__ == "__main__":
             step()
         except Exception as e:  # noqa: BLE001
             print("FAILED", step.__name__, e)
+
+
+def account_services():
+    """The three services with a person's own key (December 2026): each sign-up
+    page answers, and each API refuses a made-up key the way the app expects
+    (Tankerkönig `ok: false`, Open Charge Map 401/403, Mapillary 401 JSON).
+    No real key is used; nothing is written anywhere."""
+    import json as _json
+
+    def get(url, n=400):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json, text/html"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                body = r.read()
+                print(f"  {r.status} {len(body)} B {r.headers.get('content-type')} "
+                      f"CORS={r.headers.get('access-control-allow-origin')}")
+                print("  ", body[:n].decode("utf-8", "replace").replace("\n", " "))
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code} CORS={e.headers.get('access-control-allow-origin')}: {e.read()[:n]!r}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+
+    fake = "00000000-0000-0000-0000-000000000002"
+    for url in ("https://creativecommons.tankerkoenig.de/",
+                "https://onboarding.tankerkoenig.de/",
+                "https://www.mapillary.com/dashboard/developers",
+                "https://openchargemap.org/site/profile/applications",
+                "https://openchargemap.org/site/develop/api"):
+        section(url)
+        get(url, 200)
+    section("Tankerkönig list.php, made-up key")
+    get(f"https://creativecommons.tankerkoenig.de/json/list.php?lat=52.52&lng=13.40&rad=1&sort=dist&type=all&apikey={fake}")
+    section("Open Charge Map poi, made-up key")
+    get(f"https://api.openchargemap.io/v3/poi/?output=json&latitude=38.72&longitude=-9.14&distance=1&distanceunit=KM&maxresults=2&key={fake}")
+    section("Open Charge Map poi, no key")
+    get("https://api.openchargemap.io/v3/poi/?output=json&latitude=38.72&longitude=-9.14&distance=1&distanceunit=KM&maxresults=2")
+    section("Mapillary Graph images, made-up token")
+    get("https://graph.mapillary.com/images?fields=id&bbox=-9.14,38.71,-9.13,38.72&limit=2&access_token=MLY|0|0")
+    section("Mapillary tiles, made-up token")
+    get("https://tiles.mapillary.com/maps/vtp/mly1_public/2/14/7966/6200?access_token=MLY|0|0", 200)

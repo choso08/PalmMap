@@ -5,6 +5,7 @@ import { DGEG_FUEL_URL, REQUEST_TIMEOUT_MS, UA_HEADERS } from './config';
 import type { DgegAnswer, DgegStationDetail, DgegStationRow } from '../types/dgeg';
 import type { Coordinates } from '../types/geo';
 import { distanceMeters } from '../utils/geometry';
+import { inGermany, tankerkoenigPricesAt } from './tankerkoenig';
 
 /**
  * Fuel prices from DGEG, the State's portal every Portuguese station must
@@ -31,6 +32,8 @@ export interface FuelPrice {
 }
 
 export interface StationPrices {
+  /** Whose prices: DGEG (Portugal) or Tankerkönig (Germany, with the person's key). */
+  source: 'dgeg' | 'tankerkoenig';
   name: string;
   brand: string | null;
   prices: FuelPrice[];
@@ -156,6 +159,19 @@ function parseWhen(text: string): number {
  */
 export async function fuelPricesAt(at: Coordinates): Promise<StationPrices | null> {
   if (!inPortugal(at)) {
+    // Germany through Tankerkönig, only with the person's own key. Its list
+    // carries no time per price: they are the current ones.
+    if (inGermany(at)) {
+      const found = await tankerkoenigPricesAt(at, SAME_STATION_M);
+      return found
+        ? {
+            source: 'tankerkoenig',
+            name: found.name,
+            brand: found.brand,
+            prices: found.prices.map((p) => ({ ...p, unit: 'litro', updatedAt: Date.now() })),
+          }
+        : null;
+    }
     return null;
   }
   const spots = await stationIndex();
@@ -187,7 +203,7 @@ export async function fuelPricesAt(at: Coordinates): Promise<StationPrices | nul
       prices.push({ fuel: fuel.TipoCombustivel, ...parsed, updatedAt: parseWhen(fuel.DataAtualizacao) });
     }
   }
-  const data: StationPrices = { name: detail.Nome, brand: detail.Marca, prices };
+  const data: StationPrices = { source: 'dgeg', name: detail.Nome, brand: detail.Marca, prices };
   pricesKept.set(best.id, { at: Date.now(), data });
   return data;
 }
