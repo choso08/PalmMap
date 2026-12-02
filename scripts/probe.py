@@ -3014,6 +3014,101 @@ def vehicles_pace():
         buckets[b] = buckets.get(b, 0) + 1
     print("  report steps by 10 s:", dict(sorted(buckets.items())[:15]))
 
+def fuel_prices():
+    """Open sources of fuel prices (author, 2 December 2026: "can we get fuel
+    prices from an open source, for a later update?"). Portugal's DGEG portal
+    (official, the one the law obliges stations to report to), Spain's
+    ministry REST service, France's open data, Italy's MIMIT daily CSVs, and
+    how many OSM fuel stations carry a price tag. Status, size, a sample and
+    any licence/caching headers; nothing is kept."""
+    import gzip
+    import json as _json
+
+    def get(url, accept="application/json", limit=4000):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept,
+                                                   "Accept-Encoding": "gzip"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+                hdr = {k: v for k, v in r.headers.items()
+                       if k.lower() in ("content-type", "cache-control", "last-modified",
+                                        "access-control-allow-origin", "x-ratelimit-limit")}
+                print(f"  {r.status} {len(body)} B {hdr}")
+                return body
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+            return None
+
+    def sample(body, n=600):
+        if body:
+            print("  ", body[:n].decode("utf-8", "replace").replace("\n", " ")[:n])
+
+    section("Portugal DGEG: fuel types")
+    base = "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb"
+    sample(get(base + "/GetTiposCombustiveis"))
+    section("Portugal DGEG: stations, Lisbon district, gasóleo simples (3201)")
+    for path in ("/PesquisarPostos?idsTiposComb=3201&idMarca=&idTipoPosto=&idDistrito=11"
+                 "&idsMunicipios=&qtdPorPagina=5&pagina=1",
+                 "/PesquisarPostos?idsTiposComb=3201&idDistrito=11&qtdPorPagina=5&pagina=1"):
+        print(" ", path[:90])
+        b = get(base + path)
+        sample(b, 1200)
+        if b:
+            try:
+                d = _json.loads(b)
+                rows = d.get("resultado") if isinstance(d, dict) else None
+                if rows:
+                    print("   keys:", sorted(rows[0].keys()))
+                    pid = rows[0].get("Id") or rows[0].get("id")
+                    if pid:
+                        print("  station detail", pid)
+                        sample(get(f"{base}/GetDadosPosto?id={pid}"), 1200)
+                break
+            except Exception as e:  # noqa: BLE001
+                print("   not JSON:", e)
+    section("Portugal DGEG: whole-country listing sizes")
+    for path in ("/ListarDadosPostos", "/PesquisarPostos?idsTiposComb=3201&qtdPorPagina=100000&pagina=1"):
+        print(" ", path)
+        b = get(base + path)
+        if b:
+            try:
+                d = _json.loads(b)
+                rows = d.get("resultado") if isinstance(d, dict) else d
+                print("   rows:", len(rows) if rows else 0)
+            except Exception:  # noqa: BLE001
+                sample(b, 300)
+
+    section("Spain MITECO/MINETUR: all stations")
+    b = get("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/")
+    if b:
+        try:
+            d = _json.loads(b)
+            rows = d.get("ListaEESSPrecio", [])
+            print("   date:", d.get("Fecha"), "rows:", len(rows), "note:", str(d.get("Nota"))[:200])
+            if rows:
+                print("   keys:", sorted(rows[0].keys()))
+        except Exception as e:  # noqa: BLE001
+            print("   ", e)
+
+    section("France: prix-des-carburants (data.economie.gouv.fr)")
+    sample(get("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+               "prix-des-carburants-en-france-flux-instantane-v2/records?limit=1"), 1500)
+    sample(get("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+               "prix-des-carburants-en-france-flux-instantane-v2?lang=en"), 800)
+
+    section("Italy MIMIT daily CSV")
+    for name in ("prezzo_alle_8.csv", "anagrafica_impianti_attivi.csv"):
+        print(" ", name)
+        sample(get("https://www.mimit.gov.it/images/exportCSV/" + name, accept="text/csv"), 300)
+
+    section("OSM: fuel stations in Portugal with a price tag")
+    q = ('[out:json][timeout:90];area["ISO3166-1"="PT"][admin_level=2]->.a;'
+         'nwr[amenity=fuel](area.a)->.f;'
+         'nwr.f[~"^(fuel:price|price|charge)"~"."];out count;.f out count;')
+    sample(get("https://overpass-api.de/api/interpreter?data=" + urllib.parse.quote(q)), 600)
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
