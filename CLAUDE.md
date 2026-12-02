@@ -955,6 +955,9 @@ environment cannot reach.
   **Deleting what was learnt asks twice** (author, same day: "too ordinary for data that took
   so long"): how many places over how many days and that it cannot be recovered, then "Are you
   sure?" with "Delete for good" (`confirmForget`, `daysLearnt`).
+- **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
+  an account (Tankerkönig, Open Charge Map, Mapillary) and the code review's fixes after them.
+  The web version was not republished with it.
 - **Built in 7.0.71** (24 November): the trip notification with a progress bar, the ride's bus
   on the map, minimising a transport trip, replans keeping the chosen bus from a fresh
   position, and "depart at" offering buses from 5 min before.
