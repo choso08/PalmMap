@@ -151,7 +151,11 @@ window.pano={show:function(o){var token=++showing;var arrived=false;
     var target=fadeFrom?L.b:L.a;if(!upload(target,im,!!o.sphere)){post({type:'error',reason:'cors'});return}
     post({type:'loaded'});need()};
   if(o.thumb){load(o.thumb,function(im){if(!arrived)put(im,false)})}
-  load(o.uri,function(im){put(im,true)},function(){if(token===showing)post({type:'error',reason:'load'})})},
+  /* Refused with CORS asked (a server without it, as Mapillary's on the web):
+     loaded plainly it is shown as a plain picture outside WebGL. */
+  load(o.uri,function(im){put(im,true)},function(){if(token!==showing)return;
+    var plainIm=new Image();plainIm.onload=function(){if(token===showing)post({type:'error',reason:'cors'})};
+    plainIm.onerror=function(){if(token===showing)post({type:'error',reason:'load'})};plainIm.src=o.uri})},
   warm:function(urls){(urls||[]).forEach(function(u){var im=new Image();im.crossOrigin='anonymous';im.src=u})}};
 size();post({type:'ready'});
 })();

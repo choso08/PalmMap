@@ -1057,6 +1057,14 @@ environment cannot reach.
     the search and chips, the bottom panels (`styles.bottom`), the tab bar and every screen
     using `useSwipeToClose` (Settings, Saved, Transit, layers, Directions, steps, alerts,
     labels, Home/Work) take that width, the map beside them, as Google Maps on a computer.
+  - **On a wide screen the chips and the layers button sit beside the search** (author's
+    screenshot at 1440p, the chips cut off in the column): `styles.topRow`, the search in
+    the 440 px column (`searchWide`), the chips filling the rest, the layers button after
+    them; banners and the open search keep the column; the scale bar goes under the row.
+  - **A picture refused to WebGL is shown plainly** (`panoramaHtml.ts`): loaded with CORS
+    asked and failing, it is loaded again without; if that works the viewer says `cors` and
+    the sheet shows it as an `Image` (Mapillary on the web: the author's 2020 picture said
+    "could not open" with no Panoramax picture within 100 m). Not yet seen in a browser.
   - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
     (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
     protection and blockers refuse; the author's picture said "could not open".

@@ -4607,46 +4607,69 @@ function PalmMap() {
 
       {!navigating && (!guiding || guideMinimised) ? (
       <View
-        style={[styles.top, searchFocused && styles.searchBackdrop]}
+        style={[styles.top, searchFocused && styles.searchBackdrop, searchFocused && wide && styles.searchBackdropWide]}
         pointerEvents="box-none"
       >
+        {/*
+          On a computer's screen the search keeps the left column and the
+          chips and layers button run beside it, as Google Maps on a computer;
+          the scale bar then goes under the row.
+        */}
+        <View
+          style={wide ? styles.topRow : undefined}
+          pointerEvents="box-none"
+          onLayout={
+            wide
+              ? (e) => {
+                  const { y, height } = e.nativeEvent.layout;
+                  setChipsBottom(Math.round(y + height));
+                }
+              : undefined
+          }
+        >
+        <View style={wide ? styles.searchWide : undefined}>
         <SearchBar
-          onSelectLine={handleSelectLine}
-          onSelect={(place) => {
-            if (choosingStop && destination) {
+            onSelectLine={handleSelectLine}
+            onSelect={(place) => {
+              if (choosingStop && destination) {
+                setChoosingStop(false);
+                handleAddWaypoint(place);
+                return;
+              }
               setChoosingStop(false);
-              handleAddWaypoint(place);
-              return;
-            }
-            setChoosingStop(false);
-            // A destination picked from the main search starts from the GPS,
-            // as it always did; only the Directions screen changes the start.
-            setRouteOrigin(null);
-            handleSearchSelect(place);
-          }}
-          focusRequest={stopSearchRequest}
-          placeholder={choosingStop && destination ? t().search.stopPlaceholder : undefined}
-          onFocusChange={handleSearchFocusChange}
-          blurRequest={searchBlurRequest}
-          onSetHomeWork={setHomeWorkFor}
-          onGoToCar={() => {
-            const car = parkedCarNow();
-            if (car) {
-              update('travelMode', 'walking');
+              // A destination picked from the main search starts from the GPS,
+              // as it always did; only the Directions screen changes the start.
               setRouteOrigin(null);
-              handleSearchSelect(parkedPlace(car.coordinates));
-            }
-          }}
-          favourites={favourites}
-          recents={recents}
-          getBounds={getMapBounds}
-          onRemoveRecent={(place) => void forgetRecent(place).then(setRecents)}
-        />
+              handleSearchSelect(place);
+            }}
+            focusRequest={stopSearchRequest}
+            placeholder={choosingStop && destination ? t().search.stopPlaceholder : undefined}
+            onFocusChange={handleSearchFocusChange}
+            blurRequest={searchBlurRequest}
+            onSetHomeWork={setHomeWorkFor}
+            onGoToCar={() => {
+              const car = parkedCarNow();
+              if (car) {
+                update('travelMode', 'walking');
+                setRouteOrigin(null);
+                handleSearchSelect(parkedPlace(car.coordinates));
+              }
+            }}
+            favourites={favourites}
+            recents={recents}
+            getBounds={getMapBounds}
+            onRemoveRecent={(place) => void forgetRecent(place).then(setRecents)}
+          />
+        </View>
 
         {searchFocused ? null : (
           <>
             <View
+              style={wide ? styles.chipsWide : undefined}
               onLayout={(e) => {
+                if (wide) {
+                  return;
+                }
                 const { y, height } = e.nativeEvent.layout;
                 // The top column starts at the screen's top edge.
                 setChipsBottom(Math.round(y + height));
@@ -4672,7 +4695,7 @@ function PalmMap() {
             */}
             {!navigating ? (
               <Pressable
-                style={({ pressed }) => [styles.layersTop, pressed && styles.buttonPressed]}
+                style={({ pressed }) => [styles.layersTop, wide && styles.layersWide, pressed && styles.buttonPressed]}
                 onPress={() => setLayersVisible(true)}
                 accessibilityLabel={t().layers.open}
               >
@@ -4681,7 +4704,9 @@ function PalmMap() {
             ) : null}
           </>
         )}
+        </View>
 
+        <View style={wide ? styles.searchWide : undefined} pointerEvents="box-none">
         {searchFocused ? null : <ConnectivityBanner />}
 
         {/* The trip going on behind the plain map: a tap brings it back. */}
@@ -4751,6 +4776,7 @@ function PalmMap() {
             {strings.hints.longPress}
           </Text>
         </Reveal>
+        </View>
       </View>
       ) : null}
 
@@ -5456,6 +5482,12 @@ function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
       bottom: 0,
       backgroundColor: theme.surface,
     },
+    /** On a computer's screen the open search keeps the left column. */
+    searchBackdropWide: { right: 'auto', width: SIDE_COLUMN_PX },
+    topRow: { flexDirection: 'row', alignItems: 'flex-start' },
+    searchWide: { width: SIDE_COLUMN_PX },
+    chipsWide: { flexShrink: 1, marginTop: -4 },
+    layersWide: { alignSelf: 'flex-start', marginTop: 6, marginLeft: 4 },
     /** The map layers button, right-aligned under the category chips. */
     layersTop: {
       alignSelf: 'flex-end',
@@ -5500,7 +5532,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
       left: 0,
       // On a computer's screen, the search and the chips are a column on the
       // left, as the panels below (`useWideScreen`).
-      ...(wide ? { width: SIDE_COLUMN_PX } : { right: 0 }),
+      right: 0,
       // No side padding here on purpose. The search bar wants a margin on both
       // sides; the category buttons want to start aligned with it but run off
       // the right edge, to show there is more to the side. Each handles its own.
@@ -5540,6 +5572,7 @@ function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
     },
     notice: {
       marginTop: 8,
+      marginLeft: 14,
       marginRight: 14,
       paddingHorizontal: 12,
       paddingVertical: 9,
