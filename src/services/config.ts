@@ -39,6 +39,9 @@ export const USER_AGENT = 'PalmMap/1.0 (personal project; https://github.com/cho
 /** True in the web version (a browser), false on the phone. */
 export const ON_WEB = Platform.OS === 'web';
 
+/** The web version, on GitHub Pages (`web.yml`). Linked from About on Android. */
+export const WEB_URL = 'https://choso08.github.io/PalmMap/';
+
 /**
  * A file published beside the web version's page (on GitHub Pages), as a full
  * address. A browser may not read GitHub Release downloads — GitHub sends them

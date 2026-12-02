@@ -7,6 +7,13 @@ It is a personal project: made to be used by one person, not to serve thousands.
 choice, not a limitation — it means simple solutions are enough, and the public services run
 by volunteers are plenty, as long as one is polite to them.
 
+## Web version (iPhone and computers)
+
+**[choso08.github.io/PalmMap](https://choso08.github.io/PalmMap/)**, the same app in the
+browser. On an iPhone: open it in Safari, tap Share, then "Add to Home Screen". It updates
+by itself each time it opens with a connection. It has no maps for use without a connection,
+no notifications and no voice search.
+
 ## Install
 
 Go to [Releases](../../releases) and download the latest `PalmMap.apk`. Open it on the phone

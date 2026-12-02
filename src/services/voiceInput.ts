@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
 import * as IntentLauncher from 'expo-intent-launcher';
@@ -16,6 +17,10 @@ const NO_VOICE_KEY = 'palmmap.semReconhecimentoVoz';
  * phone. Practically every Android phone has one (the Google app's).
  */
 export async function voiceAvailable(): Promise<boolean> {
+  // No Android recogniser in a browser: the microphone is not offered there.
+  if (Platform.OS === 'web') {
+    return false;
+  }
   try {
     return (await AsyncStorage.getItem(NO_VOICE_KEY)) !== '1';
   } catch {

@@ -827,7 +827,15 @@ environment cannot reach.
   `show`); storage lists the timetables only. **The credits stay a small "i"**
   (`quietAttribution` in `src/web/maplibre.tsx`): MapLibre GL JS's compact control opened
   itself on a phone-width screen whenever its text went from empty to something (start, map
-  type change), and a block of credits covered the map (author's photo). The timetables (v2 only,
+  type change), and a block of credits covered the map (author's photo).
+  **Each time the web version opens, a notice** (`WebNotice.tsx`, author's request) lists
+  what it cannot do that a person would notice (no maps without a connection, navigation
+  stops off screen, no notifications, no voice search or learning), with "Don't show again"
+  (`palmmap.avisoWebDispensado`). The microphone is not offered on web (`voiceAvailable`).
+  About on Android links to the web version (`WEB_URL`). **How it updates**: the service
+  worker asks the network first for the page, so each opening with a connection gets the
+  latest published version — the iPhone's home-screen shortcut too; offline it opens the
+  copy it kept. The timetables (v2 only,
   ~190 MB) are copied at each publish; re-publish after the monthly timetables run.
 - **No GPS in the background after learning is off** (author's photo of the system's "this
   app is accessing your location" notice, 1 December 2026; not seen on a phone). Once "Allow

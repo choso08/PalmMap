@@ -545,6 +545,19 @@ export const pt = {
     needsPermission: 'Parado: falta a localização "Permitir sempre". Toque para dar.',
   },
   /** Alerts of the copy outside the app (`services/backup.ts`). */
+  webNotice: {
+    title: 'Versão web',
+    intro: 'No browser, o PalmMap não faz tudo o que a app Android faz:',
+    items: [
+      'Não há mapas para usar sem rede: o mapa precisa de Internet.',
+      'A navegação para com o ecrã desligado ou noutra app.',
+      'Não há notificações, como os lembretes de autocarros.',
+      'Não há pesquisa por voz nem aprendizagem dos teus percursos.',
+    ],
+    android: 'Num telemóvel Android, a app tem tudo isto.',
+    ok: 'OK',
+    never: 'Não mostrar mais',
+  },
   backup: {
     restored: 'Cópia reposta. A app vai recomeçar.',
     ok: 'OK',
@@ -745,6 +758,7 @@ export const pt = {
     cameras: 'Avisar de radares',
     speedLimit: 'Avisar quando passo o limite',
     aboutText: 'Só serviços abertos e gratuitos. Mapa do OpenStreetMap.',
+    webVersion: 'Versão web, para iPhone e computador',
     camerasHint: 'Só os marcados no OpenStreetMap; os móveis não aparecem.',
     tolls: 'Evitar portagens',
     tollsHint: 'Nem sempre é possível.',

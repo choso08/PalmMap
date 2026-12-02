@@ -19,7 +19,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { forgetCrash, lastCrash, type CrashReport } from '../services/crash';
 import { clearRecents } from '../services/recents';
-import { DONATE_URL, MAP_REQUEST_URL, ON_WEB } from '../services/config';
+import { DONATE_URL, MAP_REQUEST_URL, ON_WEB, WEB_URL } from '../services/config';
 import { Collapsible } from './Collapsible';
 import { LearningSettings } from './LearningSettings';
 import { PerfCard } from './PerfCard';
@@ -232,7 +232,7 @@ export function SettingsSheet({
       recents: has(s.general, s.recents, s.forgetRecents),
       // The web version updates itself when the page is opened.
       updates: !ON_WEB && has(s.about, s.updates),
-      about: has(s.about, s.aboutText, 'OpenStreetMap', 'OSRM', 'Overpass'),
+      about: has(s.about, s.aboutText, s.webVersion, 'OpenStreetMap', 'OSRM', 'Overpass'),
     };
     return {
       ...result,
@@ -818,7 +818,17 @@ export function SettingsSheet({
 
           {show.about ? (
             <>
-                            <Text style={styles.about}>{s.aboutText}</Text>
+              <Text style={styles.about}>{s.aboutText}</Text>
+              {/* The web version, to pass on to someone with an iPhone or a computer. */}
+              {ON_WEB ? null : (
+                <Pressable
+                  style={styles.forgetRow}
+                  onPress={() => void Linking.openURL(WEB_URL).catch(() => undefined)}
+                >
+                  <MaterialCommunityIcons name="web" size={19} color={theme.accent} />
+                  <Text style={styles.linkText}>{s.webVersion}</Text>
+                </Pressable>
+              )}
               <PerfCard visible={visible} />
 
               {/*

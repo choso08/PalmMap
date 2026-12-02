@@ -508,6 +508,19 @@ export const en: typeof pt = {
     needsPermission: 'Stopped: location is not set to "Allow all the time". Tap to allow.',
   },
   /** Alerts of the copy outside the app (`services/backup.ts`). */
+  webNotice: {
+    title: 'Web version',
+    intro: 'In a browser, PalmMap does not do everything the Android app does:',
+    items: [
+      'No maps for use without a connection: the map needs the Internet.',
+      'Navigation stops with the screen off or in another app.',
+      'No notifications, such as bus reminders.',
+      'No voice search, and no learning from your trips.',
+    ],
+    android: 'On an Android phone, the app does all of this.',
+    ok: 'OK',
+    never: "Don't show again",
+  },
   backup: {
     restored: 'Copy restored. The app will start again.',
     ok: 'OK',
@@ -707,6 +720,7 @@ export const en: typeof pt = {
     cameras: 'Warn about speed cameras',
     speedLimit: 'Warn when over the speed limit',
     aboutText: 'Only open, free services. Map by OpenStreetMap.',
+    webVersion: 'Web version, for iPhone and computers',
     camerasHint: 'Only those mapped in OpenStreetMap; mobile ones never show.',
     tolls: 'Avoid tolls',
     tollsHint: 'Not always possible.',

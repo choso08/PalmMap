@@ -26,6 +26,7 @@ import { CategoryBar } from './src/components/CategoryBar';
 import { ErrorBoundary } from './src/components/ErrorBoundary';
 import { SpeedBadge } from './src/components/SpeedBadge';
 import { UpdateSplash } from './src/components/UpdateSplash';
+import { WebNotice } from './src/components/WebNotice';
 import {
   checkForUpdate,
   forgetInstallAttempt,
@@ -4901,6 +4902,9 @@ function PalmMap() {
         The new-version notice. It shows on top of everything as soon as the check
         answers, and only when that version has not been dismissed.
       */}
+      {/* The web version: what it does not do, each time it opens. */}
+      <WebNotice />
+
       <UpdateSplash
         info={
           updateInfo && (installUnfinished || updateInfo.build > updateDismissed)
