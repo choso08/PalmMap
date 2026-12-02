@@ -815,6 +815,20 @@ environment cannot reach.
   DGEG, de 26/11 09:25" — DGEG's terms ask for the source and the prices' date and time. Fuel
   names are DGEG's, in English the common ones (`place.fuelName`). In `PRIVACY.md`. Checked
   with the app's code: `trajetos` + `sondar: fuel` (`probe-trips.js`).
+- **Fuel prices in other European countries, probed** (author, 2 December 2026;
+  `sondar: fuel_europe`; nothing built). **Open, no key, answered**: France
+  (`data.economie.gouv.fr` `prix-des-carburants-en-france-flux-instantane-v2`, 9830 stations,
+  coordinates ×100 000 in `latitude`/`longitude`, CORS open); Austria (E-Control
+  `api.e-control.at/sprit/1.0/search/gas-stations/by-address|by-region`, only the cheapest
+  few around a point — the law's design); Slovenia (`goriva.si/api/v1/search/?position=…&radius=…`,
+  prices per fuel, paged); Croatia (`mzoe-gor.hr/data.gz`, the whole country, 1.9 MB, its
+  `long`/`lat` swapped); United Kingdom's CMA scheme feeds where the retailer lets anyone in
+  (Asda yes; Tesco and BP answered 403 to the runner). **Official but did not answer from
+  GitHub's runners**: Spain (MITECO REST, TLS cut) and Italy (MIMIT CSVs, timeouts) — both
+  open on paper; try again, or from a phone. **Key needed**: Germany (Tankerkönig, CC BY 4.0,
+  free registration; a key in the APK is not done). **No station prices open**: Belgium and
+  Luxembourg (State maximum prices only), Greece (prefecture averages), Netherlands,
+  Ireland, Denmark (nothing in their open data).
 - **Charging prices for electric cars: no open source** (author, 2 December 2026: "and the
   price of electricity?"; `sondar: ev_prices`, `ev_mobie_api`, `ev_mobie_docs`). Mobi.E's
   data is OCPI 2.2.1 for registered operators and suppliers (`pgm.mobie.pt/api/locations`
