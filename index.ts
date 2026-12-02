@@ -1,8 +1,10 @@
 import { registerRootComponent } from 'expo';
 
 import App from './App';
+import { boot } from './src/boot';
 
-// registerRootComponent calls AppRegistry.registerComponent('main', () => App);
-// It also ensures that whether you load the app in Expo Go or in a native build,
-// the environment is set up appropriately
-registerRootComponent(App);
+// registerRootComponent calls AppRegistry.registerComponent('main', () => App).
+// In a browser, the files kept from earlier visits are read back first.
+void boot()
+  .catch(() => undefined)
+  .then(() => registerRootComponent(App));

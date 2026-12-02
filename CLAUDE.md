@@ -767,6 +767,29 @@ environment cannot reach.
     positions. Fixed: another app's `geo:` label/search text is cut to 80/200 characters and
     stripped of control characters (`geoLink.ts`); `Linking.openURL` calls on a place card
     catch a refusal.
+- **The web version, for iPhones and computers** (author, 1–2 December 2026: "a browser
+  version on GitHub, then a shortcut on the home screen"; not seen on a phone). The same app
+  built for the browser with Expo's web export (`react-native-web`), published on GitHub Pages
+  at `choso08.github.io/PalmMap` by `web.yml` (input `publicar`, from `main` only; every push
+  to the development branch builds it and takes screenshots in a phone-sized Chromium, put in
+  the log as base64 JPEGs — `sondar`-style, since artifacts cannot be read from the
+  development environment). On an iPhone: Safari, Share, "Add to Home Screen". Pieces:
+  `src/web/maplibre.tsx` stands in for `@maplibre/maplibre-react-native` (MapLibre GL JS
+  6.20.0, the same components the app uses: `Map`, `Camera`, sources, `Layer`, `Images`,
+  `Marker`, `UserLocation`); `src/web/fileSystem.ts` for `expo-file-system` (memory, and the
+  documents folder kept in IndexedDB, read back before the app starts by `src/boot.web.ts`;
+  downloads are a `fetch`); both aliased for `web` only in `metro.config.js`.
+  `scripts/build-web.sh` adds MapLibre's worker, the glyphs, the icon and manifest, a service
+  worker (the app opens with no network) and, with `HORARIOS=1`, **the published timetables
+  beside the page** — a browser may not read GitHub Release downloads (`sondar: web_cors`:
+  no `Access-Control-Allow-Origin`), so `schedules.ts` reads `besidePage('horarios')` on web.
+  Also from that probe: **ÖPNVKarte refuses other sites' pages**, so the transport map type
+  is the plain map with our stops on web (`tiles.ts`). No `User-Agent` header in a browser
+  (`UA_HEADERS`: it is a forbidden header and made every request a preflight). **Not on web:
+  country maps** (each Release file is up to a gigabyte, and Pages holds 1 GB in all;
+  hidden in Settings), the native modules (voice recogniser, compass, downloads manager,
+  vault — so no learning, trip notification), notifications. The timetables (v2 only,
+  ~190 MB) are copied at each publish; re-publish after the monthly timetables run.
 - **No GPS in the background after learning is off** (author's photo of the system's "this
   app is accessing your location" notice, 1 December 2026; not seen on a phone). Once "Allow
   all the time" was granted for learning, Android no longer cut the blue dot's GPS
@@ -1396,7 +1419,9 @@ researched and written up in `docs/ios-custo-minimo.md` (in Portuguese): an unsi
 built free on GitHub's macOS runners and signed by each person with SideStore (free Apple ID,
 7-day renewal — too fiddly for the author's friends), or the US$99/year Apple Developer
 Program with TestFlight or the App Store (possibly paid by the donation goal). No iOS work
-until the author asks.
+until the author asks. **The answer chosen (December 2026) is the web version** (see "Where
+this stands"): free, installed from Safari's "Add to Home Screen". Alternative app stores in
+the EU (as Epic's) still need the paid Apple account and Apple's notarisation.
 
 ## Important decision: which map component — decided
 

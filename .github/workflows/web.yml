@@ -7,16 +7,10 @@ name: Web version
 # when asked (`publicar`), and only from main.
 
 on:
-  # Screenshots only (nothing is published) when the web pieces change on the
-  # development branch: a workflow that exists only on a branch cannot be
-  # started by hand until it reaches main.
+  # Screenshots only (nothing is published) on every push to the development
+  # branch.
   push:
     branches: [claude/claude-md-documentation-k64ki9]
-    paths:
-      - 'src/web/**'
-      - 'scripts/build-web.sh'
-      - 'scripts/web-screenshots.js'
-      - '.github/workflows/web.yml'
   workflow_dispatch:
     inputs:
       publicar:
@@ -45,7 +39,7 @@ jobs:
       - run: npm ci
       - run: pip install Pillow
       - name: Build
-        run: scripts/build-web.sh
+        run: HORARIOS=1 scripts/build-web.sh
       - name: Screenshots
         run: |
           npm i --no-save playwright

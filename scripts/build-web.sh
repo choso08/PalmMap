@@ -4,7 +4,10 @@
 # Expo exports the app; then what the bundler cannot do: MapLibre's worker
 # beside the page, the map's fonts as glyphs/<font>/<range>.pbf, the icon and
 # the manifest for "Add to Home Screen" (iPhone) / "Install" (Android, Windows),
-# and 404.html so any address under the site opens the app.
+# 404.html so any address under the site opens the app, a service worker so
+# the app itself opens with no network, and (with HORARIOS=1) a copy of the
+# published timetables beside the page — a browser may not read GitHub Release
+# downloads.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=dist-web
@@ -20,6 +23,22 @@ for f in assets/glyphs/*.pbf; do
   mkdir -p "$OUT/glyphs/$stack"
   cp "$f" "$OUT/glyphs/$stack/$range.pbf"
 done
+
+if [ "${HORARIOS:-0}" = 1 ]; then
+  # horarios.json and the v2 files (what this app reads), from the Release.
+  mkdir -p "$OUT/horarios"
+  base=https://github.com/choso08/PalmMap/releases/download/horarios
+  curl -fsSL --retry 3 "$base/horarios.json" -o "$OUT/horarios/horarios.json"
+  python3 -c "
+import json, sys
+for e in json.load(open(sys.argv[1]))['horarios']:
+    print(e.get('ficheiro2') or e['ficheiro'])
+" "$OUT/horarios/horarios.json" | while read -r name; do
+    case "$name" in */*|..*|'') continue ;; esac  # plain file names only
+    curl -fsSL --retry 3 "$base/$name" -o "$OUT/horarios/$name"
+  done
+  du -sh "$OUT/horarios"
+fi
 
 python3 - "$OUT" <<'PY'
 import json, sys
@@ -53,6 +72,8 @@ head = (
     '<meta name="theme-color" content="#2456A4">'
     "<style>input,textarea{outline:none}</style>"
     '<meta name="referrer" content="strict-origin-when-cross-origin">'
+    "<script>if('serviceWorker' in navigator)"
+    "addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>"
 )
 html = html.replace("</head>", head + "</head>", 1)
 # The map fills the screen; no page scroll or zoom on a phone.
@@ -61,5 +82,33 @@ html = html.replace('content="width=device-width, initial-scale=1"',
 open(path, "w", encoding="utf-8").write(html)
 open(f"{out}/404.html", "w", encoding="utf-8").write(html)
 PY
+# The service worker: the page and its files kept so the app opens offline.
+# The page and the timetable list ask the network first (a new version shows
+# at once) and fall back to the kept copy; files whose names carry a hash, the
+# fonts and icons come from the copy. Timetable files are not kept here: the
+# app stores the ones it downloads itself.
+version=$(cat "$OUT"/_expo/static/js/web/*.js | sha256sum | cut -c1-12)
+cat > "$OUT/sw.js" <<JS
+const CACHE = 'palmmap-$version';
+self.addEventListener('install', (e) => {
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', 'maplibre-gl-worker.mjs', 'manifest.json'])).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', (e) => {
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+self.addEventListener('fetch', (e) => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  if (/\/horarios\/.+\.json\$/.test(url.pathname) && !url.pathname.endsWith('/horarios.json')) return;
+  const fresh = e.request.mode === 'navigate' || url.pathname.endsWith('.json') || url.pathname.endsWith('/');
+  const fromNetwork = () => fetch(e.request).then((r) => {
+    if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); }
+    return r;
+  });
+  e.respondWith(fresh
+    ? fromNetwork().catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./')))
+    : caches.match(e.request).then((r) => r || fromNetwork()));
+});
+JS
 touch "$OUT/.nojekyll"
 echo "Web version in $OUT"

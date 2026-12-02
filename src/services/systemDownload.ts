@@ -3,6 +3,7 @@ import { requireOptionalNativeModule } from 'expo';
 import type { File } from 'expo-file-system';
 import { File as FsFile } from 'expo-file-system';
 
+import { Platform } from 'react-native';
 import { USER_AGENT } from './config';
 
 /**
@@ -62,7 +63,7 @@ export async function verifySha256(file: File, expected?: string): Promise<void>
   if (!expected || !/^[0-9a-f]{64}$/i.test(expected)) {
     return;
   }
-  const hash = downloader()?.sha256;
+  const hash = downloader()?.sha256 ?? (Platform.OS === 'web' ? webSha256 : undefined);
   if (!hash) {
     return;
   }
@@ -70,6 +71,13 @@ export async function verifySha256(file: File, expected?: string): Promise<void>
   if (actual.toLowerCase() !== expected.toLowerCase()) {
     throw new IntegrityError(file.name);
   }
+}
+
+/** The browser's own SHA-256 (the web version has no native module). */
+async function webSha256(uri: string): Promise<string> {
+  const bytes = await new FsFile(uri).bytes();
+  const digest = await crypto.subtle.digest('SHA-256', bytes as BufferSource);
+  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 const POLL_MS = 700;

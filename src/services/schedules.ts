@@ -8,9 +8,12 @@ import {
   REQUEST_TIMEOUT_MS,
   TRANSFER_MAX_WAIT_S,
   TRANSIT_WALK_MAX_M,
-  USER_AGENT, UA_HEADERS,
+  UA_HEADERS,
+  USER_AGENT,
   WALK_DETOUR,
   WALK_SPEED_MS,
+  ON_WEB,
+  besidePage,
 } from './config';
 import type {
   RailPoint,
@@ -74,7 +77,10 @@ import * as Network from 'expo-network';
  * of the app already installed keep finding them.
  */
 
-const BASE_URL = 'https://github.com/choso08/PalmMap/releases/download/horarios';
+// In a browser, from the copy the web build puts beside the page.
+const BASE_URL = ON_WEB
+  ? besidePage('horarios').replace(/\/$/, '')
+  : 'https://github.com/choso08/PalmMap/releases/download/horarios';
 
 /** Where the downloaded timetables are kept. */
 const FOLDER = new Directory(Paths.document, 'horarios');

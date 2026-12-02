@@ -2,7 +2,7 @@ import { OfflineManager, TransformRequestManager } from '@maplibre/maplibre-reac
 import { t } from '../i18n';
 import type { StyleSpecification } from '@maplibre/maplibre-react-native';
 
-import { USER_AGENT } from './config';
+import { ON_WEB, USER_AGENT } from './config';
 import { glyphsTemplate, localStyleSource, type OfflineRegion } from './offlineMap';
 import type { MapType, SatelliteDetail } from '../settings';
 import { buildVectorStyle, regionMinZoom } from './vectorStyle';
@@ -560,7 +560,10 @@ export function mapStyleFor(
   // country downloaded, its stored map instead — the stops (from the stored
   // timetables) are our own layers and still draw on top (author's request:
   // transport must work offline). `offline` only comes without a network.
-  if (mapType === 'transit' && zones.length === 0) {
+  // In a browser ÖPNVKarte cannot be drawn: its server does not let another
+  // site's page read the tiles (probed, `sondar: web_cors`). The plain map
+  // then, with our stops and buses on top.
+  if (mapType === 'transit' && zones.length === 0 && !ON_WEB) {
     return TRANSIT_STYLE;
   }
   if (zones.length > 0) {

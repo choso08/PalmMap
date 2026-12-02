@@ -36,6 +36,19 @@ export const USER_AGENT = 'PalmMap/1.0 (personal project; https://github.com/cho
  * which not every service answers. The site's address goes as the Referer
  * instead, which Nominatim's and the tile servers' rules accept.
  */
+/** True in the web version (a browser), false on the phone. */
+export const ON_WEB = Platform.OS === 'web';
+
+/**
+ * A file published beside the web version's page (on GitHub Pages), as a full
+ * address. A browser may not read GitHub Release downloads — GitHub sends them
+ * without the header that lets another site's page read them — so the web
+ * build copies what the app needs from the Releases next to the page.
+ */
+export function besidePage(path: string): string {
+  return new URL(path, document.baseURI).href;
+}
+
 export const UA_HEADERS: Record<string, string> =
   Platform.OS === 'web' ? {} : { 'User-Agent': USER_AGENT };
 

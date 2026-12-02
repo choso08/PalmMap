@@ -19,7 +19,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { forgetCrash, lastCrash, type CrashReport } from '../services/crash';
 import { clearRecents } from '../services/recents';
-import { DONATE_URL, MAP_REQUEST_URL } from '../services/config';
+import { DONATE_URL, MAP_REQUEST_URL, ON_WEB } from '../services/config';
 import { Collapsible } from './Collapsible';
 import { LearningSettings } from './LearningSettings';
 import { PerfCard } from './PerfCard';
@@ -496,7 +496,7 @@ export function SettingsSheet({
             </Collapsible>
           ) : null}
 
-          {show.offline ? (
+          {show.offline && !ON_WEB ? (
             <Collapsible title={s.offlineMaps} icon="download-outline" forceOpen={show.searching}>
               <OfflineMaps />
               <Text style={styles.note}>{s.offlineMapsNote}</Text>
