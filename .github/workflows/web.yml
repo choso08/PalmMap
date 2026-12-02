@@ -54,6 +54,19 @@ jobs:
           (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
           node scripts/web-screenshots.js http://localhost:8080/PalmMap/ shots
+      - name: Screenshots into the log
+        # Artifacts cannot be read from every place the screenshots are looked
+        # at; small JPEGs in base64 in the log can.
+        run: |
+          python3 - <<'PY'
+          import base64, glob, io
+          from PIL import Image
+          for path in sorted(glob.glob('shots/*.png')):
+              im = Image.open(path).convert('RGB')
+              im = im.resize((im.width // 2, im.height // 2))
+              buf = io.BytesIO(); im.save(buf, 'JPEG', quality=72)
+              print(f'SHOT {path} ' + base64.b64encode(buf.getvalue()).decode())
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: web-screenshots
