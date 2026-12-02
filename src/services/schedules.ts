@@ -1177,16 +1177,70 @@ export function planScheduledTransfers(
     return [];
   }
 
-  // Every station of the feeds that end near the destination, for the
-  // proximity search of step 3. A few hundred at most: a plain list will do.
-  const boardable: { feed: IndexedFeed; station: number; y: number; x: number }[] = [];
-  for (const feed of ending.keys()) {
-    feed.data.stops.forEach((stop, station) => {
-      if (feed.stationPatterns.has(station)) {
-        boardable.push({ feed, station, y: stop.y, x: stop.x });
+  // The stations from which a trip ending near the destination can be boarded:
+  // those before its last call there, pattern by pattern. With Carris
+  // Metropolitana's timetable on the phone, every station of the feed was
+  // 12,000, each compared with every reached station — seconds on a phone
+  // (author's report, 2 December 2026). In a grid of about 300 m, as
+  // `raptorNetwork`, so a reached station only looks at its neighbours.
+  const cellOf = (y: number, x: number) => `${Math.floor(y * 370)}:${Math.floor(x * 290)}`;
+  const boardable = new Map<string, { feed: IndexedFeed; station: number; y: number; x: number }[]>();
+  for (const [feed, byTrip] of ending) {
+    const lastEnd = new Map<number, number>();
+    for (const [trip, ends] of byTrip) {
+      const p = feed.data.trips[trip].p;
+      const furthest = Math.max(...ends.map((e) => e.pos));
+      if ((lastEnd.get(p) ?? -1) < furthest) {
+        lastEnd.set(p, furthest);
       }
-    });
+    }
+    const seen = new Set<number>();
+    for (const [p, furthest] of lastEnd) {
+      const pattern = feed.data.patterns[p] ?? [];
+      for (let i = 0; i < furthest && i < pattern.length; i += 1) {
+        seen.add(pattern[i]);
+      }
+    }
+    for (const station of seen) {
+      const stop = feed.data.stops[station];
+      if (!stop) {
+        continue;
+      }
+      const key = cellOf(stop.y, stop.x);
+      const list = boardable.get(key);
+      const entry = { feed, station, y: stop.y, x: stop.x };
+      if (list) {
+        list.push(entry);
+      } else {
+        boardable.set(key, [entry]);
+      }
+    }
   }
+  const boardableNear = (y: number, x: number) => {
+    const la = Math.floor(y * 370);
+    const lo = Math.floor(x * 290);
+    const out: { feed: IndexedFeed; station: number; y: number; x: number }[] = [];
+    for (let i = -1; i <= 1; i += 1) {
+      for (let j = -1; j <= 1; j += 1) {
+        const list = boardable.get(`${la + i}:${lo + j}`);
+        if (list) {
+          out.push(...list);
+        }
+      }
+    }
+    return out;
+  };
+  // `unixAt` builds a Date; the same (day, minute) is asked again and again.
+  const clock = new Map<string, number>();
+  const clockAt = (day: string, minutes: number) => {
+    const key = `${day}:${minutes}`;
+    let v = clock.get(key);
+    if (v === undefined) {
+      v = unixAt(day, minutes);
+      clock.set(key, v);
+    }
+    return v;
+  };
 
   // 3. Join a first leg to a second one at each reached station.
   const results: TransitTrip[] = [];
@@ -1204,7 +1258,7 @@ export function planScheduledTransfers(
     }
 
     let best: TransitTrip | null = null;
-    for (const b of boardable) {
+    for (const b of boardableNear(at.y, at.x)) {
       const walkMeters =
         b.feed === r.feed && b.station === r.station
           ? 0
@@ -1227,7 +1281,7 @@ export function planScheduledTransfers(
           if (!b.feed.days[scheduled.s]?.has(day)) {
             continue;
           }
-          const departs = unixAt(day, times[pos]);
+          const departs = clockAt(day, times[pos]);
           if (departs < earliest || departs - earliest > TRANSFER_MAX_WAIT_S) {
             continue;
           }
@@ -1235,7 +1289,7 @@ export function planScheduledTransfers(
             if (end.pos <= pos) {
               continue;
             }
-            const arrives = unixAt(day, times[end.pos]);
+            const arrives = clockAt(day, times[end.pos]);
             const reachAt = arrives + walkSeconds(end.meters);
             if (best && reachAt >= best.reachAt) {
               continue;
@@ -1634,6 +1688,14 @@ interface RaptorNetwork {
 }
 
 let network: { key: string; net: RaptorNetwork } | null = null;
+/** A build under way, joined by a second plan instead of building twice. */
+let building: { key: string; net: Promise<RaptorNetwork> } | null = null;
+
+/** Lets the screen draw: a long search must not freeze the app. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
+/** The longest a planning loop runs before letting the screen draw. */
+const SLICE_MS = 25;
 
 /** A station's calls sorted by minute, so a time window is a binary search. */
 const sortedCalls = new WeakMap<IndexedFeed, Map<number, { trip: number; pos: number; min: number }[]>>();
@@ -1660,11 +1722,24 @@ function callsByMinute(feed: IndexedFeed, station: number) {
 }
 
 /** The stations of every stored feed in one numbering, with the walks between them. */
-function raptorNetwork(feeds: IndexedFeed[]): RaptorNetwork {
+function raptorNetwork(feeds: IndexedFeed[]): Promise<RaptorNetwork> {
   const key = feeds.map((f) => `${f.info.id}@${f.info.gerado}`).join('|');
   if (network?.key === key) {
-    return network.net;
+    return Promise.resolve(network.net);
   }
+  if (building?.key === key) {
+    return building.net;
+  }
+  const net = buildRaptorNetwork(feeds, key).finally(() => {
+    if (building?.net === net) {
+      building = null;
+    }
+  });
+  building = { key, net };
+  return net;
+}
+
+async function buildRaptorNetwork(feeds: IndexedFeed[], key: string): Promise<RaptorNetwork> {
   let total = 0;
   const offset = new Map<IndexedFeed, number>();
   for (const feed of feeds) {
@@ -1684,11 +1759,15 @@ function raptorNetwork(feeds: IndexedFeed[]): RaptorNetwork {
       lon[base + i] = stop.x;
     });
   }
-  // A grid of about 300 m, so neighbours are found without comparing all pairs.
-  const cell = (g: number) => `${Math.floor(lat[g] * 370)}:${Math.floor(lon[g] * 290)}`;
-  const grid = new Map<string, number[]>();
+  // A grid of about 300 m, so neighbours are found without comparing all pairs;
+  // numeric keys (text ones cost most of the time with Carris Metropolitana's
+  // 12,000 stops).
+  const rowOf = (g: number) => Math.floor(lat[g] * 370);
+  const colOf = (g: number) => Math.floor(lon[g] * 290);
+  const cellKey = (row: number, col: number) => row * 200_003 + col;
+  const grid = new Map<number, number[]>();
   for (let g = 0; g < total; g += 1) {
-    const k = cell(g);
+    const k = cellKey(rowOf(g), colOf(g));
     const list = grid.get(k);
     if (list) {
       list.push(g);
@@ -1696,14 +1775,22 @@ function raptorNetwork(feeds: IndexedFeed[]): RaptorNetwork {
       grid.set(k, [g]);
     }
   }
+  // Built in slices, the screen drawing in between: the first time, with
+  // Carris Metropolitana's timetable, this was most of a second at once on the
+  // phone (author's report, 2 December 2026).
   const near: { to: number; meters: number }[][] = new Array(total);
+  let slice = Date.now();
   for (let g = 0; g < total; g += 1) {
-    const la = Math.floor(lat[g] * 370);
-    const lo = Math.floor(lon[g] * 290);
+    if ((g & 255) === 255 && Date.now() - slice > SLICE_MS) {
+      await breathe();
+      slice = Date.now();
+    }
+    const la = rowOf(g);
+    const lo = colOf(g);
     const list: { to: number; meters: number }[] = [];
     for (let i = -1; i <= 1; i += 1) {
       for (let j = -1; j <= 1; j += 1) {
-        for (const h of grid.get(`${la + i}:${lo + j}`) ?? []) {
+        for (const h of grid.get(cellKey(la + i, lo + j)) ?? []) {
           if (h === g) {
             continue;
           }
@@ -1744,7 +1831,7 @@ export async function planScheduledRaptor(
   if (feeds.length === 0) {
     return [];
   }
-  const net = raptorNetwork(feeds);
+  const net = await raptorNetwork(feeds);
   const days = candidateDays(now);
   const out: TransitTrip[] = [];
   let from = departAt;
@@ -1759,8 +1846,6 @@ export async function planScheduledRaptor(
   return out;
 }
 
-/** Lets the screen draw: a long search must not freeze the app. */
-const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 async function raptorOnce(
   net: RaptorNetwork,
@@ -1829,7 +1914,13 @@ async function raptorOnce(
     const boarded = new Map<number, number>();
     const boardings: { feed: IndexedFeed; trip: number; day: number; key: number; pos: number; board: number; departs: number }[] = [];
 
+    let slice = Date.now();
+    let seen = 0;
     for (const g of marked) {
+      if ((++seen & 31) === 0 && Date.now() - slice > SLICE_MS) {
+        await breathe();
+        slice = Date.now();
+      }
       const feed = net.feedOf[g];
       const station = net.stationOf[g];
       const ready = prev[g] + (k > 1 ? SCHEDULED_TRANSFER_MIN_S : 0);
@@ -1878,8 +1969,9 @@ async function raptorOnce(
 
     for (let n = 0; n < boardings.length; n += 1) {
       const b = boardings[n];
-      if (n % 3000 === 2999) {
+      if ((n & 255) === 255 && Date.now() - slice > SLICE_MS) {
         await breathe();
+        slice = Date.now();
       }
       if (boarded.get(b.key) !== b.pos) {
         continue;

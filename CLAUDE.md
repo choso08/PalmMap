@@ -604,7 +604,9 @@ environment cannot reach.
     such stops; Rejseplanen's reaches Greenland (real stops, kept).
   - **"Best" weighs walking and changes** (`tripEffort`, `transitPlan.ts`): arrival + the
     minutes walked once more + `CHANGE_PENALTY_S` (3 min) per change. A 3017 with a 16-minute
-    walk at 17:23 was "Best" over 3503 + MTS L3 with 5 minutes' walk at 17:26.
+    walk at 17:23 was "Best" over 3503 + MTS L3 with 5 minutes' walk at 17:26. **Walking now
+    counts twice more** (`WALK_EXTRA_WEIGHT` 2, 2 December 2026: a 3504 with 20 minutes' walk
+    arriving at 17:33 was still "Best" over one at 17:43 with little walking).
   - **Live buses shrink with the zoom** (`VEHICLE_SIZE`, 0.6 at 12 → 1 at 15) and their line
     numbers show from zoom 13; below 15.5 a number landing on another is left out (photo:
     piles of "742 742" over Belém).
@@ -783,7 +785,7 @@ environment cannot reach.
   a bend it can leave the road for a moment; the line's shape would fix that if needed.
   After a review: a bus never slides backwards (a slower report behind the drawn point waits
   there until the carried point passes it; a stop's or a still bus's report still wins), the
-  open bus and the trip's own bus (`heldVehicleId`) are drawn where they reported, the margin
+  open bus and the trip's own bus are drawn where they reported, the margin
   is the glide's, and the 2 s clock only runs while some bus is still being carried.
   **The refresh interval is no longer a setting** (author, same day: "it should be automatic"):
   `VEHICLES_EVERY_MS` 15 s, `VEHICLES_WATCHING_MS` 10 s with a bus's panel open or on a trip,
@@ -1000,6 +1002,25 @@ environment cannot reach.
   `keysInBackup` (off) puts them in `PalmMap-copia.json` as plain text under
   `palmmap.chavesServicos.copia` (the sealed store would be unreadable on another phone);
   restoring seals them afresh. In `PRIVACY.md`.
+- **Choosing a destination froze the app for seconds** (author's performance card, 2 December
+  2026: 3.5 s blocked after a search, 1.9 s on coming back to the app — a "leave now" plan over
+  2 min old is planned again; not seen on a phone). Measured with the real timetables in Node,
+  `--jitless` (closer to Hermes), with Carris Metropolitana's: `planScheduledTransfers` 5.5 s
+  — every reached station was compared with all 12,000 of that feed's stations; now only the
+  stations before a call near the destination, in a ~300 m grid (`boardableNear`), and a
+  (day, minute) clock: 0.27 s, **same answers**. RAPTOR's network (built once) was 0.9 s in one
+  go: numeric grid keys, built in slices of `SLICE_MS` (25 ms) with the screen drawing between,
+  shared by two plans asking at once; its rounds yield by time too — longest block 0.9 s → 0.18 s.
+  `planTransit` yields between direct, one change and RAPTOR, and times the first two
+  (`plan: direct`, `plan: one change`); the return replan is marked (`transit: replan on
+  return`), and the fuel card's DGEG station list is timed. **"Best" counts walking twice
+  more** (`WALK_EXTRA_WEIGHT`).
+  Also from the code review: no `ToastAndroid` on web (`showToast`, the browser's alert there);
+  the key transfer text is shown selectable and copied on a computer; a pasted code asks before
+  replacing keys already here; a sealed key store that will not open three times is let go
+  (`GIVE_UP_AFTER`); Tankerkönig's non-JSON answer is "could not check", not "refused"; a
+  touch-screen laptop counts as a computer (`looksLikePhone`: phone user agent or a coarse
+  pointer).
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
@@ -3139,8 +3160,8 @@ navigation bar. The elements on top of the map move away.
 
 - All colours are in `src/theme.ts`, in two palettes. No component writes a colour by hand —
   ask the theme with `useTheme()`, from `src/settings.tsx`. (The street view's photo viewer —
-  dark whatever the theme, its `VIEWER` table — and a label's white icon, `LABEL_INK`, are
-  exceptions too. The map's own drawings — the blue
+  dark whatever the theme, its `VIEWER` table — and a label's white icon, `LABEL_INK`, and the transfer QR code's black on white,
+  `QR_INK`/`QR_PAPER` — a reader needs that contrast in either theme — are exceptions too. The map's own drawings — the blue
   dot, the cone — are the exceptions, as in every maps app.)
 - Which palette: "automatic" follows the phone, otherwise the person's choice.
 - Styles are a function of the theme: `makeStyles(theme)` at the end of the file, with `useMemo`.

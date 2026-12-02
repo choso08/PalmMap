@@ -796,6 +796,8 @@ export const pt = {
     transferImport: 'Guardar',
     transferDone: (n: number) => (n === 1 ? '1 chave guardada.' : `${n} chaves guardadas.`),
     transferInvalid: 'Este código não tem chaves.',
+    transferCopied: 'Texto copiado.',
+    transferReplace: (n: number) => (n === 1 ? 'Substitui 1 chave já guardada neste aparelho. Continuar?' : `Substitui ${n} chaves já guardadas neste aparelho. Continuar?`),
     transferNone: 'Ainda não há chaves para passar.',
     transferAsk: (n: number) => (n === 1 ? 'Guardar 1 chave de serviço vinda de outro aparelho?' : `Guardar ${n} chaves de serviços vindas de outro aparelho?`),
     keysInBackup: 'Incluir as chaves na cópia automática',

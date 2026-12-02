@@ -23,6 +23,10 @@ import {
 import { optionsPerKey } from '../utils/tripOptions';
 import { distanceMeters } from '../utils/geometry';
 import { isOnline } from './network';
+import { timed } from './perfLog';
+
+/** Lets the screen draw between two pieces of planning. */
+const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 import { TRANSIT_WALK_MAX_M } from './config';
 import type { Coordinates } from '../types/geo';
 import type { ScheduleFeedInfo } from '../types/schedule';
@@ -188,11 +192,19 @@ async function compute(
   // Direct, one change, and up to three changes (`planScheduledRaptor`).
   let stored: TransitTrip[] = [];
   try {
-    const direct = planScheduledTrips(origin, destination, 4, startDate);
-    const best = direct[0]?.reachAt ?? Infinity;
-    const changing = planScheduledTransfers(origin, destination, 4, startDate).filter(
-      (trip) => direct.length < 2 || trip.reachAt < best,
+    // Each piece in its own turn, timed for the performance card: together, on
+    // the phone, they held the screen for seconds after choosing a destination
+    // (author's screenshot, 2 December 2026).
+    await breathe();
+    const direct = timed('plan: direct', () =>
+      planScheduledTrips(origin, destination, 4, startDate),
     );
+    const best = direct[0]?.reachAt ?? Infinity;
+    await breathe();
+    const changing = timed('plan: one change', () =>
+      planScheduledTransfers(origin, destination, 4, startDate),
+    ).filter((trip) => direct.length < 2 || trip.reachAt < best);
+    await breathe();
     const several = await planScheduledRaptor(origin, destination, startAt).catch(() => []);
     stored = [...direct, ...changing, ...several];
   } catch {
@@ -484,8 +496,8 @@ export function applyTransitPrefs(
 }
 
 /**
- * What "Best" orders by: the arrival, with each minute walked counted once
- * more and each change as `CHANGE_PENALTY_S` — as the trip planners people
+ * What "Best" orders by: the arrival, with each minute walked counted
+ * `WALK_EXTRA_WEIGHT` times more and each change as `CHANGE_PENALTY_S` — as the trip planners people
  * know weigh them (author's photo, 20 November 2026: "Best" was a 16-minute,
  * 1.2 km walk from the bus to arrive at 17:23, ahead of bus + Metro Sul do
  * Tejo with 5 minutes' walk at 17:26). Waiting at home costs nothing: the
@@ -494,13 +506,22 @@ export function applyTransitPrefs(
 export function tripEffort(trip: TransitTrip): number {
   return (
     trip.reachAt +
-    walkMetersOf(trip) / WALK_SPEED_MS +
+    (walkMetersOf(trip) / WALK_SPEED_MS) * WALK_EXTRA_WEIGHT +
     changesOf(trip).length * CHANGE_PENALTY_S
   );
 }
 
 /** See `tripEffort`. */
 const CHANGE_PENALTY_S = 180;
+
+/**
+ * How many times more each minute walked counts, on top of the arrival. It
+ * was 1, and "Best" still chose a 3504 with 20 minutes' walk arriving at
+ * 17:33 over a trip arriving at 17:43 with little walking (author's photo,
+ * 2 December 2026). At 2 a minute walked weighs three minutes of arrival, as
+ * the walk reluctance of the planners people know.
+ */
+const WALK_EXTRA_WEIGHT = 2;
 
 /** The option that arrives first — what the transport chip's time is. */
 export function fastestTrip(trips: TransitTrip[]): TransitTrip | null {

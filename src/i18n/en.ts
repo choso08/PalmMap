@@ -771,6 +771,8 @@ export const en: typeof pt = {
     transferImport: 'Save',
     transferDone: (n: number) => (n === 1 ? '1 key saved.' : `${n} keys saved.`),
     transferInvalid: 'This code holds no keys.',
+    transferCopied: 'Text copied.',
+    transferReplace: (n: number) => (n === 1 ? 'This replaces 1 key already saved here. Go on?' : `This replaces ${n} keys already saved here. Go on?`),
     transferNone: 'There are no keys to move yet.',
     transferAsk: (n: number) => (n === 1 ? 'Save 1 service key from another device?' : `Save ${n} service keys from another device?`),
     keysInBackup: 'Put the keys in the automatic copy',

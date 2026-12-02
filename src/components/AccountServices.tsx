@@ -7,6 +7,7 @@ import { QrCode } from './QrCode';
 import { checkAccountKey, type KeyCheck } from '../services/accountCheck';
 import {
   ACCOUNT_SERVICES,
+  allAccountKeys,
   keepAccountKeys,
   readTransfer,
   setAccountKey,
@@ -59,9 +60,50 @@ export function AccountServices({ forceOpen }: { forceOpen: boolean }) {
  * same text to share, and a box to paste one from elsewhere; and, on
  * Android, whether the automatic copy carries them.
  */
+/**
+ * Shares the text; on a computer's browser, where there is often no share
+ * sheet, copies it instead. True when it was copied.
+ */
+async function shareText(text: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+    if (nav && typeof nav.share === 'function') {
+      try {
+        await nav.share({ text });
+        return false;
+      } catch {
+        // Cancelled or refused: copy instead.
+      }
+    }
+    try {
+      await nav?.clipboard?.writeText(text);
+      return nav?.clipboard != null;
+    } catch {
+      return false;
+    }
+  }
+  await Share.share({ message: text }).catch(() => undefined);
+  return false;
+}
+
+/** A yes/no question: Android's dialog, the browser's on the web (whose `Alert` does nothing). */
+function confirmed(title: string, message: string, no: string, yes: string): Promise<boolean> {
+  if (Platform.OS === 'web') {
+    return Promise.resolve(typeof window !== 'undefined' && window.confirm(`${title}\n\n${message}`));
+  }
+  return new Promise((resolve) => {
+    Alert.alert(title, message, [
+      { text: no, style: 'cancel', onPress: () => resolve(false) },
+      { text: yes, onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) });
+  });
+}
+
 function KeysTransfer() {
   const theme = useTheme();
-  const s = useT().settings;
+  const strings = useT();
+  const s = strings.settings;
+  const c = strings.common;
   const { settings, update } = useSettings();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [link, setLink] = useState<string | null>(null);
@@ -87,6 +129,14 @@ function KeysTransfer() {
       setNote(s.transferInvalid);
       return;
     }
+    // A pasted code must not overwrite keys already here without a word.
+    const current: Record<string, string | undefined> = await allAccountKeys().catch(() => ({}));
+    const replaced = Object.entries(given).filter(
+      ([id, value]) => value && current[id] && current[id] !== value,
+    ).length;
+    if (replaced > 0 && !(await confirmed(s.transferTitle, s.transferReplace(replaced), c.cancel, s.transferImport))) {
+      return;
+    }
     try {
       const count = await keepAccountKeys(given);
       setPasted('');
@@ -106,9 +156,17 @@ function KeysTransfer() {
         <>
           <QrCode value={link} />
           <Text style={styles.what}>{s.transferHint}</Text>
+          {/* Selectable, for a computer with no share sheet. */}
+          <Text style={styles.code} selectable numberOfLines={3}>
+            {link}
+          </Text>
           <Pressable
             onPress={() => {
-              Share.share({ message: link }).catch(() => Alert.alert(s.transferTitle, link));
+              void shareText(link).then((copied) => {
+                if (copied) {
+                  setNote(s.transferCopied);
+                }
+              });
             }}
             hitSlop={6}
           >
@@ -287,6 +345,11 @@ function makeStyles(theme: Theme) {
     what: {
       fontSize: 13,
       color: theme.textMuted,
+    },
+    code: {
+      fontSize: 11,
+      color: theme.textMuted,
+      fontFamily: Platform.OS === 'web' ? 'monospace' : undefined,
     },
     field: {
       flexDirection: 'row',

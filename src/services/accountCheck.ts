@@ -47,7 +47,8 @@ async function ask(id: AccountServiceId, key: string): Promise<KeyCheck> {
         const { data } = await client.get<{ ok?: boolean }>('https://creativecommons.tankerkoenig.de/json/list.php', {
           params: { lat: 52.52, lng: 13.405, rad: 1, sort: 'dist', type: 'all', apikey: key },
         });
-        return data?.ok === true ? 'ok' : 'refused';
+        // Anything else (a maintenance page, HTML) says nothing about the key.
+        return data?.ok === true ? 'ok' : data?.ok === false ? 'refused' : 'unknown';
       }
       case 'openchargemap': {
         await client.get('https://api.openchargemap.io/v3/poi/', {

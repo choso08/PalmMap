@@ -294,8 +294,6 @@ interface MapViewProps {
   onVehiclePress?: (vehicleId: string) => void;
   /** The bus whose panel is open, drawn bigger. */
   selectedVehicleId?: string | null;
-  /** A bus drawn where it reported, never carried on (the trip's own bus). */
-  heldVehicleId?: string | null;
   /**
    * The open bus stands at a stop, as its panel places it — a feed that names
    * the stop last passed (Carris de Lisboa) never says "stopped" itself.
@@ -478,7 +476,6 @@ export function MapView({
   vehicles = NONE,
   onVehiclePress,
   selectedVehicleId = null,
-  heldVehicleId = null,
   selectedVehicleStanding = false,
   onStopPress,
   onStationPress,

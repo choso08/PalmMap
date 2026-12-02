@@ -13,6 +13,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  Platform,
   ToastAndroid,
   View,
 } from 'react-native';
@@ -118,7 +119,7 @@ import { forgetParkedCar, parkCar, parkedCarNow, useParkedCar } from './src/serv
 import { rainAround, type RainAt } from './src/services/weather';
 import { loadTripHabits, recordTrip, suggestTrip, type TripSuggestion } from './src/services/tripHabits';
 import { syncLearning, takePending } from './src/services/movementLearning';
-import { note, timed } from './src/services/perfLog';
+import { mark, note, timed } from './src/services/perfLog';
 import {
   homeWorkNow,
   kindColour,
@@ -385,6 +386,19 @@ const PANEL_RANK: readonly BottomPanel[] = ['measure', 'guide', 'route', 'place'
 
 /** The restore offer waits for the screen: an alert before it has nowhere to show. */
 const RESTORE_OFFER_DELAY_MS = 1500;
+
+/**
+ * A short notice at the bottom. react-native-web has no `ToastAndroid` (it is
+ * undefined there, and calling it threw), and its `Alert` does nothing, so the
+ * browser's own alert says it there.
+ */
+function showToast(text: string, long = false): void {
+  if (Platform.OS === 'android') {
+    ToastAndroid.show(text, long ? ToastAndroid.LONG : ToastAndroid.SHORT);
+  } else if (typeof window !== 'undefined' && typeof window.alert === 'function') {
+    window.alert(text);
+  }
+}
 
 export default function App() {
   return (
@@ -1091,12 +1105,12 @@ function PalmMap() {
         if (picture) {
           setStreetPicture(picture);
         } else {
-          ToastAndroid.show(hasMapillary() ? t().streetView.noneWithMapillary : t().streetView.none, ToastAndroid.SHORT);
+          showToast(hasMapillary() ? t().streetView.noneWithMapillary : t().streetView.none);
         }
       })
       .catch(() => {
         if (token === streetAsk.current) {
-          ToastAndroid.show(t().streetView.failed, ToastAndroid.SHORT);
+          showToast(t().streetView.failed);
         }
       });
   }, []);
@@ -1251,6 +1265,7 @@ function PalmMap() {
       transitPlannedAt.current > 0 &&
       Date.now() - transitPlannedAt.current > TRANSIT_STALE_MS
     ) {
+      mark('transit: replan on return');
       refreshTransit();
     }
   }, [appActive]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -4573,7 +4588,6 @@ function PalmMap() {
         vehicles={mapVehicles}
         onVehiclePress={handleVehiclePress}
         selectedVehicleId={selectedVehicleId}
-        heldVehicleId={guideBus?.id ?? null}
         selectedVehicleStanding={(busProgress?.atIndex ?? -1) >= 0}
         // Under the search bar and the category chips, as in Maps — and not
         // when those are hidden (navigating, or a transport trip under way).
@@ -4703,7 +4717,7 @@ function PalmMap() {
             onNever={() => {
               setSuggestion(null);
               update('suggestOnOpen', false);
-              ToastAndroid.show(t().suggestion.neverDone, ToastAndroid.LONG);
+              showToast(t().suggestion.neverDone, true);
             }}
             onDismiss={() => {
               setSuggestion(null);

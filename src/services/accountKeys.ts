@@ -48,6 +48,14 @@ let loaded: Promise<void> | null = null;
  * otherwise adding one key would replace the others for good.
  */
 let unreadable = false;
+/**
+ * Reads in a row whose sealed keys would not open. The vault's key can be
+ * gone for good (destroyed, or Android's Keystore reset): after
+ * `GIVE_UP_AFTER` tries what is stored is let go, and new keys can be saved —
+ * otherwise the screen refused every key forever (code review, 2 December 2026).
+ */
+let failedOpens = 0;
+const GIVE_UP_AFTER = 3;
 const listeners = new Set<() => void>();
 
 function load(): Promise<void> {
@@ -64,8 +72,16 @@ function load(): Promise<void> {
         if (stored.sealed) {
           const text = vault ? vault.open(stored.sealed) : null;
           if (!text) {
+            failedOpens += 1;
+            if (failedOpens >= GIVE_UP_AFTER) {
+              // Lost for good: start afresh (the next save writes over it).
+              unreadable = false;
+              keys = {};
+              return;
+            }
             throw new Error('unreadable');
           }
+          failedOpens = 0;
           values = JSON.parse(text) as Record<string, string>;
         } else {
           values = stored.plain ?? {};

@@ -1,3 +1,4 @@
+import { mark, timed } from './perfLog';
 import axios from 'axios';
 import { File, Paths } from 'expo-file-system';
 
@@ -91,7 +92,7 @@ function stationIndex(): Promise<StationSpot[]> {
       let copy: { at: number; spots: StationSpot[] } | null = null;
       try {
         if (INDEX_COPY.exists) {
-          copy = JSON.parse(INDEX_COPY.textSync());
+          copy = timed('fuel: station list read', () => JSON.parse(INDEX_COPY.textSync()));
         }
       } catch {
         copy = null;
@@ -104,6 +105,7 @@ function stationIndex(): Promise<StationSpot[]> {
           `/PesquisarPostos?idsTiposComb=${INDEX_FUELS}&qtdPorPagina=100000&pagina=1`,
           60_000,
         );
+        mark('fuel: station list asked');
         const seen = new Set<number>();
         const spots: StationSpot[] = [];
         for (const row of rows) {

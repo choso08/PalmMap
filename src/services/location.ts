@@ -20,8 +20,26 @@ import {
  * 2 December 2026). Phones (Android, and a phone's browser) keep `High`: see
  * `watchPositionIdle` for why `Balanced` is useless there without a network.
  */
-const NO_GPS =
-  Platform.OS === 'web' && typeof navigator !== 'undefined' && (navigator.maxTouchPoints ?? 0) === 0;
+const NO_GPS = Platform.OS === 'web' && !looksLikePhone();
+
+/**
+ * A phone or tablet's browser: its main pointer is a finger, or it says so.
+ * Touch alone is not it — a laptop with a touch screen has no GPS either, and
+ * its main pointer is still the mouse (code review, 2 December 2026).
+ */
+function looksLikePhone(): boolean {
+  if (typeof navigator === 'undefined') {
+    return true;
+  }
+  if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent ?? '')) {
+    return true;
+  }
+  try {
+    return typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+  } catch {
+    return (navigator.maxTouchPoints ?? 0) > 0;
+  }
+}
 const EVERYDAY_ACCURACY = NO_GPS ? Location.Accuracy.Balanced : Location.Accuracy.High;
 
 /**
