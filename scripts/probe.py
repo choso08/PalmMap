@@ -2931,6 +2931,89 @@ def cl_stop_side():
         print("tally", k_, v)
 
 
+
+def vehicles_pace():
+    """How often a live bus really moves in the services' answers (author, 2
+    December 2026: "with 10 s chosen, buses take about a minute to update").
+    Asks Carris Metropolitana's /vehicles every 5 s for 4 minutes and, per bus
+    seen fresh, measures the time between changes of its report time and of
+    its position, plus the caching headers each answer carries."""
+    import gzip
+    import statistics
+
+    def fetch(url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            if r.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+            return dict(r.headers), body
+
+    section("Carris Metropolitana /vehicles, every 5 s for 4 min")
+    last = {}      # id -> (ts, lat, lon, seen_at)
+    ts_steps, pos_steps, lag = [], [], []
+    same_body = 0
+    prev_body = None
+    t0 = time.time()
+    n = 0
+    while time.time() - t0 < 240:
+        asked = time.time()
+        try:
+            h, body = fetch(CARRIS + "/vehicles")
+        except Exception as e:  # noqa: BLE001
+            print("  fail", e)
+            time.sleep(5)
+            continue
+        if n < 3 or n % 12 == 0:
+            print(f"  t={asked - t0:5.1f}s age={h.get('Age')} cc={h.get('Cache-Control')} "
+                  f"cf={h.get('CF-Cache-Status') or h.get('cf-cache-status')} x-cache={h.get('X-Cache')} "
+                  f"date={h.get('Date')} etag={h.get('ETag')}")
+        n += 1
+        if body == prev_body:
+            same_body += 1
+        prev_body = body
+        data = json.loads(body)
+        newest = 0
+        for v in data:
+            ts = v.get("timestamp")
+            if not ts or v.get("lat") is None:
+                continue
+            ts = ts / 1000 if ts > 1e12 else ts
+            newest = max(newest, ts)
+            if asked - ts > 120:
+                continue
+            old = last.get(v["id"])
+            if old:
+                if ts != old[0]:
+                    ts_steps.append(ts - old[0])
+                if (v["lat"], v["lon"]) != (old[1], old[2]):
+                    pos_steps.append(asked - old[3])
+                    last[v["id"]] = (ts, v["lat"], v["lon"], asked)
+                    continue
+                last[v["id"]] = (ts, old[1], old[2], old[3])
+            else:
+                last[v["id"]] = (ts, v["lat"], v["lon"], asked)
+        lag.append(asked - newest)
+        time.sleep(max(0, 5 - (time.time() - asked)))
+
+    def show(name, xs):
+        if not xs:
+            print(f"  {name}: none")
+            return
+        xs = sorted(xs)
+        q = lambda f: xs[min(len(xs) - 1, int(f * len(xs)))]
+        print(f"  {name}: n={len(xs)} median={statistics.median(xs):.0f}s p10={q(.1):.0f} "
+              f"p25={q(.25):.0f} p75={q(.75):.0f} p90={q(.9):.0f}")
+    print(f"  answers: {n}, identical to the one before: {same_body}")
+    show("step between a bus's report times", ts_steps)
+    show("seen-position change interval (5 s polling)", pos_steps)
+    show("newest report's age at ask", lag)
+    buckets = {}
+    for s_ in ts_steps:
+        b = 10 * round(s_ / 10)
+        buckets[b] = buckets.get(b, 0) + 1
+    print("  report steps by 10 s:", dict(sorted(buckets.items())[:15]))
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
