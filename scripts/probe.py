@@ -3255,6 +3255,37 @@ def ev_mobie_api():
         except Exception as e:  # noqa: BLE001
             print(f"  FAIL {url} {type(e).__name__}")
 
+def ev_mobie_docs():
+    """Mobi.E's developer docs and charger map page: what they say about access
+    (keys, registration, open data) and which addresses they use."""
+    import gzip
+    import re as _re
+
+    def get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Encoding": "gzip"})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            body = r.read()
+            if r.headers.get("Content-Encoding") == "gzip":
+                body = gzip.decompress(body)
+            return body.decode("utf-8", "replace")
+
+    for url in ("https://docs.mobie.pt", "https://www.mobie.pt/mapa-de-postos"):
+        section(url)
+        try:
+            html = get(url)
+        except Exception as e:  # noqa: BLE001
+            print("  FAIL", e)
+            continue
+        text = _re.sub(r"<script.*?</script>|<style.*?</style>", " ", html, flags=_re.S)
+        text = _re.sub(r"<[^>]+>", " ", text)
+        text = _re.sub(r"\s+", " ", text)
+        for m in _re.finditer(r"(?i).{0,140}(api|token|chave|key|registo|regist|ocpi|tarif|pre[cç]o|open data|dados abertos|acesso).{0,160}", text):
+            print("  ", m.group(0)[:300])
+        urls = sorted(set(_re.findall(r"https?://[a-zA-Z0-9.-]+(?:/[\w\-./?=&%]*)?", html)))
+        for u in urls:
+            if "mobie" in u or "api" in u or "ocpi" in u:
+                print("   url:", u[:200])
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
