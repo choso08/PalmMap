@@ -3375,6 +3375,49 @@ def account_services():
     get("https://tiles.mapillary.com/maps/vtp/mly1_public/2/14/7966/6200?access_token=MLY|0|0", 200)
 
 
+def streetview_cors():
+    """Can a browser page draw Panoramax pictures in WebGL (December 2026)? A
+    texture from another origin needs `Access-Control-Allow-Origin` on the
+    image itself. Finds 360° pictures near Évora and Porto, then asks each
+    picture's sd and hd files with an Origin header, as a page would."""
+    import json as _json
+
+    def head(url):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Origin": "https://choso08.github.io", "Range": "bytes=0-1023"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                r.read()
+                print(f"  {r.status} {r.headers.get('content-type')} CORS={r.headers.get('access-control-allow-origin')} "
+                      f"len={r.headers.get('content-range') or r.headers.get('content-length')} host={urllib.parse.urlparse(url).netloc}")
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code} CORS={e.headers.get('access-control-allow-origin')} {url[:90]}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:160]}")
+
+    for name, bbox in (("Évora", "-7.915,38.568,-7.900,38.578"), ("Porto", "-8.620,41.140,-8.600,41.150"),
+                       ("Lisboa", "-9.145,38.705,-9.130,38.715")):
+        section(name)
+        url = f"https://api.panoramax.xyz/api/search?bbox={bbox}&limit=6"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA, "Origin": "https://choso08.github.io"})
+            with urllib.request.urlopen(req, timeout=60) as r:
+                print(f"  search CORS={r.headers.get('access-control-allow-origin')}")
+                data = _json.loads(r.read())
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {e}")
+            continue
+        for f in data.get("features", [])[:4]:
+            props = f.get("properties", {})
+            fov = props.get("pers:interior_orientation", {}).get("field_of_view")
+            size = props.get("pers:interior_orientation", {}).get("sensor_array_dimensions")
+            print(f" pic {f.get('id')} fov={fov} size={size}")
+            for k in ("sd", "hd", "thumb"):
+                href = f.get("assets", {}).get(k, {}).get("href")
+                if href:
+                    print(f"  [{k}]", end="")
+                    head(href)
+
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
