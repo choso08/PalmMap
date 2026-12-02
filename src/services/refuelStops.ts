@@ -81,14 +81,56 @@ function powerOf(tags: Record<string, string>): number | undefined {
   return best > 0 ? best : undefined;
 }
 
-/** Fuel or charging stations within the corridor, from OpenStreetMap. */
+/** Each box covers this much of the route (plus the detour around it). */
+const BOX_STEP_M = 40_000;
+
+/**
+ * Fuel or charging stations along the route, from OpenStreetMap: a box per
+ * ~40 km of route, all in one query. An `around` over the whole polyline took
+ * Overpass 100 s and failed on Lisbon to Faro (`sondar: refuel`, December
+ * 2026); boxes are an index lookup. The exact distance is checked after.
+ */
 async function osmStations(line: Coordinates[], electric: boolean): Promise<OverpassElement[]> {
-  const points = thinned(line, CORRIDOR_STEP_M)
-    .map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`)
-    .join(',');
+  const pad = MAX_DETOUR_M / 111_000;
+  const boxes: string[] = [];
+  let box: { s: number; w: number; n: number; e: number } | null = null;
+  let covered = 0;
+  const flush = () => {
+    if (box) {
+      const padLon = pad / Math.cos(((box.s + box.n) / 2) * (Math.PI / 180));
+      boxes.push(
+        `${(box.s - pad).toFixed(4)},${(box.w - padLon).toFixed(4)},${(box.n + pad).toFixed(4)},${(box.e + padLon).toFixed(4)}`,
+      );
+    }
+    box = null;
+    covered = 0;
+  };
+  for (let i = 0; i < line.length; i++) {
+    const p = line[i];
+    if (i > 0) {
+      covered += distanceMeters(line[i - 1], p);
+    }
+    box = box
+      ? {
+          s: Math.min(box.s, p.latitude),
+          w: Math.min(box.w, p.longitude),
+          n: Math.max(box.n, p.latitude),
+          e: Math.max(box.e, p.longitude),
+        }
+      : { s: p.latitude, w: p.longitude, n: p.latitude, e: p.longitude };
+    if (covered >= BOX_STEP_M) {
+      flush();
+      // The next box starts where this one ended, so none is left uncovered.
+      box = { s: p.latitude, w: p.longitude, n: p.latitude, e: p.longitude };
+    }
+  }
+  flush();
   const what = electric ? 'amenity=charging_station' : 'amenity=fuel';
-  const query = `[out:json][timeout:90];\nnwr[${what}](around:${MAX_DETOUR_M},${points});\nout center tags;`;
-  const data = await overpassSchedule(() => askOverpass(query, 100_000));
+  const query =
+    `[out:json][timeout:60];\n(` +
+    boxes.map((b) => `nwr[${what}](${b});`).join('') +
+    `);\nout center tags;`;
+  const data = await overpassSchedule(() => askOverpass(query, 70_000));
   return data.elements;
 }
 
@@ -203,6 +245,12 @@ export async function planRefuelStops(
       window = candidates.filter((c) => c.along > at + 1000 && c.along <= to);
     }
     if (window.length === 0) {
+      return { stops, short: true };
+    }
+    // A stop that barely moves on (the stations ran out, at a border, say) is
+    // no plan: say the way is short of stations instead of stopping again and
+    // again at the last one.
+    if (stops.length > 0 && window[window.length - 1].along - at < Math.min(20_000, reach / 4)) {
       return { stops, short: true };
     }
     let pick: Candidate;
