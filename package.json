@@ -35,6 +35,7 @@
     "react-native-webview": "13.16.1"
   },
   "devDependencies": {
+    "@mdi/js": "7.4.47",
     "@types/react": "~19.2.2",
     "@types/react-dom": "^19.2.3",
     "patch-package": "^8.0.1",

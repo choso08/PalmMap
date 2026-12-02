@@ -1042,6 +1042,24 @@ environment cannot reach.
     each drop-down lists its services' names; each service says what it adds (Mapillary: more
     street view pictures in green, beside Panoramax's orange, which needs no account); moving
     keys to another device is its own drop-down.
+- **The web version on a computer** (author's screenshots, Firefox on Windows, 2 December 2026;
+  not published yet):
+  - **Icons were boxes with their code**: the font loads in Chromium (checked), so the browser
+    was refusing pages' own fonts (Firefox's setting, or uBlock Origin's "block remote fonts").
+    On the web the icons are now SVG: `scripts/web-icons.js` keeps every icon name quoted in
+    `App.tsx` and `src/` from `@mdi/js` (dev dependency, the same Material Design set) into
+    `src/web/iconPaths.json` (228, ~70 KB; `build-web.sh` runs it before each export — run it
+    by hand after using a new icon), drawn by `src/web/MaterialCommunityIcons.tsx`, aliased
+    for web in `metro.config.js`; a name not listed falls back to the font. Every import is now
+    `@expo/vector-icons/MaterialCommunityIcons` (the alias catches only that name). Checked in
+    Chromium with every font request blocked.
+  - **A column on the left** (`useWideScreen`: web and 900 px or wider; `SIDE_COLUMN_PX` 440):
+    the search and chips, the bottom panels (`styles.bottom`), the tab bar and every screen
+    using `useSwipeToClose` (Settings, Saved, Transit, layers, Directions, steps, alerts,
+    labels, Home/Work) take that width, the map beside them, as Google Maps on a computer.
+  - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
+    (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
+    protection and blockers refuse; the author's picture said "could not open".
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with

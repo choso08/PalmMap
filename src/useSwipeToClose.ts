@@ -1,5 +1,7 @@
 import { useMemo, useRef } from 'react';
-import { Animated, PanResponder, type GestureResponderHandlers } from 'react-native';
+import { Animated, PanResponder, type GestureResponderHandlers, type ViewStyle } from 'react-native';
+
+import { SIDE_COLUMN_PX, useWideScreen } from './useWideScreen';
 
 /** How far down, in points, a pull must go to close. */
 const CLOSE_AT = 90;
@@ -21,7 +23,13 @@ const PULL_MIN = 10;
 export function useSwipeToClose(
   onClose: () => void,
   visible: boolean,
-): { headerHandlers: GestureResponderHandlers; sheetStyle: { transform: { translateY: Animated.Value }[] } } {
+): {
+  headerHandlers: GestureResponderHandlers;
+  sheetStyle: { transform: { translateY: Animated.Value }[] } & ViewStyle;
+} {
+  // On a computer's screen the screen is a column on the left, the map beside
+  // it (`useWideScreen`); every screen using this hook gets it from here.
+  const wide = useWideScreen();
   const translateY = useRef(new Animated.Value(0)).current;
   const close = useRef(onClose);
   close.current = onClose;
@@ -55,5 +63,17 @@ export function useSwipeToClose(
     [translateY],
   );
 
-  return { headerHandlers: responder.panHandlers, sheetStyle: { transform: [{ translateY }] } };
+  return {
+    headerHandlers: responder.panHandlers,
+    sheetStyle: wide
+      ? { transform: [{ translateY }], ...COLUMN }
+      : { transform: [{ translateY }] },
+  };
 }
+
+const COLUMN: Omit<ViewStyle, 'transform'> = {
+  width: SIDE_COLUMN_PX,
+  maxWidth: '100%',
+  flexGrow: 1,
+  alignSelf: 'flex-start',
+};

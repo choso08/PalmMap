@@ -261,6 +261,7 @@ import { clampPace, modelSeconds } from './src/utils/eta';
 import { distanceAlong, distanceMeters, locateOnRoute, nearestIndex, snapToLine } from './src/utils/geometry';
 import { namesArePortuguese, speak, stopSpeaking, warmUpVoice } from './src/utils/voice';
 import { speedLimitsAhead, type LimitsWindow } from './src/services/speedLimits';
+import { SIDE_COLUMN_PX, useWideScreen } from './src/useWideScreen';
 import { useAppActive } from './src/useAppActive';
 
 /** A background walk climbing this much (GPS altitude) teaches no flat pace. */
@@ -427,7 +428,8 @@ function PalmMap() {
   // The system margins: status bar, centre camera and navigation bar. On
   // Android they have to be asked for — the map draws under them.
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
+  const wide = useWideScreen();
+  const styles = useMemo(() => makeStyles(theme, insets, wide), [theme, insets, wide]);
   const { settings, update, loaded: settingsLoaded } = useSettings();
   const { learnPace, pace: learntPace } = useLearnedPace();
 
@@ -5443,7 +5445,7 @@ function useLastValue<T>(value: T | null): T | null {
   return last.current;
 }
 
-function makeStyles(theme: Theme, insets: EdgeInsets) {
+function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
   return StyleSheet.create({
     container: {
       flex: 1,
@@ -5496,7 +5498,9 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       position: 'absolute',
       top: 0,
       left: 0,
-      right: 0,
+      // On a computer's screen, the search and the chips are a column on the
+      // left, as the panels below (`useWideScreen`).
+      ...(wide ? { width: SIDE_COLUMN_PX } : { right: 0 }),
       // No side padding here on purpose. The search bar wants a margin on both
       // sides; the category buttons want to start aligned with it but run off
       // the right edge, to show there is more to the side. Each handles its own.
@@ -5547,8 +5551,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     bottom: {
       position: 'absolute',
       left: 0,
-      right: 0,
       bottom: 0,
+      ...(wide ? { width: SIDE_COLUMN_PX } : { right: 0 }),
     },
     hint: {
       alignSelf: 'flex-start',

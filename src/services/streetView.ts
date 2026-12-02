@@ -97,6 +97,16 @@ export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): 
   return open ?? mapillary;
 }
 
+/**
+ * Panoramax's nearest picture only: what is shown when a Mapillary picture
+ * will not load. Mapillary's pictures come from Facebook's servers, which
+ * some browsers' tracking protection and ad blockers refuse (author's
+ * screenshot, Firefox on Windows, 2 December 2026).
+ */
+export function openPictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): Promise<StreetPicture | null> {
+  return panoramaxNear(at, radius);
+}
+
 async function panoramaxNear(at: Coordinates, radius: number): Promise<StreetPicture | null> {
   const dLat = radius / 111320;
   const dLon = dLat / Math.cos((at.latitude * Math.PI) / 180);

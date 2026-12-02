@@ -5,6 +5,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
+import { SIDE_COLUMN_PX, useWideScreen } from '../useWideScreen';
 
 export type Tab = 'explore' | 'nearby' | 'go' | 'saved' | 'settings';
 
@@ -38,7 +39,8 @@ export function BottomTabs({ active, onPress, updateAvailable = false }: Props) 
   const theme = useTheme();
   const strings = useT();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
+  const wide = useWideScreen();
+  const styles = useMemo(() => makeStyles(theme, insets, wide), [theme, insets, wide]);
 
   return (
     <View style={styles.bar}>
@@ -68,13 +70,14 @@ export function BottomTabs({ active, onPress, updateAvailable = false }: Props) 
   );
 }
 
-function makeStyles(theme: Theme, insets: EdgeInsets) {
+function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
   return StyleSheet.create({
     bar: {
       position: 'absolute',
       left: 0,
-      right: 0,
       bottom: 0,
+      // A column on the left on a computer's screen, under the search (`useWideScreen`).
+      ...(wide ? { width: SIDE_COLUMN_PX, borderRightWidth: StyleSheet.hairlineWidth, borderRightColor: theme.border } : { right: 0 }),
       flexDirection: 'row',
       height: TAB_BAR_HEIGHT + insets.bottom,
       paddingBottom: insets.bottom,

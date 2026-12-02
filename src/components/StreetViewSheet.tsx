@@ -5,7 +5,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { PanoramaView, type PanoramaEvent, type PanoramaHandle } from './PanoramaView';
 import { PHOTO_HEADERS } from '../services/photos';
-import { pictureById, preloadAround, type StreetPicture } from '../services/streetView';
+import { openPictureNear, pictureById, preloadAround, type StreetPicture } from '../services/streetView';
 import { useLanguage, useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 import type { Coordinates } from '../types/geo';
@@ -134,6 +134,36 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   const goRef = useRef(go);
   goRef.current = go;
 
+  /**
+   * A picture that will not load. A Mapillary one (Facebook's servers, which
+   * some browsers block) gives way to Panoramax's nearest, when there is one
+   * within 100 m; otherwise, and for Panoramax's own, it says so.
+   */
+  const pictureFailed = () => {
+    const p = shownRef.current;
+    if (p?.source !== 'mapillary') {
+      setFailed(true);
+      return;
+    }
+    const token = ++asking.current;
+    openPictureNear(p.coordinates, 100)
+      .then((other) => {
+        if (token !== asking.current) {
+          return;
+        }
+        if (other) {
+          present(other);
+        } else {
+          setFailed(true);
+        }
+      })
+      .catch(() => {
+        if (token === asking.current) {
+          setFailed(true);
+        }
+      });
+  };
+
   const onViewer = (e: PanoramaEvent) => {
     switch (e.type) {
       case 'loaded':
@@ -141,7 +171,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
         break;
       case 'error':
         if (e.reason === 'load') {
-          setFailed(true);
+          pictureFailed();
         } else {
           setPlain(true);
         }
@@ -215,7 +245,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
                 style={StyleSheet.absoluteFill}
                 resizeMode="contain"
                 onLoad={() => setFullFor(shown.id)}
-                onError={() => setFailed(true)}
+                onError={pictureFailed}
               />
             ) : null
           ) : (

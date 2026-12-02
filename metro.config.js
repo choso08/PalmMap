@@ -19,6 +19,8 @@ const WEB_STAND_INS = {
   '@maplibre/maplibre-react-native': path.join(__dirname, 'src/web/maplibre.tsx'),
   'expo-file-system': path.join(__dirname, 'src/web/fileSystem.ts'),
   'expo-file-system/legacy': path.join(__dirname, 'src/web/fileSystem.ts'),
+  // Icons as SVG: a browser blocking pages' fonts drew them as boxes.
+  '@expo/vector-icons/MaterialCommunityIcons': path.join(__dirname, 'src/web/MaterialCommunityIcons.tsx'),
 };
 const resolveDefault = config.resolver.resolveRequest;
 config.resolver.resolveRequest = (context, moduleName, platform) => {

@@ -12,6 +12,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 OUT=dist-web
 rm -rf "$OUT"
+node scripts/web-icons.js
 npx expo export -p web --output-dir "$OUT"
 
 cp node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs "$OUT/"
