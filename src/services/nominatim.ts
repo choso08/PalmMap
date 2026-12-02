@@ -19,6 +19,7 @@ import type { PhotonFeature, PhotonResponse } from '../types/photon';
 import type { Bounds, Coordinates, Place } from '../types/geo';
 import { t } from '../i18n';
 import { categoryLabel } from '../utils/categories';
+import { distanceMeters } from '../utils/geometry';
 
 const client = axios.create({
   baseURL: NOMINATIM_BASE_URL,
@@ -193,7 +194,7 @@ async function fetchSearch(
     if (!Array.isArray(response.data)) {
       throw new Error('unexpected response');
     }
-    const places = response.data.map(toPlace);
+    const places = withoutRepeats(response.data.map(toPlace));
     cache.set(cacheKey, places);
     return places;
   } catch (error) {
@@ -206,7 +207,7 @@ async function fetchSearch(
   // **Nominatim failed: ask Photon.** Only now, and never both at once — see
   // `PHOTON_BASE_URL`.
   try {
-    const places = await searchPhoton(term, limit, near, isWanted);
+    const places = withoutRepeats(await searchPhoton(term, limit, near, isWanted));
     cache.set(cacheKey, places);
     return places;
   } catch (error) {
@@ -217,6 +218,33 @@ async function fetchSearch(
     // main service — see `searchError`.
     throw searchError(nominatimFailure);
   }
+}
+
+/** Two results this close with the same name are one place. */
+const SAME_RESULT_M = 250;
+
+/**
+ * One row per place. OpenStreetMap maps a square as an area, its outline, the
+ * bus stop and the street around it, all with one name, and the search listed
+ * "Praça Dom Pedro IV" three times and a "Praca" once (screenshot, December
+ * 2026). The same name, accents and case aside, within `SAME_RESULT_M` keeps
+ * the first, which the service ranks best.
+ */
+function withoutRepeats(places: Place[]): Place[] {
+  const key = (name: string) =>
+    name
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .trim();
+  const kept: Place[] = [];
+  for (const place of places) {
+    const k = key(place.name);
+    if (!kept.some((other) => key(other.name) === k && distanceMeters(other.coordinates, place.coordinates) < SAME_RESULT_M)) {
+      kept.push(place);
+    }
+  }
+  return kept;
 }
 
 /** A search error, with a message that says what really failed. */
