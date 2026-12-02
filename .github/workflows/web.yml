@@ -7,6 +7,16 @@ name: Web version
 # when asked (`publicar`), and only from main.
 
 on:
+  # Screenshots only (nothing is published) when the web pieces change on the
+  # development branch: a workflow that exists only on a branch cannot be
+  # started by hand until it reaches main.
+  push:
+    branches: [claude/claude-md-documentation-k64ki9]
+    paths:
+      - 'src/web/**'
+      - 'scripts/build-web.sh'
+      - 'scripts/web-screenshots.js'
+      - '.github/workflows/web.yml'
   workflow_dispatch:
     inputs:
       publicar:
