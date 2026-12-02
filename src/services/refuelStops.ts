@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { askOverpass, overpassSchedule } from './overpass';
+import { askOverpass, displayName, overpassSchedule } from './overpass';
 import { DGEG_FUEL_IDS, coveredByDgeg, stationsWithPrice } from './fuelPrices';
 import type { CarFuel } from '../settings';
 import type { Coordinates, Place, Route } from '../types/geo';
@@ -62,18 +62,25 @@ function thinned(line: Coordinates[], stepM: number): Coordinates[] {
   return out;
 }
 
-/** "150 kW" / "22" / "50 kW;11 kW" → the highest number of kW. */
+/** No charger gives more than this: a bigger number is a tagging slip. */
+const MAX_CHARGER_KW = 400;
+
+/** "150 kW" / "22" / "50 kW;11 kW" / "22,5 kW" → the highest number of kW. */
 function powerOf(tags: Record<string, string>): number | undefined {
   let best = 0;
   for (const [key, value] of Object.entries(tags)) {
-    if (!/^(socket:[^:]+:output|charging_station:output|maxpower)$/.test(key)) {
+    if (!/^(socket:[^:]+:output|charging_station:output)$/.test(key)) {
       continue;
     }
-    for (const part of value.split(/[;,]/)) {
+    for (const raw of value.split(';')) {
+      const part = raw.trim().replace(/(\d),(\d)/, '$1.$2');
       const n = parseFloat(part);
-      if (Number.isFinite(n)) {
-        // A bare number under 1000 is kW; above, watts.
-        const kw = /mw/i.test(part) ? n * 1000 : /kw/i.test(part) || n < 1000 ? n : n / 1000;
+      if (!Number.isFinite(n) || n <= 0) {
+        continue;
+      }
+      // Units as written; a bare number is kW, unless it is clearly watts.
+      const kw = /mw/i.test(part) ? n * 1000 : /kw/i.test(part) ? n : /w/i.test(part) || n >= 1000 ? n / 1000 : n;
+      if (kw <= MAX_CHARGER_KW) {
         best = Math.max(best, kw);
       }
     }
@@ -215,8 +222,8 @@ export async function planRefuelStops(
           powerKw: electric ? powerOf(tags) : undefined,
           place: {
             id: -(1_000_000_000 + (e.id % 1_000_000_000)),
-            name: tags.name || tags.brand || tags.operator || '',
-            address: tags.brand && tags.name ? tags.brand : tags.operator ?? '',
+            name: displayName(tags) ?? '',
+            address: tags.brand && displayName(tags) !== tags.brand ? tags.brand : tags.operator ?? '',
             coordinates: at,
             kindKey: 'amenity',
             kindValue: electric ? 'charging_station' : 'fuel',
