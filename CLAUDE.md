@@ -775,6 +775,12 @@ environment cannot reach.
   (median) when asked. So a bus on screen is 15–45 s behind, and moves in ~30 s steps
   whatever the interval chosen; the app's loop is not the cause (it asks every
   `vehiclesRefresh`). Under 30 s, a shorter interval mostly fetches the same list again.
+  **So buses are carried on between reports** (`useAdvancingVehicles` in `MapView.tsx`, the
+  author's "sim", same day; not seen on a phone): a bus that moved between its last two
+  reports goes on in that direction at 0.8 of that pace (the service's `speed` was found
+  wrong) from its report time to now, at most 25 s and 150 m, every 2 s, on screen only, and
+  the glide smooths each step; a bus at a stop or seen once stays put. A straight line, so on
+  a bend it can leave the road for a moment; the line's shape would fix that if needed.
 - **Zones for Austria, Switzerland, Belgium, Denmark and Croatia** (author, 2 December 2026;
   the whole maps were 1067, 506, 565, 457 and 694 MB). Geofabrik does not split them, so a
   zone is a list of ISO 3166-2 codes (`limite` in `map-regions.json`) whose boundary
