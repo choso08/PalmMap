@@ -4,6 +4,7 @@ import { Directory, File } from 'expo-file-system';
 import { Alert, AppState, BackHandler, Platform } from 'react-native';
 
 import { t } from '../i18n';
+import { allAccountKeys, keepAccountKeys, readTransfer } from './accountKeys';
 
 /**
  * A copy of what the person made in the app, kept as a file **outside** the
@@ -41,6 +42,15 @@ const KEPT_KEYS = [
   'palmmap.ultimaVista',
   'palmmap.satelliteAltaPorDefeito',
 ] as const;
+
+/**
+ * The services' keys, in plain text, only when the person turned on
+ * `keysInBackup` (author, 2 December 2026). Not an AsyncStorage key: the
+ * stored keys are sealed by this phone's Keystore and would be unreadable on
+ * any other, so the copy carries them as a transfer code and restoring seals
+ * them afresh (`keepAccountKeys`).
+ */
+const KEYS_ENTRY = 'palmmap.chavesServicos.copia';
 
 /** The folder chosen for the copy (a `content://` address). Not in the copy. */
 const FOLDER_KEY = 'palmmap.pastaCopia';
@@ -109,6 +119,17 @@ async function snapshot(): Promise<string> {
     if (value != null) {
       data[key] = value;
     }
+  }
+  try {
+    const settings = JSON.parse(data['palmmap.settings'] ?? '{}') as { keysInBackup?: unknown };
+    if (settings.keysInBackup === true) {
+      const keys = await allAccountKeys();
+      if (Object.keys(keys).length > 0) {
+        data[KEYS_ENTRY] = JSON.stringify(keys);
+      }
+    }
+  } catch {
+    // No keys in this copy.
   }
   const file: BackupFile = { app: 'PalmMap', version: 1, savedAt: Date.now(), data };
   return JSON.stringify(file);
@@ -288,6 +309,15 @@ async function restoreFrom(picked: File): Promise<'restored' | 'invalid'> {
     );
     if (pairs.length === 0) {
       return 'invalid';
+    }
+    // The services' keys, when the copy carries them: checked as a transfer
+    // code would be, and sealed afresh on this phone.
+    const keys = parsed.data[KEYS_ENTRY];
+    if (typeof keys === 'string') {
+      const given = readTransfer(`PMK1.${btoa(unescape(encodeURIComponent(keys)))}`);
+      if (given) {
+        await keepAccountKeys(given).catch(() => 0);
+      }
     }
     await AsyncStorage.multiSet(pairs);
     return 'restored';

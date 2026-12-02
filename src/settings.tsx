@@ -162,6 +162,8 @@ export interface Settings {
    * time" location and a permanent notification.
    */
   learnFromMovements: boolean;
+  /** Put the services' keys in the automatic copy, in plain text (off by default). */
+  keysInBackup: boolean;
 }
 
 export type TransitSort = 'best' | 'walk' | 'changes';
@@ -205,6 +207,7 @@ export const DEFAULT_SETTINGS: Settings = {
   transitAvoid: [],
   paceLearning: true,
   learnFromMovements: false,
+  keysInBackup: false,
 };
 
 /**

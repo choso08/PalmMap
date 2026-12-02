@@ -25,7 +25,7 @@ and not you.
 | Live buses of other operators (Rome, Prague, Helsinki, Kraków, Bucharest…; GTFS-RT) | Each operator, or the open proxy it publishes through (busone.app for several Italian ones) | Nothing but the request: the whole fleet's positions come back, filtered on the phone | Transport map, only over that operator's area, only with its timetable downloaded |
 | Weather at the destination (Open-Meteo) | Open-Meteo | The destination rounded to about 1 km, and the hour | A route with route hints on |
 | Fuel prices (DGEG) | Direção-Geral de Energia e Geologia | The list of stations (nothing about you), then the id of the station whose card is open | A fuel station's card opened in Portugal, or planning fuel stops on a long drive (then the whole list of prices for the car's fuel) |
-| Services with your own key (Tankerkönig, Open Charge Map, Mapillary) | Tankerkönig (Germany), Open Charge Map, Mapillary (Meta) | **The key you typed**, which identifies your account to that service only; with it, the point of a fuel or charging station card, the route's line or points for planning stops, or the point tapped and the area in view with street view on | Only once you have entered a key in Settings, and only for that service's feature. Nothing is asked without a key |
+| Services with your own key (Tankerkönig, Open Charge Map, Mapillary) | Tankerkönig (Germany), Open Charge Map, Mapillary (Meta) | **The key you typed**, which identifies your account to that service only; with it, the point of a fuel or charging station card, the route's line or points for planning stops, or the point tapped and the area in view with street view on | Only once you have entered a key in Settings, and only for that service's feature; when a key is saved, one small request at a fixed public point (Berlin or Lisbon) to check it works. Nothing is asked without a key |
 | Photos and street view (Wikimedia, Wikidata, Panoramax) | Wikimedia, Panoramax | The business's photo name, or a point near the place; with street view on, the coverage squares of the area in view and the point tapped | Opening a card, using street view |
 | OpenStreetMap notes | OSM Foundation | Your report's text and the place, **anonymously** | Only when you press Send on "Report" |
 | Updates, maps and timetables (GitHub) | GitHub | That a copy of PalmMap is checking | At start (at most every 15 min), and downloads you start |
@@ -42,7 +42,10 @@ pace, the downloaded maps and timetables, and the last crash's message.
 
 **Keys for services with an account** (only if you type one in Settings): sealed with the same
 Keystore encryption as the learnt places where the phone has it, never in the automatic copy,
-and each one sent only to its own service. Clearing the field deletes it.
+and each one sent only to its own service. Clearing the field deletes it. Two ways to take them to another device, both your choice: a QR code / text shown in
+Settings (not encrypted: whoever sees it has the keys; as a link to the web version, the keys
+are after `#`, which the browser never sends to GitHub), and a switch that puts them, as plain
+text, in the automatic copy (off by default).
 
 **Automatic copy** (off until you pick a folder): writes those settings and places, as plain
 text, to a file in the folder **you** choose, so they survive uninstalling. If you pick a

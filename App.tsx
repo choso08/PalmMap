@@ -61,6 +61,7 @@ import { PlaceSheet } from './src/components/PlaceSheet';
 import { StreetViewSheet } from './src/components/StreetViewSheet';
 import { pictureById, pictureNear, type StreetPicture } from './src/services/streetView';
 import { hasMapillary } from './src/services/mapillary';
+import { keepAccountKeys, readTransfer } from './src/services/accountKeys';
 import { RoutePanel } from './src/components/RoutePanel';
 import { SearchBar } from './src/components/SearchBar';
 import { SettingsSheet } from './src/components/SettingsSheet';
@@ -111,6 +112,7 @@ import {
   CAR_REACHED_M,
   WALK_DETOUR,
   WALK_SPEED_MS,
+  ON_WEB,
 } from './src/services/config';
 import { forgetParkedCar, parkCar, parkedCarNow, useParkedCar } from './src/services/parkedCar';
 import { rainAround, type RainAt } from './src/services/weather';
@@ -815,6 +817,22 @@ function PalmMap() {
   useEffect(() => {
     setTransitWhen(LEAVE_NOW);
   }, [destination]);
+
+  /*
+    The web version opened from another device's key code (a QR scanned with
+    an iPhone's camera): the keys after `#chaves=` are offered, then the
+    fragment is taken out of the address so a reload asks nothing again.
+  */
+  useEffect(() => {
+    if (!ON_WEB || typeof window === 'undefined' || !window.location.hash.includes('chaves=')) {
+      return;
+    }
+    const given = readTransfer(window.location.hash);
+    window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    if (given && window.confirm(t().settings.transferAsk(Object.keys(given).length))) {
+      void keepAccountKeys(given).catch(() => undefined);
+    }
+  }, []);
 
   // A tap on "update downloaded — Install" opens the installer (`updateNotice.ts`).
   useEffect(() => listenForUpdateNotice(), []);

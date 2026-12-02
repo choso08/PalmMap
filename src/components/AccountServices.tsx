@@ -1,15 +1,20 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Linking, Platform, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
 import { Collapsible } from './Collapsible';
+import { QrCode } from './QrCode';
+import { checkAccountKey, type KeyCheck } from '../services/accountCheck';
 import {
   ACCOUNT_SERVICES,
+  keepAccountKeys,
+  readTransfer,
   setAccountKey,
+  transferLink,
   useAccountKey,
   type AccountService,
 } from '../services/accountKeys';
-import { useT, useTheme } from '../settings';
+import { useSettings, useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 
 /**
@@ -44,7 +49,104 @@ export function AccountServices({ forceOpen }: { forceOpen: boolean }) {
           ))}
         </Collapsible>
       ))}
+      <KeysTransfer />
     </>
+  );
+}
+
+/**
+ * The keys to another device (author, 2 December 2026): a QR code and the
+ * same text to share, and a box to paste one from elsewhere; and, on
+ * Android, whether the automatic copy carries them.
+ */
+function KeysTransfer() {
+  const theme = useTheme();
+  const s = useT().settings;
+  const { settings, update } = useSettings();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const [link, setLink] = useState<string | null>(null);
+  const [shown, setShown] = useState(false);
+  const [pasted, setPasted] = useState('');
+  const [note, setNote] = useState<string | null>(null);
+
+  const show = async () => {
+    if (shown) {
+      setShown(false);
+      setLink(null);
+      return;
+    }
+    const made = await transferLink();
+    setNote(made ? null : s.transferNone);
+    setLink(made);
+    setShown(made != null);
+  };
+
+  const keep = async () => {
+    const given = readTransfer(pasted);
+    if (!given) {
+      setNote(s.transferInvalid);
+      return;
+    }
+    try {
+      const count = await keepAccountKeys(given);
+      setPasted('');
+      setNote(s.transferDone(count));
+    } catch {
+      setNote(s.accountNotSaved);
+    }
+  };
+
+  return (
+    <View style={styles.transfer}>
+      <Text style={styles.name}>{s.transferTitle}</Text>
+      <Pressable onPress={() => void show()} hitSlop={6}>
+        <Text style={styles.link}>{shown ? s.transferHide : s.transferShow}</Text>
+      </Pressable>
+      {shown && link ? (
+        <>
+          <QrCode value={link} />
+          <Text style={styles.what}>{s.transferHint}</Text>
+          <Pressable
+            onPress={() => {
+              Share.share({ message: link }).catch(() => Alert.alert(s.transferTitle, link));
+            }}
+            hitSlop={6}
+          >
+            <Text style={styles.link}>{s.transferShare}</Text>
+          </Pressable>
+        </>
+      ) : null}
+      <View style={styles.field}>
+        <TextInput
+          style={styles.input}
+          value={pasted}
+          onChangeText={setPasted}
+          placeholder={s.transferPaste}
+          placeholderTextColor={theme.textMuted}
+          autoCapitalize="none"
+          autoCorrect={false}
+          spellCheck={false}
+        />
+        <Pressable onPress={() => void keep()} hitSlop={8} accessibilityRole="button">
+          <Text style={styles.link}>{s.transferImport}</Text>
+        </Pressable>
+      </View>
+      {note ? <Text style={styles.what}>{note}</Text> : null}
+      {/* The automatic copy is an Android thing (`backup.ts`). */}
+      {Platform.OS !== 'web' ? (
+        <View style={styles.switchRow}>
+          <View style={styles.switchText}>
+            <Text style={styles.name}>{s.keysInBackup}</Text>
+            <Text style={styles.what}>{s.keysInBackupHint}</Text>
+          </View>
+          <Switch
+            value={settings.keysInBackup}
+            onValueChange={(next) => update('keysInBackup', next)}
+            trackColor={{ true: theme.accent, false: theme.border }}
+          />
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -65,6 +167,28 @@ function ServiceKey({ service }: { service: AccountService }) {
   useEffect(() => {
     setDraft(stored ?? '');
   }, [stored]);
+  /*
+    Each saved key is tried with its service right away, so a key copied
+    wrong says so here instead of the feature silently doing nothing.
+  */
+  const [check, setCheck] = useState<KeyCheck | 'checking' | null>(null);
+  const [checkRun, setCheckRun] = useState(0);
+  useEffect(() => {
+    if (!stored) {
+      setCheck(null);
+      return;
+    }
+    let cancelled = false;
+    setCheck('checking');
+    void checkAccountKey(service.id, stored).then((result) => {
+      if (!cancelled) {
+        setCheck(result);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [stored, service.id, checkRun]);
 
   const [failed, setFailed] = useState(false);
   const save = (text = draft) => {
@@ -91,7 +215,7 @@ function ServiceKey({ service }: { service: AccountService }) {
     <View style={styles.service}>
       <View style={styles.titleRow}>
         <Text style={styles.name}>{NAMES[service.id]}</Text>
-        {stored ? <MaterialCommunityIcons name="check-circle" size={16} color={theme.open} /> : null}
+        {check === 'ok' ? <MaterialCommunityIcons name="check-circle" size={16} color={theme.open} /> : null}
       </View>
       <Text style={styles.what}>{s.accountServices[service.id]}</Text>
       <View style={styles.field}>
@@ -119,6 +243,24 @@ function ServiceKey({ service }: { service: AccountService }) {
         </Pressable>
       </View>
       {failed ? <Text style={styles.failed}>{s.accountNotSaved}</Text> : null}
+      {check ? (
+        <View style={styles.checkRow}>
+          <Text style={check === 'refused' ? styles.failed : check === 'ok' ? styles.okText : styles.what}>
+            {check === 'checking'
+              ? s.keyChecking
+              : check === 'ok'
+                ? s.keyOk
+                : check === 'refused'
+                  ? s.keyRefused
+                  : s.keyUnknown}
+          </Text>
+          {check === 'unknown' || check === 'refused' ? (
+            <Pressable onPress={() => setCheckRun((n) => n + 1)} hitSlop={6}>
+              <Text style={styles.link}>{s.keyRecheck}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
       <Pressable onPress={() => void Linking.openURL(service.signupUrl).catch(() => undefined)} hitSlop={6}>
         <Text style={styles.link}>{s.accountSignup}</Text>
       </Pressable>
@@ -163,9 +305,33 @@ function makeStyles(theme: Theme) {
       fontSize: 14,
       color: theme.text,
     },
+    checkRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: 10,
+    },
+    okText: {
+      fontSize: 13,
+      color: theme.open,
+    },
     failed: {
       fontSize: 13,
       color: theme.danger,
+    },
+    transfer: {
+      paddingVertical: 12,
+      gap: 8,
+    },
+    switchRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 10,
+      marginTop: 6,
+    },
+    switchText: {
+      flex: 1,
+      gap: 2,
     },
     link: {
       fontSize: 13,

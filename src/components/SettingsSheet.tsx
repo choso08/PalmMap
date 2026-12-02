@@ -232,6 +232,8 @@ export function SettingsSheet({
         s.accounts,
         s.accountsAll,
         s.requestService,
+        s.transferTitle,
+        s.keysInBackup,
         'Tankerkönig',
         'Mapillary',
         'Open Charge Map',

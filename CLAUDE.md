@@ -986,6 +986,20 @@ environment cannot reach.
     computer and the manifest's `any` icons are now rounded with transparent corners
     (`icon-round-*`); the iPhone keeps its full square (`icon-180`), Android its maskable one.
     A shortcut pinned before keeps its old icon until pinned again.
+- **Keys checked, and taken to another device** (author, 2 December 2026: "no way to know if
+  the keys work", and "doing it all for every device is annoying" — chose both ways; not seen
+  on a phone). Each saved key is tried at once (`services/accountCheck.ts`, `checkAccountKey`:
+  Tankerkönig's `ok`, Open Charge Map's and Mapillary's 401/403 at a fixed public point) and
+  the field says "Chave aceite", "O serviço recusou esta chave" or "Não foi possível verificar
+  agora" (with "Verificar de novo"); the tick beside the name means accepted, not just saved.
+  **Transfer**: `transferLink` gives `https://choso08.github.io/PalmMap/#chaves=PMK1.<base64url
+  JSON>`, shown as a QR code (`QrCode.tsx`, `qrcode-generator` drawn with plain views, black on
+  white) and shared as text; the web version reads the fragment on opening, asks, keeps them
+  and clears the address; the app takes the link or code pasted (`readTransfer`,
+  `keepAccountKeys`, each value checked to be a short printable line). **Automatic copy**:
+  `keysInBackup` (off) puts them in `PalmMap-copia.json` as plain text under
+  `palmmap.chavesServicos.copia` (the sealed store would be unreadable on another phone);
+  restoring seals them afresh. In `PRIVACY.md`.
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
 - **Built in 7.0.75** (2 December): fuel and charging stops on long drives, the services with
   an account (Tankerkönig, Open Charge Map, Mapillary) and the code review's fixes after them.

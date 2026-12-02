@@ -164,3 +164,77 @@ export async function resealAccountKeys(): Promise<void> {
     await save().catch(() => undefined);
   }
 }
+
+/**
+ * Passing the keys to another device (author, 2 December 2026: "doing it all
+ * for every device is a bit annoying"): every key in one text, shown as a
+ * QR code and as text to copy. The text is a link to the web version with the
+ * keys after `#` — a fragment never leaves the browser, so GitHub's server
+ * does not see it — so scanning it with an iPhone's camera opens the web
+ * version, which offers to keep them; the Android app takes the same text
+ * pasted. **Not encrypted**: whoever sees the code has the keys, which the
+ * screen says.
+ */
+const TRANSFER_PREFIX = 'PMK1.';
+const TRANSFER_URL = 'https://choso08.github.io/PalmMap/#chaves=';
+
+function toBase64Url(text: string): string {
+  const bytes = unescape(encodeURIComponent(text));
+  return btoa(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function fromBase64Url(code: string): string {
+  const padded = code.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((code.length + 3) % 4);
+  return decodeURIComponent(escape(atob(padded)));
+}
+
+/** Every key now, by service (for the transfer and the automatic copy). */
+export async function allAccountKeys(): Promise<Partial<Record<AccountServiceId, string>>> {
+  await load();
+  return { ...keys };
+}
+
+/** The transfer link for every key, or null when there are none. */
+export async function transferLink(): Promise<string | null> {
+  const all = await allAccountKeys();
+  if (Object.keys(all).length === 0) {
+    return null;
+  }
+  return TRANSFER_URL + TRANSFER_PREFIX + toBase64Url(JSON.stringify(all));
+}
+
+/** The keys in a transfer text (the link, or the code alone), or null if it is not one. */
+export function readTransfer(text: string): Partial<Record<AccountServiceId, string>> | null {
+  const at = text.indexOf(TRANSFER_PREFIX);
+  if (at < 0) {
+    return null;
+  }
+  try {
+    const code = text.slice(at + TRANSFER_PREFIX.length).trim().split(/[\s&]/)[0];
+    const parsed = JSON.parse(fromBase64Url(code)) as Record<string, unknown>;
+    const out: Partial<Record<AccountServiceId, string>> = {};
+    for (const service of ACCOUNT_SERVICES) {
+      const value = parsed[service.id];
+      // A key is a short line of printable characters: anything else is not one.
+      if (typeof value === 'string' && /^[\x21-\x7E]{4,300}$/.test(value.trim())) {
+        out[service.id] = value.trim();
+      }
+    }
+    return Object.keys(out).length > 0 ? out : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Keeps the keys given (each one sealed as when typed). Returns how many. */
+export async function keepAccountKeys(given: Partial<Record<AccountServiceId, string>>): Promise<number> {
+  let count = 0;
+  for (const service of ACCOUNT_SERVICES) {
+    const value = given[service.id];
+    if (value) {
+      await setAccountKey(service.id, value);
+      count += 1;
+    }
+  }
+  return count;
+}
