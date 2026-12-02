@@ -212,24 +212,26 @@ export function SettingsSheet({
       cameras: has(nav, s.cameras, s.camerasHint),
       tolls: has(nav, s.tolls, s.tollsHint),
       speed: has(nav, s.speed, s.speedNote),
-      battery: has(nav, s.batterySaver, s.batterySaverHint),
-      mobileMaps: has(s.dataUsage, s.mapsOnMobileData),
+      // On the web the browser decides how often the GPS is read, and there
+      // are no country maps to refresh.
+      battery: !ON_WEB && has(nav, s.batterySaver, s.batterySaverHint),
+      mobileMaps: !ON_WEB && has(s.dataUsage, s.mapsOnMobileData),
       notices: has(
         s.notifications,
-        s.notifyDirections,
-        s.notifyGetOff,
-        s.notifyParking,
-        s.notifyUpdates,
+        ...(ON_WEB ? [] : [s.notifyDirections, s.notifyGetOff, s.notifyParking, s.notifyUpdates]),
         s.suggestOnOpen,
         s.routeHints,
         s.forgetTrips(0),
       ),
       storage: has(s.dataUsage, s.storage),
-      backup: has(s.dataUsage, s.backup, s.backupRestore, s.backupChoose),
+      // A folder kept across reinstalls is an Android thing; the browser keeps
+      // its own storage.
+      backup: !ON_WEB && has(s.dataUsage, s.backup, s.backupRestore, s.backupChoose),
       feedback: has(s.about, s.feedback, s.feedbackPlaceholder),
       donate: DONATE_URL !== '' && has(s.about, s.donate, s.donateHint),
       recents: has(s.general, s.recents, s.forgetRecents),
-      updates: has(s.about, s.updates),
+      // The web version updates itself when the page is opened.
+      updates: !ON_WEB && has(s.about, s.updates),
       about: has(s.about, s.aboutText, 'OpenStreetMap', 'OSRM', 'Overpass'),
     };
     return {
@@ -541,7 +543,8 @@ export function SettingsSheet({
                       </Pressable>
                     </>
                   ) : null}
-                  <LearningSettings onShowPlace={onShowPlace} />
+                  {/* Learning needs the Keystore vault and background GPS: Android only. */}
+                  {ON_WEB ? null : <LearningSettings onShowPlace={onShowPlace} />}
                 </>
               ) : null}
               {show.voice ? (
@@ -653,10 +656,15 @@ export function SettingsSheet({
             <Collapsible title={s.notifications} icon="bell-outline" forceOpen={show.searching}>
               {(
                 [
-                  ['notifyDirections', s.notifyDirections],
-                  ['notifyGetOff', s.notifyGetOff],
-                  ['notifyParking', s.notifyParking],
-                  ['notifyUpdates', s.notifyUpdates],
+                  // No notifications on the web: only the two that are not.
+                  ...(ON_WEB
+                    ? []
+                    : ([
+                        ['notifyDirections', s.notifyDirections],
+                        ['notifyGetOff', s.notifyGetOff],
+                        ['notifyParking', s.notifyParking],
+                        ['notifyUpdates', s.notifyUpdates],
+                      ] as const)),
                   ['suggestOnOpen', s.suggestOnOpen],
                   ['routeHints', s.routeHints],
                 ] as const
@@ -770,7 +778,9 @@ export function SettingsSheet({
               {show.storage ? (
                 <>
                   <Text style={styles.sectionTitle}>{s.storage}</Text>
-                  <Text style={styles.note}>{s.storageUsed(storage.maps, storage.timetables)}</Text>
+                  <Text style={styles.note}>
+                    {ON_WEB ? s.storageUsedWeb(storage.timetables) : s.storageUsed(storage.maps, storage.timetables)}
+                  </Text>
                 </>
               ) : null}
             </Collapsible>

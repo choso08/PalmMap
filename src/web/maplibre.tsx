@@ -82,6 +82,30 @@ function viewState(map: maplibregl.Map, userInteraction: boolean) {
 
 // --- Map -------------------------------------------------------------------
 
+/**
+ * The credits as a small "i" that opens only when tapped. MapLibre GL JS's own
+ * compact control opens itself on a phone-width screen whenever its text goes
+ * from empty to something — at start, on each map type change — and a long
+ * block of credits covered the bottom of the map (author's photo, December
+ * 2026). The tap still opens and closes it.
+ */
+function quietAttribution(): maplibregl.AttributionControl {
+  const control = new maplibregl.AttributionControl({ compact: true });
+  const inner = control as unknown as { _updateCompact: () => void; _container?: HTMLElement };
+  const update = inner._updateCompact;
+  inner._updateCompact = () => {
+    const box = inner._container;
+    const wasCompact = box?.classList.contains('maplibregl-compact') ?? false;
+    update();
+    // Collapsed is "open" without the show class, as its own toggle leaves it.
+    if (box && !wasCompact && box.classList.contains('maplibregl-compact-show')) {
+      box.classList.remove('maplibregl-compact-show');
+      box.setAttribute('open', '');
+    }
+  };
+  return control;
+}
+
 export const Map = forwardRef<any, any>(function Map(props, ref) {
   const holder = useRef<HTMLDivElement | null>(null);
   const [map, setMap] = useState<maplibregl.Map | null>(null);
@@ -120,12 +144,15 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     const created = new maplibregl.Map({
       container: holder.current,
       style: props.mapStyle,
-      attributionControl: props.attribution === false ? false : { compact: true },
+      attributionControl: false,
       center: [-9.14, 38.72],
       zoom: 12,
       dragRotate: true,
       pitchWithRotate: false,
     });
+    if (props.attribution !== false) {
+      created.addControl(quietAttribution(), 'bottom-right');
+    }
     let interacting = false;
     created.on('movestart', (e: any) => {
       interacting = !!e.originalEvent;

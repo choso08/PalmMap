@@ -659,6 +659,7 @@ export const pt = {
     backupChange: 'Mudar pasta',
     backupRestore: 'Restaurar uma cópia',
     storageUsed: (maps: number, timetables: number) => `Mapas ${maps} MB, horários ${timetables} MB`,
+    storageUsedWeb: (timetables: number) => `Horários ${timetables} MB`,
 
     updateTitle: 'Há uma versão nova',
     installUnfinished: 'A instalação não terminou',

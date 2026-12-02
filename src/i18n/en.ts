@@ -621,6 +621,7 @@ export const en: typeof pt = {
     backupChange: 'Change folder',
     backupRestore: 'Restore a copy',
     storageUsed: (maps: number, timetables: number) => `Maps ${maps} MB, timetables ${timetables} MB`,
+    storageUsedWeb: (timetables: number) => `Timetables ${timetables} MB`,
 
     installUnfinished: 'The install did not finish',
     updateTitle: 'A new version is out',

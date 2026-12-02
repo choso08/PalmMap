@@ -821,7 +821,13 @@ environment cannot reach.
   (`UA_HEADERS`: it is a forbidden header and made every request a preflight). **Not on web:
   country maps** (each Release file is up to a gigabyte, and Pages holds 1 GB in all;
   hidden in Settings), the native modules (voice recogniser, compass, downloads manager,
-  vault — so no learning, trip notification), notifications. The timetables (v2 only,
+  vault — so no learning, trip notification), notifications. **Settings on web hide what does
+  not apply** (author, 2 December 2026): country maps, battery saver, maps on mobile data,
+  the automatic copy, updates, learning and the four notification switches (`!ON_WEB` in
+  `show`); storage lists the timetables only. **The credits stay a small "i"**
+  (`quietAttribution` in `src/web/maplibre.tsx`): MapLibre GL JS's compact control opened
+  itself on a phone-width screen whenever its text went from empty to something (start, map
+  type change), and a block of credits covered the map (author's photo). The timetables (v2 only,
   ~190 MB) are copied at each publish; re-publish after the monthly timetables run.
 - **No GPS in the background after learning is off** (author's photo of the system's "this
   app is accessing your location" notice, 1 December 2026; not seen on a phone). Once "Allow
@@ -1798,7 +1804,7 @@ in one place instead of spread through the code.
   | `bikeType` | Road, normal or BTT — chosen in the route panel when cycling (see the Valhalla rules) |
   | `showPlacesOnMap` | Show businesses on the map by themselves |
   | `voiceGuidance` | Read instructions aloud while navigating |
-  | `mapType` | Drawn map, satellite, transport or satellite + bus — **remembered between sessions** |
+  | `mapType` | Drawn map, satellite, transport or satellite + bus — **remembered between sessions**; **satellite + bus by default** since December 2026 (author's request; switched once on existing installs, `palmmap.satelliteBusPorDefeito`) |
   | `satelliteDetail` | Normal (Sentinel-2) or high (DGT orthophotos in Portugal, IGN's PNOA in Spain) — **high by default** since November 2026 (author's request; switched once on existing phones, `palmmap.satelliteAltaPorDefeito`) |
   | `speedCameraAlerts` | Warn about cameras on the route |
   | `speedLimitAlerts` | Warn when over the road's limit — **off by default** (author's request) |

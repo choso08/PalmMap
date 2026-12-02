@@ -172,7 +172,8 @@ export const DEFAULT_SETTINGS: Settings = {
   bikeType: 'normal',
   showPlacesOnMap: true,
   voiceGuidance: true,
-  mapType: 'map',
+  // Satellite with the live buses and stops on top (author's choice, December 2026).
+  mapType: 'satelliteTransit',
   satelliteDetail: 'alta',
   speedCameraAlerts: true,
   speedLimitAlerts: false,
@@ -247,6 +248,8 @@ export const APPEARANCE_MODES: { id: AppearanceMode; icon: string }[] = [
 const STORAGE_KEY = 'palmmap.settings';
 /** Marks that high satellite detail was switched on once, as the new default. */
 const SATELLITE_HIGH_KEY = 'palmmap.satelliteAltaPorDefeito';
+/** Marks the one-time switch to Satellite + bus (December 2026), as above. */
+const SATELLITE_BUS_KEY = 'palmmap.satelliteBusPorDefeito';
 
 /**
  * The pace the person really travels at, per travel mode.
@@ -334,6 +337,13 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
         if (!highDefaultApplied) {
           void AsyncStorage.setItem(SATELLITE_HIGH_KEY, '1').catch(() => undefined);
         }
+        // Satellite + bus became the default (author's request, December
+        // 2026): every install had a type stored, so it is switched once, and
+        // the marker keeps a later choice.
+        const busDefaultApplied = await AsyncStorage.getItem(SATELLITE_BUS_KEY);
+        if (!busDefaultApplied) {
+          void AsyncStorage.setItem(SATELLITE_BUS_KEY, '1').catch(() => undefined);
+        }
         if (stored) {
           const merged: Settings = {
             // Merged with the defaults in case the app gained new settings since
@@ -362,8 +372,16 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
               ? JSON.parse(stored).bikeType
               : DEFAULT_SETTINGS.bikeType,
           };
+          let changed = false;
           if (!highDefaultApplied && merged.satelliteDetail !== 'alta') {
             merged.satelliteDetail = 'alta';
+            changed = true;
+          }
+          if (!busDefaultApplied && merged.mapType !== 'satelliteTransit') {
+            merged.mapType = 'satelliteTransit';
+            changed = true;
+          }
+          if (changed) {
             void AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(merged)).catch(() => undefined);
           }
           setSettings(merged);
