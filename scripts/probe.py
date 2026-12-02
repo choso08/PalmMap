@@ -3152,6 +3152,65 @@ def fuel_dgeg_detail():
         except Exception as e:  # noqa: BLE001
             print("  FAIL", url, e)
 
+def ev_prices():
+    """Open sources of electric charging prices in Portugal (author, 2 December
+    2026: "and the price of electricity?"). Mobi.E (the public network) and its
+    National Access Point feed, Open Charge Map, OSM charging stations with a
+    price tag, and OMIE's day-ahead market price. Status, size, a sample."""
+    import gzip
+    import json as _json
+
+    def get(url, accept="application/json", n=1500):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": accept,
+                                                   "Accept-Encoding": "gzip"})
+        try:
+            with urllib.request.urlopen(req, timeout=90) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip":
+                    body = gzip.decompress(body)
+                hdr = {k: v for k, v in r.headers.items()
+                       if k.lower() in ("content-type", "cache-control", "access-control-allow-origin")}
+                print(f"  {r.status} {len(body)} B {hdr}")
+                print("  ", body[:n].decode("utf-8", "replace").replace("\n", " "))
+                return body
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code}: {e.read()[:300]!r}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+    section("Mobi.E NAP: chargers")
+    for url in ("https://pgm.mobie.pt/integration/nap/evChargers",
+                "https://pgm.mobie.pt/integration/nap/evChargersTariffs",
+                "https://pgm.mobie.pt/integration/nap/tariffs"):
+        print(" ", url)
+        b = get(url)
+        if b:
+            try:
+                d = _json.loads(b)
+                if isinstance(d, list):
+                    print("   items:", len(d), "keys:", sorted(d[0].keys()) if d and isinstance(d[0], dict) else "")
+                elif isinstance(d, dict):
+                    print("   top keys:", list(d.keys())[:20])
+            except Exception as e:  # noqa: BLE001
+                print("   not JSON", e)
+    section("Portugal NAP (IMT) catalogue: charging")
+    get("https://nap-portugal.imt-ip.pt/nap/rest/api/datasets?q=carregamento", n=800)
+    section("Mobi.E site map data")
+    get("https://www.mobie.pt/redemobie/encontrar-posto", accept="text/html", n=300)
+    section("Open Charge Map (no key)")
+    get("https://api.openchargemap.io/v3/poi/?output=json&countrycode=PT&maxresults=2&compact=true", n=1200)
+    section("OSM: charging stations in Portugal, with charge/fee tags")
+    q = ('[out:json][timeout:90];area["ISO3166-1"="PT"][admin_level=2]->.a;'
+         'nwr[amenity=charging_station](area.a)->.c;.c out count;'
+         'nwr.c[charge]->.p;.p out count;.p out tags 5;')
+    get("https://overpass-api.de/api/interpreter?data=" + urllib.parse.quote(q), n=2500)
+    section("OMIE day-ahead price, today (Portugal)")
+    import datetime as _dt
+    d = _dt.date.today()
+    get(f"https://www.omie.es/es/file-download?parents%5B0%5D=marginalpdbcpt&filename=marginalpdbcpt_{d:%Y%m%d}.1",
+        accept="text/plain", n=700)
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
