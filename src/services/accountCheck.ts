@@ -23,7 +23,23 @@ function fromStatus(error: unknown): KeyCheck {
   return status === 400 || status === 401 || status === 403 ? 'refused' : 'unknown';
 }
 
-export async function checkAccountKey(id: AccountServiceId, key: string): Promise<KeyCheck> {
+/** Answers kept for the session: opening the list again asks nothing. */
+const known = new Map<string, KeyCheck>();
+
+export async function checkAccountKey(id: AccountServiceId, key: string, again = false): Promise<KeyCheck> {
+  const id_key = `${id} ${key}`;
+  const kept = known.get(id_key);
+  if (kept && !again) {
+    return kept;
+  }
+  const result = await ask(id, key);
+  if (result !== 'unknown') {
+    known.set(id_key, result);
+  }
+  return result;
+}
+
+async function ask(id: AccountServiceId, key: string): Promise<KeyCheck> {
   try {
     switch (id) {
       case 'tankerkoenig': {

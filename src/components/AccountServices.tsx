@@ -180,7 +180,7 @@ function ServiceKey({ service }: { service: AccountService }) {
     }
     let cancelled = false;
     setCheck('checking');
-    void checkAccountKey(service.id, stored).then((result) => {
+    void checkAccountKey(service.id, stored, checkRun > 0).then((result) => {
       if (!cancelled) {
         setCheck(result);
       }
