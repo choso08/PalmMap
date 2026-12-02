@@ -3334,17 +3334,6 @@ def fuel_europe():
         section(name)
         get(url)
 
-if __name__ == "__main__":
-    import sys
-    steps = (arrivals, vehicles, light_rail, satellite, mts)
-    if len(sys.argv) > 1:
-        steps = [globals()[n] for n in sys.argv[1:]]
-    for step in steps:
-        try:
-            step()
-        except Exception as e:  # noqa: BLE001
-            print("FAILED", step.__name__, e)
-
 
 def account_services():
     """The three services with a person's own key (December 2026): each sign-up
@@ -3384,3 +3373,15 @@ def account_services():
     get("https://graph.mapillary.com/images?fields=id&bbox=-9.14,38.71,-9.13,38.72&limit=2&access_token=MLY|0|0")
     section("Mapillary tiles, made-up token")
     get("https://tiles.mapillary.com/maps/vtp/mly1_public/2/14/7966/6200?access_token=MLY|0|0", 200)
+
+
+if __name__ == "__main__":
+    import sys
+    steps = (arrivals, vehicles, light_rail, satellite, mts)
+    if len(sys.argv) > 1:
+        steps = [globals()[n] for n in sys.argv[1:]]
+    for step in steps:
+        try:
+            step()
+        except Exception as e:  # noqa: BLE001
+            print("FAILED", step.__name__, e)
