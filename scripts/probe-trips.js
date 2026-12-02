@@ -45,6 +45,20 @@ Module._load = function (pedido, ...resto) {
       Platform: { OS: 'android' },
     };
   }
+  // Downloads' bookkeeping (`systemDownload.ts`, imported by the timetables):
+  // a memory store, and no native modules.
+  if (pedido === '@react-native-async-storage/async-storage') {
+    const kept = new Map();
+    const store = {
+      getItem: async (k) => (kept.has(k) ? kept.get(k) : null),
+      setItem: async (k, v) => void kept.set(k, v),
+      removeItem: async (k) => void kept.delete(k),
+    };
+    return { __esModule: true, default: store, ...store };
+  }
+  if (pedido === 'expo') {
+    return { requireOptionalNativeModule: () => null };
+  }
   if (pedido === 'expo-network') {
     return { getNetworkStateAsync: async () => ({ type: 'NONE' }), NetworkStateType: { WIFI: 'WIFI' } };
   }
