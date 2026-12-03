@@ -322,13 +322,15 @@ export const VEHICLES_IDLE_MS = 90 * 1000;
  * reports about every 30 s and the list changes about every 15–20 s
  * (`sondar: vehicles_pace`), so asking faster mostly brings the same list:
  * 15 s normally, 10 s while a bus's panel is open or a trip's bus is on the
- * map (one is watching that one), 45 s with the map untouched for
- * `VEHICLES_IDLE_MS`. Between asks the buses are carried on by the drawing
- * (`useAdvancingVehicles`).
+ * map (one is watching that one), 30 s with the map untouched for
+ * `VEHICLES_IDLE_MS` — a bus's own pace, so a map watched without a touch is
+ * at most one report behind (it was 45 s, and a newer position sat unasked:
+ * author's report, December 2026). A touch, a bus's panel or a trip brings
+ * the faster pace back at once (`vehiclesKick` in `App.tsx`).
  */
 export const VEHICLES_EVERY_MS = 15_000;
 export const VEHICLES_WATCHING_MS = 10_000;
-export const VEHICLES_IDLE_EVERY_MS = 45_000;
+export const VEHICLES_IDLE_EVERY_MS = 30_000;
 
 /**
  * From which zoom every stop in view is drawn on the transport map, ready to

@@ -1361,6 +1361,14 @@ function PalmMap() {
     learningPaused,
     learnPace,
   ]);
+  /** Brings the next live-bus ask to the pace that applies now (see the loop). */
+  const vehiclesKick = useRef<() => void>(() => undefined);
+  // A bus's panel opening, or a trip starting: the watching pace from now.
+  useEffect(() => {
+    if (selectedVehicleId || guiding) {
+      vehiclesKick.current();
+    }
+  }, [selectedVehicleId, guiding]);
   /** A full-screen sheet hides the map: nothing on it needs refreshing. */
   const mapCovered =
     settingsVisible || nearbyVisible || alertsVisible || savedVisible || directionsVisible || stepsVisible;
@@ -1369,12 +1377,16 @@ function PalmMap() {
   useEffect(() => {
     // Offline, live positions cannot come: the buses go, rather than standing
     // frozen where they were (author's request).
+    // A bus's panel open keeps its bus coming, zoomed out or panned away from
+    // its operator's area too: the panel said "position from 40 s ago" while
+    // a newer one waited, and only its refresh button asked (author's report,
+    // December 2026).
+    const watching = selectedVehicleId !== null;
     if (
       !isTransitMap(settings.mapType) ||
       !settings.showVehicles ||
-      !vehicleZoomOk ||
       !online ||
-      vehicleOperators === ''
+      (!watching && (!vehicleZoomOk || vehicleOperators === ''))
     ) {
       setVehicles([]);
       return;
@@ -1389,14 +1401,25 @@ function PalmMap() {
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const which = operatorsFromKey(vehicleOperators);
+    // The view's operators, and always the open bus's own.
+    const whichNow = () => {
+      const open = selectedVehicleRef.current;
+      return open
+        ? { ...operatorsFromKey(vehicleOperators), [operatorOfId(open)]: true }
+        : operatorsFromKey(vehicleOperators);
+    };
 
     // Automatic (`VEHICLES_EVERY_MS`): faster while one bus is being watched.
     const every = () =>
       selectedVehicleRef.current || guidingRef.current ? VEHICLES_WATCHING_MS : VEHICLES_EVERY_MS;
     let nextDelay = every();
+    let lastAsk = 0;
+    let asking = false;
     const carregar = async () => {
+      asking = true;
+      lastAsk = Date.now();
       try {
+        const which = whichNow();
         const lista = await liveVehicles(which);
         if (!cancelled) {
           // A bus that missed this list stays a while (`mergeVehicles`).
@@ -1409,6 +1432,7 @@ function PalmMap() {
         // the last answer (which repeated every 3 s while the service failed).
         nextDelay = every();
       }
+      asking = false;
       if (cancelled) {
         return;
       }
@@ -1427,10 +1451,27 @@ function PalmMap() {
       );
     };
 
+    // **Someone looks again** (author's report, December 2026: a newer position
+    // was there, and only the panel's refresh brought it): the wait chosen at
+    // the last ask — 45 s with the map left still — went on after a bus's
+    // panel opened, a trip began or the map was touched. Now each of those
+    // brings the next ask to the pace that applies now, counted from the last.
+    vehiclesKick.current = () => {
+      if (cancelled || asking) {
+        return;
+      }
+      const due = Math.max(0, lastAsk + every() - Date.now());
+      if (timer) {
+        clearTimeout(timer);
+      }
+      timer = setTimeout(() => void carregar(), due);
+    };
+
     void carregar();
 
     return () => {
       cancelled = true;
+      vehiclesKick.current = () => undefined;
       if (timer) {
         clearTimeout(timer);
       }
@@ -1443,6 +1484,9 @@ function PalmMap() {
     online,
     mapCovered,
     vehicleOperators,
+    // Only whether one is open: the loop restarts on opening and closing,
+    // not for each bus tapped (the kick and `whichNow` cover a change).
+    selectedVehicleId !== null,
   ]);
 
   /** Visible area of the map, updated when the map stops moving. */
@@ -2395,7 +2439,12 @@ function PalmMap() {
       const areas = vehicleAreas(bounds);
       const areasKey = operatorsKey(areas);
       setVehicleOperators((atual) => (atual === areasKey ? atual : areasKey));
+      // A touch after the map was left still: back to the normal pace now.
+      const wasIdle = Date.now() - lastMapMove.current > VEHICLES_IDLE_MS;
       lastMapMove.current = Date.now();
+      if (wasIdle) {
+        vehiclesKick.current();
+      }
 
       // The middle of the map, rounded to about a hundred metres. It tells the
       // stops and stations where to look — rounded because the list does not
