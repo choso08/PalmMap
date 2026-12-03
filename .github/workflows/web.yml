@@ -58,7 +58,7 @@ jobs:
       - name: Screenshots
         run: |
           npm i --no-save playwright
-          npx playwright install --with-deps chromium
+          npx playwright install --with-deps chromium webkit
           mkdir -p /tmp/site && cp -r dist-web /tmp/site/PalmMap
           (cd /tmp/site && python3 -m http.server 8080 >/dev/null 2>&1 &)
           sleep 2
