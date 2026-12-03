@@ -3,7 +3,7 @@ import { PANORAMAX_URL, STREET_VIEW_TAP_M, STREET_VIEW_TIMEOUT_MS, USER_AGENT, U
 import type { Coordinates } from '../types/geo';
 import type { PanoramaxPictureFeature, PanoramaxPicturesResponse } from '../types/photos';
 import { distanceMeters } from '../utils/geometry';
-import { mapillaryById, mapillaryCandidates } from './mapillary';
+import { hasMapillary, mapillaryById, mapillaryCandidates } from './mapillary';
 
 /**
  * Street view from Panoramax, the open street-level photo service (OSM France
@@ -86,6 +86,18 @@ const SAME_SPOT_M = 20;
  */
 const datesFor = new Map<string, StreetPicture[]>();
 
+/**
+ * At the place last tapped, the picture each service would show (its newest at
+ * the spot, else its nearest), by the id of the picture opened: the viewer's
+ * Panoramax / Mapillary switch.
+ */
+const sourcesFor = new Map<string, Partial<Record<StreetPicture['source'], StreetPicture>>>();
+
+/** The pictures of each service at the place a picture was opened for. */
+export function picturesBySource(id: string): Partial<Record<StreetPicture['source'], StreetPicture>> {
+  return sourcesFor.get(id) ?? {};
+}
+
 /** The dates to choose from at the place a picture was opened for (empty: just one). */
 export function otherDates(id: string): StreetPicture[] {
   return datesFor.get(id) ?? [];
@@ -106,10 +118,17 @@ export function monthOf(p: StreetPicture): string {
  * the nearest spot the newest; the older ones stay as dates to choose from
  * (`otherDates`).
  */
-export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): Promise<StreetPicture | null> {
+export async function pictureNear(
+  at: Coordinates,
+  radius = STREET_VIEW_TAP_M,
+  source: 'both' | 'panoramax' | 'mapillary' = 'both',
+): Promise<StreetPicture | null> {
+  // Mapillary alone needs the person's key; without it Panoramax is asked.
+  const askOpen = source !== 'mapillary' || !hasMapillary();
+  const askMapillary = source !== 'panoramax';
   const [open, mapillary] = await Promise.all([
-    panoramaxCandidates(at, radius).catch((error) => error as Error),
-    mapillaryCandidates(at, radius).catch(() => [] as StreetPicture[]),
+    askOpen ? panoramaxCandidates(at, radius).catch((error) => error as Error) : Promise.resolve([] as StreetPicture[]),
+    askMapillary ? mapillaryCandidates(at, radius).catch(() => [] as StreetPicture[]) : Promise.resolve([] as StreetPicture[]),
   ]);
   if (open instanceof Error && mapillary.length === 0) {
     throw open;
@@ -142,6 +161,24 @@ export async function pictureNear(at: Coordinates, radius = STREET_VIEW_TAP_M): 
   dates.sort(newest);
   if (dates.length > 1) {
     datesFor.set(chosen.id, dates);
+  }
+  // Each service's own picture for this place, for the viewer's switch.
+  const bySource: Partial<Record<StreetPicture['source'], StreetPicture>> = { [chosen.source]: chosen };
+  for (const kind of ['panoramax', 'mapillary'] as const) {
+    if (kind === chosen.source) {
+      continue;
+    }
+    const mine = all.filter((c) => c.p.source === kind);
+    if (mine.length === 0) {
+      continue;
+    }
+    const closest = Math.min(...mine.map((c) => c.d));
+    const there = mine.filter((c) => c.d <= closest + SAME_SPOT_M).map((c) => c.p);
+    there.sort(newest);
+    bySource[kind] = there[0];
+  }
+  if (Object.keys(bySource).length > 1) {
+    sourcesFor.set(chosen.id, bySource);
   }
   return chosen;
 }

@@ -60,6 +60,8 @@ import { MapView, type MapViewRef } from './src/components/MapView';
 import { NavigationPanel } from './src/components/NavigationPanel';
 import { PlaceSheet } from './src/components/PlaceSheet';
 import { StreetViewSheet } from './src/components/StreetViewSheet';
+import { MapContextMenu, type MapMenuAction } from './src/components/MapContextMenu';
+import { KeyboardHelp } from './src/components/KeyboardHelp';
 import { pictureById, pictureNear, type StreetPicture } from './src/services/streetView';
 import { hasMapillary } from './src/services/mapillary';
 import { keepAccountKeys, readTransfer } from './src/services/accountKeys';
@@ -431,6 +433,9 @@ function PalmMap() {
   const wide = useWideScreen();
   const styles = useMemo(() => makeStyles(theme, insets, wide), [theme, insets, wide]);
   const { settings, update, loaded: settingsLoaded } = useSettings();
+  /** The settings now, for callbacks made once (street view's source). */
+  const settingsRef = useRef(settings);
+  settingsRef.current = settings;
   const { learnPace, pace: learntPace } = useLearnedPace();
 
   const mapRef = useRef<MapViewRef>(null);
@@ -651,6 +656,12 @@ function PalmMap() {
    */
   const [choosingStop, setChoosingStop] = useState(false);
   const [stopSearchRequest, setStopSearchRequest] = useState(0);
+  /** "/" on a computer's keyboard: the search takes the cursor (web). */
+  const [searchFocusAsk, setSearchFocusAsk] = useState(0);
+  /** The map's right-click menu (web), where it was opened; null: closed. */
+  const [mapMenu, setMapMenu] = useState<{ coordinates: Coordinates; x: number; y: number } | null>(null);
+  /** The keyboard shortcuts list (web, "?"). */
+  const [keysHelpVisible, setKeysHelpVisible] = useState(false);
   // Closing the search without choosing gives up on the stop. The search hands
   // a choice over (`onSelect`, which reads `choosingStop` from its render)
   // right after saying it closed, so resetting here loses nothing.
@@ -1097,6 +1108,34 @@ function PalmMap() {
   streetViewRef.current = streetViewOn;
   const [streetPicture, setStreetPicture] = useState<StreetPicture | null>(null);
   const streetAsk = useRef(0);
+  /**
+   * A point on the map as a place to go to or from: a saved place's name
+   * within `PIN_SAVED_M`, else its street and number (at most 4 s waiting for
+   * the address, then the coordinates) — never "Point on the map" when an
+   * address can be had, and never the business there (`addressOf`).
+   */
+  const namedPoint = useCallback(async (coordinates: Coordinates): Promise<Place> => {
+    const saved = savedNear(coordinates, PIN_SAVED_M, favouritesRef.current);
+    const place: Place = {
+      id: -Date.now(),
+      name: saved?.name ?? t().search.mapPoint,
+      address:
+        saved?.place.address ||
+        `${coordinates.latitude.toFixed(5)}, ${coordinates.longitude.toFixed(5)}`,
+      coordinates,
+    };
+    if (saved) {
+      return place;
+    }
+    const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), 4000));
+    const found = await Promise.race([reverseGeocode(coordinates).catch(() => null), timeout]);
+    if (!found) {
+      return place;
+    }
+    const { title, rest } = addressOf(found);
+    return { ...place, name: title || place.name, address: rest || place.address };
+  }, []);
+
   const showStreetPicture = useCallback((asked: Promise<StreetPicture | null>) => {
     const token = ++streetAsk.current;
     asked
@@ -1124,7 +1163,7 @@ function PalmMap() {
         setMeasurePoints((atuais) => [...atuais, at]);
         return;
       }
-      showStreetPicture(pictureNear(at));
+      showStreetPicture(pictureNear(at, undefined, settingsRef.current.streetViewSource));
     },
     [showStreetPicture],
   );
@@ -4205,6 +4244,128 @@ function PalmMap() {
     return () => sub.remove();
   }, []);
 
+  const closeMapMenu = useCallback(() => setMapMenu(null), []);
+  const closeKeysHelp = useCallback(() => setKeysHelpVisible(false), []);
+
+  /** What a line of the map's right-click menu does (web). */
+  const handleMapMenu = useCallback(
+    (action: MapMenuAction, at: Coordinates) => {
+      switch (action) {
+        case 'copy': {
+          const text = `${at.latitude.toFixed(5)}, ${at.longitude.toFixed(5)}`;
+          void navigator.clipboard
+            ?.writeText(text)
+            .then(() => showToast(t().mapMenu.copied))
+            .catch(() => undefined);
+          break;
+        }
+        case 'whatsHere':
+          handleDropPin(at);
+          break;
+        case 'directionsFrom':
+          // The Directions screen opens with this point as the start, the
+          // point named as soon as its address comes.
+          void namedPoint(at).then((from) => {
+            setRouteOrigin(from);
+            setDirectionsVisible(true);
+          });
+          break;
+        case 'directionsTo':
+          void namedPoint(at).then((to) => {
+            setRouteOrigin(null);
+            handleSearchSelect(to);
+          });
+          break;
+        case 'streetView':
+          showStreetPicture(pictureNear(at, undefined, settingsRef.current.streetViewSource));
+          break;
+        case 'measure':
+          setMeasuring(true);
+          setMeasurePoints([at]);
+          break;
+      }
+    },
+    [handleDropPin, handleSearchSelect, namedPoint, showStreetPicture],
+  );
+
+  /**
+   * Keyboard shortcuts on a computer (web), as a maps page has: "/" searches,
+   * Esc closes what is on top (as Android's back), + and − zoom, D
+   * directions, M map type and layers, G my location, S saved, T transit, ?
+   * the list. Letters do nothing while typing, with a modifier held, or under
+   * a full-screen sheet (a dialog on the page: its own Esc closes it).
+   */
+  const keyActions = useRef<(key: string) => boolean>(() => false);
+  keyActions.current = (key: string) => {
+    const covered = typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null;
+    if (key === 'Escape') {
+      return !covered && backRef.current();
+    }
+    if (covered || navigating) {
+      return false;
+    }
+    switch (key) {
+      case '/':
+        setSearchFocusAsk((n) => n + 1);
+        return true;
+      case '+':
+      case '=':
+        mapRef.current?.zoomBy(1);
+        return true;
+      case '-':
+      case '_':
+        mapRef.current?.zoomBy(-1);
+        return true;
+      case 'd':
+      case 'D':
+        setDirectionsVisible(true);
+        return true;
+      case 'm':
+      case 'M':
+        setLayersVisible(true);
+        return true;
+      case 'g':
+      case 'G':
+        handleLocatePress();
+        return true;
+      case 's':
+      case 'S':
+        setSavedVisible(true);
+        return true;
+      case 't':
+      case 'T':
+        setNearbyVisible(true);
+        return true;
+      case '?':
+        setKeysHelpVisible(true);
+        return true;
+      default:
+        return false;
+    }
+  };
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') {
+      return;
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const typing =
+        !!target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+      // While typing only Esc counts: it closes the search.
+      if (typing && e.key !== 'Escape') {
+        return;
+      }
+      if (keyActions.current(e.key)) {
+        e.preventDefault();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, []);
+
   /**
    * How long to the open card's place in the chosen travel mode, for its
    * directions button ("🚗 12 min"), as Maps does: one light OSRM request when
@@ -4556,6 +4717,11 @@ function PalmMap() {
           }
         }}
         onDropPin={handleDropPin}
+        onContextMenu={
+          navigating || (guiding && !guideMinimised)
+            ? undefined
+            : (coordinates, x, y) => setMapMenu({ coordinates, x, y })
+        }
         onTapEmpty={handleTapEmpty}
         streetView={streetViewOn}
         onStreetViewPress={handleStreetViewAt}
@@ -4642,7 +4808,7 @@ function PalmMap() {
               setRouteOrigin(null);
               handleSearchSelect(place);
             }}
-            focusRequest={stopSearchRequest}
+            focusRequest={stopSearchRequest + searchFocusAsk}
             placeholder={choosingStop && destination ? t().search.stopPlaceholder : undefined}
             onFocusChange={handleSearchFocusChange}
             blurRequest={searchBlurRequest}
@@ -5239,6 +5405,9 @@ function PalmMap() {
           updateAvailable={updateInfo !== null}
         />
       ) : null}
+
+      <MapContextMenu at={mapMenu} onAction={handleMapMenu} onClose={closeMapMenu} />
+      <KeyboardHelp visible={keysHelpVisible} onClose={closeKeysHelp} />
 
       <StreetViewSheet
         picture={streetPicture}

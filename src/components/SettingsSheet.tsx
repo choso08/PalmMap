@@ -38,6 +38,7 @@ import {
   CAR_RANGES_KM,
   LANGUAGES,
   SATELLITE_DETAILS,
+  STREET_VIEW_SOURCES,
   TRAILS_LAYERS,
   TRAVEL_MODES,
   useLanguage,
@@ -46,6 +47,7 @@ import {
   useT,
   useTheme,
 } from '../settings';
+import { useAccountKey } from '../services/accountKeys';
 import type { Theme } from '../theme';
 import { formatFactor } from '../utils/format';
 import { hasRegionVoice } from '../utils/voice';
@@ -159,6 +161,7 @@ export function SettingsSheet({
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const { settings, update } = useSettings();
+  const mapillaryKey = useAccountKey('mapillary');
   const strings = useT();
   const s = strings.settings;
   const { pace, forgetPace } = useLearnedPace();
@@ -207,9 +210,11 @@ export function SettingsSheet({
       satellite: has(s.dataUsage, s.satelliteDetail, ...Object.values(s.satelliteDetails)),
       places: has(s.map, s.showPlaces),
       trails: has(s.map, s.trails, ...Object.values(s.trailsModes)),
+      streetViewSource: has(s.map, s.streetViewSource, ...Object.values(s.streetViewSources)),
       vehicles: has(s.dataUsage, s.transit, s.showVehicles, s.showVehiclesCost),
       offline: has(s.offlineMaps, s.offlineMapsNote, s.requestMap),
-      schedules: has(s.transit, s.schedules),
+      // On the web timetables are fetched when needed, never kept: no list.
+      schedules: !ON_WEB && has(s.transit, s.schedules),
       voice: has(nav, s.voice),
       limit: has(nav, s.speedLimit),
       cameras: has(nav, s.cameras, s.camerasHint),
@@ -227,7 +232,8 @@ export function SettingsSheet({
         s.routeHints,
         s.forgetTrips(0),
       ),
-      storage: has(s.dataUsage, s.storage),
+      // Nothing is stored on the web (maps and timetables are online).
+      storage: !ON_WEB && has(s.dataUsage, s.storage),
       accounts: has(
         s.accounts,
         s.accountsAll,
@@ -254,7 +260,7 @@ export function SettingsSheet({
       ...result,
       searching: q.length > 0 || onlyNavigation,
       general: result.language || result.appearance || result.recents,
-      mapSection: result.places || result.trails,
+      mapSection: result.places || result.trails || result.streetViewSource,
       transit: result.schedules,
       data: result.vehicles || result.satellite || result.mobileMaps || result.storage || result.backup,
       noticesSection: result.notices,
@@ -498,6 +504,20 @@ export function SettingsSheet({
                 styles={styles}
                 theme={theme}
               />
+            </>
+          ) : null}
+          {show.streetViewSource ? (
+            <>
+              <Text style={styles.sectionTitle}>{s.streetViewSource}</Text>
+              <ChoiceRow
+                options={mapillaryKey ? STREET_VIEW_SOURCES : STREET_VIEW_SOURCES.filter((o) => o.id === 'panoramax')}
+                label={(id) => s.streetViewSources[id]}
+                value={mapillaryKey ? settings.streetViewSource : 'panoramax'}
+                onChange={(id) => update('streetViewSource', id)}
+                styles={styles}
+                theme={theme}
+              />
+              {!mapillaryKey ? <Text style={styles.sectionHint}>{s.streetViewNeedsKey}</Text> : null}
             </>
           ) : null}
             </Collapsible>
@@ -839,7 +859,7 @@ export function SettingsSheet({
                 <>
                   <Text style={styles.sectionTitle}>{s.storage}</Text>
                   <Text style={styles.note}>
-                    {ON_WEB ? s.storageUsedWeb(storage.timetables) : s.storageUsed(storage.maps, storage.timetables)}
+                    {s.storageUsed(storage.maps, storage.timetables)}
                   </Text>
                 </>
               ) : null}

@@ -82,8 +82,25 @@ const BASE_URL = ON_WEB
   ? besidePage('horarios').replace(/\/$/, '')
   : 'https://github.com/choso08/PalmMap/releases/download/horarios';
 
-/** Where the downloaded timetables are kept. */
-const FOLDER = new Directory(Paths.document, 'horarios');
+/**
+ * Where the downloaded timetables are kept. On the web, in memory only
+ * (`Paths.cache`, author: "on the web downloads make no sense, it only works
+ * online"): a timetable is fetched from beside the page when a plan or the
+ * transport map needs it, and the browser's own cache keeps the file.
+ */
+const FOLDER = new Directory(ON_WEB ? Paths.cache : Paths.document, 'horarios');
+
+// Copies an earlier web version stored in the page's lasting storage.
+if (ON_WEB) {
+  try {
+    const old = new Directory(Paths.document, 'horarios');
+    if (old.exists) {
+      old.delete();
+    }
+  } catch {
+    // Nothing kept, or nothing to do.
+  }
+}
 
 /** Error with a readable message, so the screen can show something useful. */
 export class ScheduleError extends Error {}
@@ -1619,7 +1636,9 @@ export async function ensureFeedsFor(point: Coordinates): Promise<boolean> {
         // The lighter v2 file replaces a v1 one already on the phone — Carris
         // Metropolitana too: 3 MB instead of 27, and the reason for the change.
         const upgrade = !!old && !!info.ficheiro2 && !old.ficheiro2;
-        if (info.naApp === false && !upgrade) {
+        // On the web nothing is "downloaded": every covering timetable is
+        // fetched from beside the page when needed, whatever its size.
+        if (info.naApp === false && !upgrade && !ON_WEB) {
           continue;
         }
         const needed =
@@ -1627,7 +1646,7 @@ export async function ensureFeedsFor(point: Coordinates): Promise<boolean> {
         if (!needed) {
           continue;
         }
-        if (feedSize(info) > AUTO_FEED_MAX_BYTES) {
+        if (feedSize(info) > AUTO_FEED_MAX_BYTES && !ON_WEB) {
           big.push(info);
           continue;
         }

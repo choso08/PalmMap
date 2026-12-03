@@ -29,7 +29,7 @@ import {
   type Ref,
 } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Animated, AppState, Easing, type NativeSyntheticEvent, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, AppState, Easing, type NativeSyntheticEvent, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { useInternetReachable } from '../services/network';
 import { ScaleBar, type ScaleBarRef } from './ScaleBar';
@@ -207,6 +207,11 @@ interface MapViewProps {
   /** Called on a long press anywhere on the map. */
   onDropPin: (coordinates: Coordinates) => void;
   /**
+   * Web only: a right click, with where on the map and on the screen. Given,
+   * it replaces the long press a right click otherwise is.
+   */
+  onContextMenu?: (at: Coordinates, x: number, y: number) => void;
+  /**
    * Called on a single tap on the map, away from any pin.
    *
    * It carries the coordinates because the measuring tape needs them — for the
@@ -347,6 +352,8 @@ export interface MapViewRef {
   overview: () => void;
   /** Frames these points above the bottom panel (a searched line's way). */
   frame: (points: Coordinates[]) => void;
+  /** Zooms in (+1) or out (-1) around the middle: the keyboard on a computer. */
+  zoomBy: (delta: number) => void;
 }
 
 /**
@@ -470,6 +477,7 @@ export function MapView({
   onParkedCarPress,
   lastView = null,
   onDropPin,
+  onContextMenu,
   onTapEmpty,
   streetView = false,
   onStreetViewPress,
@@ -844,6 +852,12 @@ export function MapView({
         padding: { top: 160, right: 40, bottom: bottomInsetRef.current + 40, left: 40 },
         duration: 700,
       });
+    },
+    zoomBy: (delta: number) => {
+      void mapRef.current
+        ?.getZoom()
+        .then((zoom) => cameraRef.current?.zoomTo(Math.max(1, Math.min(20, zoom + delta)), { duration: 250 }))
+        .catch(() => undefined);
     },
   }));
 
@@ -1262,6 +1276,15 @@ export function MapView({
         onTapEmpty({ latitude, longitude });
       }}
       onLongPress={handleLongPress}
+      {...(Platform.OS === 'web' && onContextMenu
+        ? {
+            onContextMenu: (event: NativeSyntheticEvent<PressEvent>) => {
+              const [longitude, latitude] = event.nativeEvent.lngLat;
+              const [x, y] = (event.nativeEvent as unknown as { point: [number, number] }).point;
+              onContextMenu({ latitude, longitude }, x, y);
+            },
+          }
+        : {})}
     >
       <Camera
         // Recreating the camera is what ties it to the position again after the
@@ -1325,7 +1348,7 @@ export function MapView({
         picture there, older dates in the viewer. Over the map, under our pins
         and route. Only what is on screen is asked, like any tile.
       */}
-      {streetView ? (
+      {streetView && (settings.streetViewSource !== 'mapillary' || !mapillaryToken) ? (
         <VectorSource
           id="panoramax"
           tiles={[PANORAMAX_TILES]}
@@ -1358,7 +1381,7 @@ export function MapView({
         (Settings, services with an account). The same tap opens the nearest
         picture of either.
       */}
-      {streetView && mapillaryToken ? (
+      {streetView && mapillaryToken && settings.streetViewSource !== 'panoramax' ? (
         <VectorSource
           // A new token is a new source: the native one keeps its first URL.
           key={mapillaryToken}

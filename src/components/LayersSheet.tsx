@@ -4,7 +4,8 @@ import { Animated, Modal, Pressable, StyleSheet, Switch, Text, View } from 'reac
 import { useSwipeToClose } from '../useSwipeToClose';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
-import { MAP_TYPES, TRAILS_LAYERS, useSettings, useT, useTheme, type MapType } from '../settings';
+import { useAccountKey } from '../services/accountKeys';
+import { MAP_TYPES, STREET_VIEW_SOURCES, TRAILS_LAYERS, useSettings, useT, useTheme, type MapType } from '../settings';
 import type { Theme } from '../theme';
 
 interface Props {
@@ -32,6 +33,8 @@ export function LayersSheet({ visible, onClose, onMeasure, streetView, onStreetV
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const { settings, update } = useSettings();
+  /** Mapillary's pictures need the person's own key (Settings, services with an account). */
+  const mapillaryKey = useAccountKey('mapillary');
 
   const choose = (type: MapType) => {
     update('mapType', type);
@@ -120,6 +123,36 @@ export function LayersSheet({ visible, onClose, onMeasure, streetView, onStreetV
             trackColor={{ true: theme.accent, false: theme.border }}
           />
         </View>
+
+        {(
+          <>
+            <View style={styles.chips}>
+              {STREET_VIEW_SOURCES.map((source) => {
+                const on = settings.streetViewSource === source.id;
+                const locked = source.id !== 'panoramax' && !mapillaryKey;
+                return (
+                  <Pressable
+                    key={source.id}
+                    style={[styles.chip, on && styles.chipOn, locked && styles.chipLocked]}
+                    onPress={() => update('streetViewSource', source.id)}
+                    accessibilityState={{ selected: on, disabled: locked }}
+                    disabled={locked}
+                  >
+                    <MaterialCommunityIcons
+                      name={source.icon as never}
+                      size={16}
+                      color={on ? theme.accent : theme.textMuted}
+                    />
+                    <Text style={[styles.chipText, on && styles.chipTextOn]}>
+                      {strings.settings.streetViewSources[source.id]}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {!mapillaryKey ? <Text style={styles.chipsHint}>{strings.settings.streetViewNeedsKey}</Text> : null}
+          </>
+        )}
 
         <View style={styles.row}>
           <MaterialCommunityIcons name="sign-direction" size={22} color={theme.text} />
@@ -278,6 +311,15 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     chipTextOn: {
       color: theme.accent,
       fontWeight: '700',
+    },
+    chipLocked: { opacity: 0.45 },
+    chipsHint: {
+      paddingLeft: 36,
+      paddingRight: 16,
+      marginTop: -4,
+      marginBottom: 8,
+      color: theme.textMuted,
+      fontSize: 12,
     },
     rowHint: {
       fontSize: 12,

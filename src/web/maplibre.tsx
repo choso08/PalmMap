@@ -253,7 +253,17 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       const ll = created.unproject([x, y]);
       propsRef.current.onLongPress?.(nativeEvent({ lngLat: [ll.lng, ll.lat], point: [x, y] }));
     };
-    created.on('contextmenu', (e) => longPress(e.point.x, e.point.y));
+    // With a mouse, a right click opens the page's own menu when it gives one
+    // (`onContextMenu`, as Google Maps on a computer); else it is a long press.
+    created.on('contextmenu', (e) => {
+      const handler = propsRef.current.onContextMenu;
+      if (handler) {
+        e.originalEvent.preventDefault();
+        handler(nativeEvent({ lngLat: [e.lngLat.lng, e.lngLat.lat], point: [e.point.x, e.point.y] }));
+        return;
+      }
+      longPress(e.point.x, e.point.y);
+    });
     let hold: ReturnType<typeof setTimeout> | null = null;
     created.on('touchstart', (e) => {
       if (e.originalEvent.touches.length !== 1) {

@@ -27,7 +27,7 @@ import { timed } from './perfLog';
 
 /** Lets the screen draw between two pieces of planning. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
-import { TRANSIT_WALK_MAX_M } from './config';
+import { ON_WEB, TRANSIT_WALK_MAX_M } from './config';
 import type { Coordinates } from '../types/geo';
 import type { ScheduleFeedInfo } from '../types/schedule';
 import type { TransitModeGroup, TransitSort } from '../settings';
@@ -243,7 +243,8 @@ async function compute(
         const [w, so, e, n] = info?.bbox ?? [0, 0, 0, 0];
         return c.longitude >= w && c.longitude <= e && c.latitude >= so && c.latitude <= n;
       };
-      if (info && inside(origin) && inside(destination)) {
+      // On the web there is nothing to offer: timetables are fetched as needed.
+      if (info && !ON_WEB && inside(origin) && inside(destination)) {
         offerFeed = info;
       }
       return [];

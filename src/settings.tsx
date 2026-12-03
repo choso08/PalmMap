@@ -73,6 +73,8 @@ export type SatelliteDetail = 'normal' | 'alta';
  * Waymarked Trails drawn over any map type — walking, cycling or BTT.
  */
 export type TrailsLayer = 'off' | 'hiking' | 'cycling' | 'mtb';
+/** Whose street-level pictures street view shows: both, or one (Mapillary needs the person's key). */
+export type StreetViewSource = 'both' | 'panoramax' | 'mapillary';
 
 /** What the car runs on, for stops on long trips (`refuelStops.ts`); `none`: off. */
 export type CarFuel = 'none' | 'diesel' | 'petrol95' | 'petrol98' | 'lpg' | 'electric';
@@ -123,6 +125,12 @@ export interface Settings {
   showVehicles: boolean;
   /** Marked trails over the map (`TRAILS_TILES`, in `MapView.tsx`). */
   trails: TrailsLayer;
+  /**
+   * Street view's pictures: Panoramax's, Mapillary's (with the person's key)
+   * or both — the coverage drawn and the pictures a tap opens (author's
+   * request, December 2026).
+   */
+  streetViewSource: StreetViewSource;
   /**
    * The Notifications group (author's request, November 2026: "don't make the
    * app annoying"): what the app may say by itself. The bells a person taps
@@ -196,6 +204,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showSpeed: true,
   showVehicles: true,
   trails: 'off',
+  streetViewSource: 'both',
   notifyDirections: true,
   notifyGetOff: true,
   notifyParking: true,
@@ -234,6 +243,12 @@ export const TRAILS_LAYERS: { id: TrailsLayer; icon: string }[] = [
   { id: 'hiking', icon: 'hiking' },
   { id: 'cycling', icon: 'bike' },
   { id: 'mtb', icon: 'bike-fast' },
+];
+
+export const STREET_VIEW_SOURCES: { id: StreetViewSource; icon: string }[] = [
+  { id: 'both', icon: 'image-multiple-outline' },
+  { id: 'panoramax', icon: 'panorama-variant-outline' },
+  { id: 'mapillary', icon: 'camera-outline' },
 ];
 
 export const SATELLITE_DETAILS: { id: SatelliteDetail; icon: string }[] = [
@@ -383,6 +398,9 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
             trails: TRAILS_LAYERS.some((l) => l.id === JSON.parse(stored).trails)
               ? JSON.parse(stored).trails
               : DEFAULT_SETTINGS.trails,
+            streetViewSource: STREET_VIEW_SOURCES.some((l) => l.id === JSON.parse(stored).streetViewSource)
+              ? JSON.parse(stored).streetViewSource
+              : DEFAULT_SETTINGS.streetViewSource,
             carFuel: CAR_FUELS.includes(JSON.parse(stored).carFuel)
               ? JSON.parse(stored).carFuel
               : DEFAULT_SETTINGS.carFuel,

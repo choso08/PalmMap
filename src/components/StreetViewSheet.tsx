@@ -5,7 +5,15 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { PanoramaView, type PanoramaEvent, type PanoramaHandle } from './PanoramaView';
 import { PHOTO_HEADERS } from '../services/photos';
-import { monthOf, openPictureNear, otherDates, pictureById, preloadAround, type StreetPicture } from '../services/streetView';
+import {
+  monthOf,
+  openPictureNear,
+  otherDates,
+  pictureById,
+  picturesBySource,
+  preloadAround,
+  type StreetPicture,
+} from '../services/streetView';
 import { useLanguage, useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 import type { Coordinates } from '../types/geo';
@@ -66,6 +74,10 @@ export function StreetViewSheet({ picture, onClose }: Props) {
    */
   const [dates, setDates] = useState<StreetPicture[]>(() => (picture ? otherDates(picture.id) : []));
   const [datesOpen, setDatesOpen] = useState(false);
+  /** Each service's picture at the place tapped, when both have one: the switch. */
+  const [sources, setSources] = useState<Partial<Record<StreetPicture['source'], StreetPicture>>>(() =>
+    picture ? picturesBySource(picture.id) : {},
+  );
 
   const present = (next: StreetPicture) => {
     setShown(next);
@@ -90,6 +102,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
     setFullFor(null);
     setPlain(false);
     setDates(picture ? otherDates(picture.id) : []);
+    setSources(picture ? picturesBySource(picture.id) : {});
     setDatesOpen(false);
     looking.current = null;
     asking.current += 1;
@@ -120,6 +133,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
     setLoading(true);
     setFailed(false);
     setDates([]);
+    setSources({});
     setDatesOpen(false);
     pictureById(id, shown.collection || undefined)
       .then((next) => {
@@ -244,6 +258,10 @@ export function StreetViewSheet({ picture, onClose }: Props) {
       })
     : null;
 
+  // The dates of the service shown: switching service is the switch's job.
+  const shownDates = shown ? dates.filter((d) => d.source === shown.source) : [];
+  const bothSources = !!sources.panoramax && !!sources.mapillary;
+
   const ahead = shown ? shown[facingBack ? 'prev' : 'next'] : null;
   const behind = shown ? shown[facingBack ? 'next' : 'prev'] : null;
 
@@ -266,7 +284,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
           </Pressable>
           <View style={styles.headerTexts}>
             <Text style={styles.title}>{s.title}</Text>
-            {date && dates.length > 1 ? (
+            {date && shownDates.length > 1 ? (
               <Pressable
                 style={styles.dateButton}
                 onPress={() => setDatesOpen((open) => !open)}
@@ -284,6 +302,32 @@ export function StreetViewSheet({ picture, onClose }: Props) {
               <Text style={styles.subtitle}>{s.taken(date)}</Text>
             ) : null}
           </View>
+          {bothSources && shown ? (
+            <View style={styles.sourceSwitch} accessibilityRole="tablist">
+              {(['panoramax', 'mapillary'] as const).map((kind) => {
+                const on = shown.source === kind;
+                return (
+                  <Pressable
+                    key={kind}
+                    style={[styles.sourceTab, on && styles.sourceTabOn]}
+                    onPress={() => {
+                      const other = sources[kind];
+                      if (!on && other) {
+                        setDatesOpen(false);
+                        pickDate(other);
+                      }
+                    }}
+                    accessibilityRole="tab"
+                    accessibilityState={{ selected: on }}
+                  >
+                    <Text style={[styles.sourceText, on && styles.sourceTextOn]}>
+                      {kind === 'panoramax' ? 'Panoramax' : 'Mapillary'}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          ) : null}
           {loading || (shown && fullFor !== shown.id && !failed) ? (
             <ActivityIndicator color={VIEWER.ink} />
           ) : null}
@@ -292,9 +336,9 @@ export function StreetViewSheet({ picture, onClose }: Props) {
           ) : null}
         </View>
 
-        {datesOpen && dates.length > 1 ? (
+        {datesOpen && shownDates.length > 1 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.dates}>
-            {dates.map((d) => {
+            {shownDates.map((d) => {
               const on = shown !== null && monthOf(d) === monthOf(shown);
               return (
                 <Pressable
@@ -400,6 +444,17 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
     dateChipOn: { backgroundColor: theme.accent, borderColor: theme.accent },
     dateText: { color: VIEWER.ink, fontSize: 13 },
     dateTextOn: { color: theme.onAccent, fontWeight: '600' },
+    sourceSwitch: {
+      flexDirection: 'row',
+      borderRadius: 8,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: VIEWER.inkSoft,
+      overflow: 'hidden',
+    },
+    sourceTab: { paddingHorizontal: 10, paddingVertical: 5 },
+    sourceTabOn: { backgroundColor: theme.accent },
+    sourceText: { color: VIEWER.ink, fontSize: 12 },
+    sourceTextOn: { color: theme.onAccent, fontWeight: '600' },
     picture: { flex: 1, justifyContent: 'center' },
     failed: {
       position: 'absolute',
