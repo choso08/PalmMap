@@ -3335,6 +3335,119 @@ def fuel_europe():
         get(url)
 
 
+def fuel_shapes():
+    """The exact answers of the open fuel price services (December 2026), to
+    build on: France (with a distance filter), Austria, Slovenia, Croatia, and
+    Spain and Italy again. One full sample each, the CORS header (the web
+    version needs it), sizes."""
+    import gzip
+    import json as _json
+
+    def get(url, timeout=120, origin=True):
+        headers = {"User-Agent": UA, "Accept": "application/json", "Accept-Encoding": "gzip"}
+        if origin:
+            headers["Origin"] = "https://choso08.github.io"
+        req = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+                raw = len(body)
+                if r.headers.get("Content-Encoding") == "gzip" or body[:2] == b"\x1f\x8b":
+                    body = gzip.decompress(body)
+                print(f"  {r.status} {raw} B wire, {len(body)} B, type={r.headers.get('content-type')} "
+                      f"CORS={r.headers.get('access-control-allow-origin')} cache={r.headers.get('cache-control')}")
+                return body
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code} CORS={e.headers.get('access-control-allow-origin')}: {e.read()[:200]!r}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+    def show(obj, n=1500):
+        print("  ", _json.dumps(obj, ensure_ascii=False)[:n])
+
+    section("France: records within 2 km of Paris Châtelet")
+    url = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+           "prix-des-carburants-en-france-flux-instantane-v2/records?limit=3&where="
+           + urllib.parse.quote("within_distance(geom, geom'POINT(2.347 48.858)', 2km)"))
+    b = get(url)
+    if b:
+        d = _json.loads(b)
+        print("  total", d.get("total_count"))
+        for rec in d.get("results", [])[:2]:
+            show(rec, 2500)
+    section("France: count for a route box (Bordeaux area)")
+    url = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+           "prix-des-carburants-en-france-flux-instantane-v2/records?limit=100&select=id,geom,gazole_prix,sp95_prix,sp98_prix,e10_prix,gplc_prix,gazole_maj&where="
+           + urllib.parse.quote("in_bbox(geom, 44.7, -0.7, 44.9, -0.5)"))
+    b = get(url)
+    if b:
+        d = _json.loads(b)
+        print("  total", d.get("total_count"))
+        show(d.get("results", [])[:2], 800)
+
+    section("Austria: by-address Vienna, diesel")
+    b = get("https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=48.2082&longitude=16.3738&fuelType=DIE&includeClosed=true")
+    if b:
+        d = _json.loads(b)
+        print("  count", len(d))
+        show(d[:2], 2500)
+    section("Austria: types")
+    for ft in ("SUP", "GAS"):
+        b = get(f"https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=48.2082&longitude=16.3738&fuelType={ft}&includeClosed=true")
+        if b:
+            d = _json.loads(b)
+            print(" ", ft, len(d), [x.get("prices") for x in d[:2]])
+
+    section("Slovenia: Ljubljana 3 km")
+    b = get("https://goriva.si/api/v1/search/?position=46.0569,14.5058&radius=3000&franchise=&name=")
+    if b:
+        d = _json.loads(b)
+        print("  keys", list(d.keys()) if isinstance(d, dict) else type(d))
+        show({k: v for k, v in d.items() if k != "results"} if isinstance(d, dict) else None, 400)
+        res = d.get("results", []) if isinstance(d, dict) else []
+        print("  results", len(res))
+        show(res[:2], 2500)
+    section("Slovenia: franchises")
+    b = get("https://goriva.si/api/v1/franchise/")
+    if b:
+        show(_json.loads(b), 1200)
+
+    section("Croatia: data.gz structure")
+    b = get("https://mzoe-gor.hr/data.gz")
+    if b:
+        d = _json.loads(b)
+        print("  top", list(d.keys()) if isinstance(d, dict) else type(d))
+        if isinstance(d, dict):
+            for k, v in d.items():
+                if isinstance(v, list):
+                    print("  ", k, len(v))
+                    show(v[:2], 1500)
+                else:
+                    show({k: v}, 300)
+
+    section("Spain: MITECO full list (again)")
+    b = get("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/", timeout=180)
+    if b:
+        d = _json.loads(b)
+        print("  keys", list(d.keys()))
+        lst = d.get("ListaEESSPrecio", [])
+        print("  stations", len(lst), "fecha", d.get("Fecha"))
+        show(lst[:1], 2500)
+    section("Spain: by province (Madrid 28)")
+    b = get("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/28", timeout=180)
+    if b:
+        d = _json.loads(b)
+        print("  stations", len(d.get("ListaEESSPrecio", [])))
+
+    section("Italy: MIMIT prices / stations CSV head")
+    for url in ("https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv",
+                "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"):
+        b = get(url, timeout=180)
+        if b:
+            print("  ", b[:600].decode("utf-8", "replace"))
+
+
 def account_services():
     """The three services with a person's own key (December 2026): each sign-up
     page answers, and each API refuses a made-up key the way the app expects
