@@ -464,3 +464,37 @@ export function localDoorsNear(
   }
   return out;
 }
+
+/** How far around the view a business named in the search is looked for. */
+const LOCAL_SEARCH_PAD_DEG = 0.05;
+
+/**
+ * Businesses named like the text, from a downloaded country's business file,
+ * around the view — when the search services found nothing or could not be
+ * asked. Every word typed must be in the name, accents and case aside.
+ */
+export function businessesNamed(term: string, view: Bounds | null): Place[] {
+  if (!view) {
+    return [];
+  }
+  const words = plainText(term).split(/\s+/).filter((w) => w.length > 1);
+  if (words.length === 0) {
+    return [];
+  }
+  const around: Bounds = {
+    south: view.south - LOCAL_SEARCH_PAD_DEG,
+    north: view.north + LOCAL_SEARCH_PAD_DEG,
+    west: view.west - LOCAL_SEARCH_PAD_DEG,
+    east: view.east + LOCAL_SEARCH_PAD_DEG,
+  };
+  try {
+    const places = localPlacesInBounds(around, ALL_BUSINESSES, 5000) ?? [];
+    return places.filter((p) => words.every((w) => plainText(p.name).includes(w))).slice(0, 12);
+  } catch {
+    return [];
+  }
+}
+
+function plainText(text: string): string {
+  return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+}

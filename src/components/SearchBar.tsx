@@ -23,6 +23,7 @@ import { LabelIcon } from './LabelIcon';
 import { useParkedCar } from '../services/parkedCar';
 import { SwipeToRemove } from './SwipeToRemove';
 import { searchPlaces } from '../services/nominatim';
+import { businessesNamed } from '../services/localPois';
 import { mark, since } from '../services/perfLog';
 import { listenOnce, voiceAvailable } from '../services/voiceInput';
 import { useTheme, useT } from '../settings';
@@ -120,6 +121,8 @@ export function SearchBar({
   const [results, setResults] = useState<Place[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** The last search finished and found nothing anywhere: say so, not a blank. */
+  const [nothingFound, setNothingFound] = useState(false);
   /** Hidden until known, and for good on a phone without speech recognition. */
   const [hasVoice, setHasVoice] = useState(false);
   useEffect(() => {
@@ -192,6 +195,7 @@ export function SearchBar({
   const runSearch = useCallback(async (term: string) => {
     const searchId = ++latestSearch.current;
 
+    setNothingFound(false);
     if (term.trim().length < 3) {
       setResults([]);
       setLoading(false);
@@ -215,13 +219,19 @@ export function SearchBar({
       );
       // If another search happened meanwhile, this answer does not matter.
       if (searchId === latestSearch.current) {
-        setResults(places);
+        const found = places.length > 0 ? places : businessesNamed(term, getBounds());
+        setResults(found);
+        setNothingFound(found.length === 0);
       }
     } catch (err) {
       if (searchId === latestSearch.current) {
         // The service's message says what failed — network, delay or refusal.
-        setError(err instanceof Error && err.message ? err.message : t().search.failed);
-        setResults([]);
+        // The businesses kept on the phone still answer without the service.
+        const found = businessesNamed(term, getBounds());
+        setResults(found);
+        if (found.length === 0) {
+          setError(err instanceof Error && err.message ? err.message : t().search.failed);
+        }
       }
     } finally {
       if (searchId === latestSearch.current) {
@@ -416,6 +426,9 @@ export function SearchBar({
       </View>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
+      {!error && nothingFound && focused && !loading && query.trim().length >= 3 && lineResults.length === 0 && locais.length === 0 ? (
+        <Text style={styles.error}>{strings.search.noResults}</Text>
+      ) : null}
 
       {/*
         The empty search starts with the places one goes to most, as in Maps:

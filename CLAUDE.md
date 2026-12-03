@@ -1123,6 +1123,14 @@ environment cannot reach.
   - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
     (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
     protection and blockers refuse; the author's picture said "could not open".
+- **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
+  that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
+  end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never
+  together), then the businesses of a downloaded country's file around the view
+  (`businessesNamed`, `localPois.ts`: every word in the name, accents aside), which also answer
+  when both services fail; and the main search and Directions say "Sem resultados." The web
+  version notes map tiles that fail to load in Settings, About (`map tile <source>: …`), after
+  the author's iPad stopped drawing every image tile while WebKit on GitHub drew them all.
 - **Built in 7.0.78** (2 December), with the web: the unfrozen destination planning, "Best" weighing walking more, the review fixes, the WebGL street view, the pin's own icon, the clearer account services, and on the web the SVG icons, the left column and the Mapillary fallback.
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.

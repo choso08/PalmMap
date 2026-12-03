@@ -17,6 +17,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 import { SEARCH_DEBOUNCE_MS } from '../services/config';
 import { SupersededError } from '../services/rateLimit';
 import { searchPlaces } from '../services/nominatim';
+import { businessesNamed } from '../services/localPois';
 import { TRAVEL_MODES, useT, useTheme, type TravelMode } from '../settings';
 import type { Theme } from '../theme';
 import type { Bounds, Place } from '../types/geo';
@@ -108,12 +109,20 @@ export function DirectionsSheet({
       searchPlaces(term, 8, getBounds(), () => id === latest.current)
         .then((found) => {
           if (id === latest.current) {
-            setResults(found);
+            const shown = found.length > 0 ? found : businessesNamed(term, getBounds());
+            setResults(shown);
+            if (shown.length === 0) {
+              setError(strings.search.noResults);
+            }
           }
         })
         .catch((e) => {
           if (id === latest.current && !(e instanceof SupersededError)) {
-            setError(e instanceof Error ? e.message : strings.search.failed);
+            const shown = businessesNamed(term, getBounds());
+            setResults(shown);
+            if (shown.length === 0) {
+              setError(e instanceof Error ? e.message : strings.search.failed);
+            }
           }
         })
         .finally(() => {
@@ -123,7 +132,7 @@ export function DirectionsSheet({
         });
     }, SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [query, getBounds, strings.search.failed]);
+  }, [query, getBounds, strings.search.failed, strings.search.noResults]);
 
   // Saved places and recents matching what is typed: no request, at once.
   const saved = useMemo(() => {

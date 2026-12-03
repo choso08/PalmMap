@@ -195,8 +195,14 @@ async function fetchSearch(
       throw new Error('unexpected response');
     }
     const places = withoutRepeats(response.data.map(toPlace));
-    cache.set(cacheKey, places);
-    return places;
+    if (places.length > 0) {
+      cache.set(cacheKey, places);
+      return places;
+    }
+    // **Nothing found is not the end**: Nominatim matches names strictly, and
+    // a school on the map ("Colégio …" typed in lower case, a word short)
+    // came back empty (author's screenshot, 3 December 2026). Photon reads
+    // the same OpenStreetMap names more loosely. Asked after, never together.
   } catch (error) {
     if (error instanceof SupersededError) {
       throw error;
@@ -213,6 +219,10 @@ async function fetchSearch(
   } catch (error) {
     if (error instanceof SupersededError) {
       throw error;
+    }
+    if (nominatimFailure === undefined) {
+      // Nominatim answered (with nothing) and Photon failed: nothing found.
+      return [];
     }
     // Both failed. The message says what Nominatim answered, since it is the
     // main service — see `searchError`.
