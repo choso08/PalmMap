@@ -33,6 +33,7 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { onUiScale, uiScale } from './uiScale';
+import { event as perfEvent } from '../services/perfLog';
 import { View } from 'react-native';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -213,6 +214,25 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     if (props.attribution !== false) {
       created.addControl(quietAttribution(), 'bottom-right');
     }
+    // A tile that will not load says why in Settings, About (`PerfCard`):
+    // the author's iPad stopped drawing every image tile (3 December 2026)
+    // while the same page in WebKit elsewhere drew them all. Once a minute
+    // per source at most.
+    const tileErrorAt: Record<string, number> = {};
+    created.on('error', (e: any) => {
+      const source: string | undefined = e?.sourceId ?? e?.source?.id;
+      if (!source) {
+        return;
+      }
+      const now = Date.now();
+      if (now - (tileErrorAt[source] ?? 0) < 60000) {
+        return;
+      }
+      tileErrorAt[source] = now;
+      const error = e?.error;
+      const why = error?.status ? `HTTP ${error.status}` : String(error?.message ?? error ?? '?').slice(0, 80);
+      perfEvent(`map tile ${source}: ${why}`);
+    });
     // The centre was kept inside the camera's padding (a panel open below):
     // the remade map takes the same padding, so the view does not shift.
     if (lastView.current?.padding) {

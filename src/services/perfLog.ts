@@ -50,6 +50,11 @@ export function mark(label: string): void {
   push({ at: lastMarkAt, label });
 }
 
+/** Something that happened, without becoming the mark a stall is named after. */
+export function event(label: string): void {
+  push({ at: Date.now(), label });
+}
+
 export function timed<T>(label: string, fn: () => T): T {
   const start = Date.now();
   try {
