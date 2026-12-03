@@ -3448,6 +3448,92 @@ def fuel_shapes():
             print("  ", b[:600].decode("utf-8", "replace"))
 
 
+def fuel_details():
+    """What `fuel_shapes` left open (December 2026): Croatia's fuel kinds,
+    Italy's station columns and fuel names, Slovenia's paging, Austria's
+    radius, France's distance order, Spain once more."""
+    import csv
+    import gzip
+    import io
+    import json as _json
+
+    def get(url, timeout=180):
+        req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json", "Accept-Encoding": "gzip"})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                body = r.read()
+                if r.headers.get("Content-Encoding") == "gzip" or body[:2] == b"\x1f\x8b":
+                    body = gzip.decompress(body)
+                print(f"  {r.status} {len(body)} B")
+                return body
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+    section("Croatia: kinds and types")
+    b = get("https://mzoe-gor.hr/data.gz")
+    if b:
+        d = _json.loads(b)
+        print("  tip", d["tip_gorivas"])
+        print("  vrsta", [(v["id"], v["vrsta_goriva"], v["tip_goriva_id"]) for v in d["vrsta_gorivas"]])
+        names = {}
+        for g in d["gorivos"]:
+            names.setdefault(g["vrsta_goriva_id"], []).append(g["naziv"])
+        for k, v in names.items():
+            print("  kind", k, v[:4])
+        st = d["postajas"][0]
+        print("  obveznik of first", [o["naziv"] for o in d["obvezniks"] if o["id"] == st["obveznik_id"]])
+        print("  stations with prices", sum(1 for p in d["postajas"] if p.get("cjenici")))
+
+    section("Italy: stations header and rows")
+    b = get("https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv")
+    if b:
+        text = b.decode("utf-8", "replace").splitlines()
+        for line in text[:4]:
+            print("  ", line[:300])
+        print("  lines", len(text))
+    b = get("https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv")
+    if b:
+        text = b.decode("utf-8", "replace").splitlines()
+        kinds = {}
+        for line in text[2:]:
+            parts = line.split("|")
+            if len(parts) > 2:
+                kinds[parts[1]] = kinds.get(parts[1], 0) + 1
+        print("  fuels", sorted(kinds.items(), key=lambda kv: -kv[1])[:25])
+
+    section("Slovenia: paging at 25 km")
+    b = get("https://goriva.si/api/v1/search/?position=46.0569,14.5058&radius=25000&franchise=&name=")
+    if b:
+        d = _json.loads(b)
+        print("  count", d.get("count"), "page", len(d.get("results", [])), "next", d.get("next"))
+
+    section("Austria: how far by-address reaches (rural point)")
+    b = get("https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=47.40&longitude=13.20&fuelType=DIE&includeClosed=true")
+    if b:
+        d = _json.loads(b)
+        print("  n", len(d), "distances", [round(x.get("distance", -1), 1) for x in d], "with price", sum(1 for x in d if x.get("prices")))
+
+    section("France: nearest by distance order")
+    url = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+           "prix-des-carburants-en-france-flux-instantane-v2/records?limit=2&select=id,geom,adresse,ville&order_by="
+           + urllib.parse.quote("distance(geom, geom'POINT(2.347 48.858)')")
+           + "&where=" + urllib.parse.quote("within_distance(geom, geom'POINT(2.347 48.858)', 3km)"))
+    b = get(url)
+    if b:
+        print("  ", b[:500])
+
+    section("Spain: once more")
+    b = get("https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/06")
+    if b:
+        d = _json.loads(b)
+        lst = d.get("ListaEESSPrecio", [])
+        print("  stations", len(lst))
+        print("  ", _json.dumps(lst[:1], ensure_ascii=False)[:1500])
+
+
 def account_services():
     """The three services with a person's own key (December 2026): each sign-up
     page answers, and each API refuses a made-up key the way the app expects
