@@ -1137,6 +1137,16 @@ environment cannot reach.
   and everything under the text box was clipped — results, messages, recents. A browser
   stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
   (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
+- **Transport plans wait less** (author, 3 December 2026, after 7.0.83: "transport takes long
+  when it works out the way to the destination"; not seen on a phone). `compute`
+  (`transitPlan.ts`) asked Carris Metropolitana's live arrivals only after the area's
+  timetables and every stored-timetable planner had finished; now `planBusTrips` starts first
+  and is awaited last, so the network answers while the phone plans. In `App.tsx` the
+  destination's door is looked for while the fresh position is asked, not after it, and a
+  fresh position within `SAME_START_M` (60 m) of the one the transport chip planned from
+  keeps that one, so the chip's plan is reused instead of worked out again. The waits are on
+  the performance card (`waited`: `plan: live buses`, `plan: area timetables`,
+  `plan: several changes`, `plan: bus and rail`, `plan: later buses`).
 - **Built in 7.0.78** (2 December), with the web: the unfrozen destination planning, "Best" weighing walking more, the review fixes, the WebGL street view, the pin's own icon, the clearer account services, and on the web the SVG icons, the left column and the Mapillary fallback.
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.

@@ -302,6 +302,12 @@ function carStartFor(from: Coordinates, to: Coordinates): Coordinates | null {
     : null;
 }
 
+/**
+ * A fresh position this near the last one plans transport from the last one:
+ * the plan made for the mode chip is then reused, not worked out again.
+ */
+const SAME_START_M = 60;
+
 /** The parked car as a place, to walk to it or open its card. */
 const PARKED_PLACE_ID = -1;
 function parkedPlace(car: Coordinates): Place {
@@ -2130,13 +2136,20 @@ function PalmMap() {
       // reading is where one was, and its walk to the stop can miss the bus
       // one is about to catch. A fresh one is asked (bounded); a typed origin
       // is used as it is.
+      //
+      // A fresh reading within `SAME_START_M` of the one the chip's plan used
+      // keeps that one, so the plan already worked out (or under way) is reused
+      // instead of planned again from 20 m further on. The door at the
+      // destination is looked for meanwhile, not after the position.
       const from = routeOrigin
         ? Promise.resolve(origem)
         : getBestPosition()
-            .then((fresh) => fresh ?? origem)
+            .then((fresh) =>
+              fresh && distanceMeters(fresh, origem) > SAME_START_M ? fresh : origem,
+            )
             .catch(() => origem);
-      void from
-        .then((start) => arrivalPoint(destination, start).then((alvo) => planTransit(start, alvo, transitWhen)))
+      void Promise.all([from, arrivalPoint(destination, origem)])
+        .then(([start, alvo]) => planTransit(start, alvo, transitWhen))
         .then((plan) => {
           if (cancelled) {
             return;

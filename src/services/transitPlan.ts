@@ -23,7 +23,7 @@ import {
 import { optionsPerKey } from '../utils/tripOptions';
 import { distanceMeters } from '../utils/geometry';
 import { isOnline } from './network';
-import { timed } from './perfLog';
+import { note, timed } from './perfLog';
 
 /** Lets the screen draw between two pieces of planning. */
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
@@ -163,6 +163,17 @@ function unique(trips: TransitTrip[]): TransitTrip[] {
   return kept;
 }
 
+/**
+ * A wait (network, mostly) noted on the performance card when it is long, so a
+ * slow plan says which part was slow. Wall time, not time blocked.
+ */
+function waited<T>(label: string, promise: Promise<T>): Promise<T> {
+  const start = Date.now();
+  const done = () => note(label, Date.now() - start);
+  promise.then(done, done);
+  return promise;
+}
+
 async function compute(
   origin: Coordinates,
   destination: Coordinates,
@@ -178,6 +189,20 @@ async function compute(
         ? Math.max(nowUnix, when.at - ARRIVE_LOOKBACK_S)
         : nowUnix;
   const startDate = new Date(startAt * 1000);
+  // Carris Metropolitana's arrivals are today's: for another day only the
+  // stored timetables answer; offline, they cannot be asked.
+  const today = new Date(nowUnix * 1000).toDateString() === startDate.toDateString();
+
+  // **The live buses are asked first, and waited for last** (author, 3 December
+  // 2026: "transport takes long when it works out the way to the destination").
+  // They are a dozen requests to Carris Metropolitana, mostly waiting on the
+  // network; the stored timetables below are work on the phone. One after the
+  // other, the two waits added up; now the network answers while the phone
+  // works.
+  const busesAsked =
+    today && isOnline() ? waited('plan: live buses', planBusTrips(origin, destination, 5, startAt)) : null;
+  // Handled below; this only keeps an early failure from being "unhandled".
+  busesAsked?.catch(() => undefined);
 
   // The area's timetables (metro, train, Carris de Lisboa…) download by
   // themselves the first time a trip is planned there, as when the transport
@@ -185,7 +210,10 @@ async function compute(
   // Metropolitana has no stops, answered "no stops nearby" (author's photo).
   // Already there, this asks nothing.
   if (isOnline()) {
-    await Promise.all([ensureFeedsFor(origin), ensureFeedsFor(destination)]).catch(() => undefined);
+    await waited(
+      'plan: area timetables',
+      Promise.all([ensureFeedsFor(origin), ensureFeedsFor(destination)]),
+    ).catch(() => undefined);
   }
 
   // The stored timetables first: they answer even with the bus service down.
@@ -205,7 +233,10 @@ async function compute(
       planScheduledTransfers(origin, destination, 4, startDate),
     ).filter((trip) => direct.length < 2 || trip.reachAt < best);
     await breathe();
-    const several = await planScheduledRaptor(origin, destination, startAt).catch(() => []);
+    const several = await waited(
+      'plan: several changes',
+      planScheduledRaptor(origin, destination, startAt),
+    ).catch(() => []);
     stored = [...direct, ...changing, ...several];
   } catch {
     // A broken timetable must not stop the buses from showing.
@@ -284,14 +315,10 @@ async function compute(
       : kept.sort((a, b) => a.reachAt - b.reachAt || b.leaveAt - a.leaveAt);
   };
 
-  // Carris Metropolitana's arrivals are today's: for another day only the
-  // stored timetables answer.
-  //
   // **Offline, only the stored timetables** (author's request): Carris
   // Metropolitana's live arrivals cannot come, and its stored timetable —
   // when downloaded in Settings — answers in their place, like the trains'.
-  const today = new Date(nowUnix * 1000).toDateString() === startDate.toDateString();
-  if (!today || !isOnline()) {
+  if (!busesAsked) {
     let trips = finish(stored);
     if (trips.length === 0) {
       trips = await later();
@@ -309,17 +336,19 @@ async function compute(
   }
 
   try {
-    const buses = await planBusTrips(origin, destination, 5, startAt);
+    const buses = await busesAsked;
     let trips = finish([...(buses ?? []), ...stored]);
     // Few answers: try a live bus with a stored timetable. Only then — each
     // way asks the arrivals of a dozen stops.
     let mixed: TransitTrip[] = [];
     if (trips.length < 2) {
-      mixed = await mixedTrips(origin, destination, startAt).catch(() => []);
+      mixed = await waited('plan: bus and rail', mixedTrips(origin, destination, startAt)).catch(
+        () => [],
+      );
       trips = finish([...(buses ?? []), ...mixed, ...stored]);
     }
     if (trips.length === 0) {
-      trips = await later();
+      trips = await waited('plan: later buses', later());
     }
     return {
       trips,
