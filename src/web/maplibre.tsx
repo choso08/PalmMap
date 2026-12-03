@@ -32,6 +32,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { onUiScale, uiScale } from './uiScale';
 import { View } from 'react-native';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -174,7 +175,11 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       bearing: lastView.current?.bearing ?? 0,
       dragRotate: true,
       pitchWithRotate: false,
+      // The page is zoomed on a big screen (`uiScale`): the canvas gets as
+      // many pixels as it covers, so the map stays sharp.
+      pixelRatio: (window.devicePixelRatio || 1) * uiScale(),
     });
+    const stopScale = onUiScale((s) => created.setPixelRatio((window.devicePixelRatio || 1) * s));
     if (props.attribution !== false) {
       created.addControl(quietAttribution(), 'bottom-right');
     }
@@ -229,6 +234,10 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     });
     created.on('style.load', () => setStyleGen((n) => n + 1));
     created.on('click', (e) => {
+      if (skipClick) {
+        skipClick = false;
+        return;
+      }
       const point: [number, number] = [e.point.x, e.point.y];
       const lngLat: [number, number] = [e.lngLat.lng, e.lngLat.lat];
       // Topmost layer of a source that listens wins, as a native tap does.
@@ -265,6 +274,8 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       longPress(e.point.x, e.point.y);
     });
     let hold: ReturnType<typeof setTimeout> | null = null;
+    /** A mouse long press just dropped a pin: its closing click is not a tap. */
+    let skipClick = false;
     created.on('touchstart', (e) => {
       if (e.originalEvent.touches.length !== 1) {
         return;
@@ -281,9 +292,36 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     created.on('touchend', cancel);
     created.on('touchmove', cancel);
     created.on('movestart', cancel);
+    // A mouse held still on the map does the same as a finger (a right click
+    // opens the menu instead).
+    let mouseAt: { x: number; y: number } | null = null;
+    created.on('mousedown', (e) => {
+      if (e.originalEvent.button !== 0) {
+        return;
+      }
+      const { x, y } = e.point;
+      mouseAt = { x, y };
+      hold = setTimeout(() => {
+        hold = null;
+        // The click that ends this press must not close the pin just dropped.
+        skipClick = true;
+        longPress(x, y);
+      }, 550);
+    });
+    created.on('mousemove', (e) => {
+      if (mouseAt && Math.hypot(e.point.x - mouseAt.x, e.point.y - mouseAt.y) > 6) {
+        mouseAt = null;
+        cancel();
+      }
+    });
+    created.on('mouseup', () => {
+      mouseAt = null;
+      cancel();
+    });
     setMap(created);
     lastStyle.current = propsRef.current.mapStyle;
     return () => {
+      stopScale();
       document.removeEventListener('visibilitychange', checkLost);
       if (remake) {
         clearTimeout(remake);

@@ -12,6 +12,8 @@
  * Touch and pen are left to the browser.
  */
 
+import { uiScale } from './uiScale';
+
 /** The nearest element from `start` up that scrolls sideways and has more to show. */
 function sideScroller(start: EventTarget | null): HTMLElement | null {
   let el = start instanceof Element ? (start as HTMLElement) : null;
@@ -79,7 +81,9 @@ export function installSideScroll(): void {
       return;
     }
     pressed.dragging = true;
-    pressed.row.scrollLeft = pressed.left - dx;
+    // The mouse moves in the screen's pixels; the row scrolls in the page's
+    // (zoomed by `uiScale`).
+    pressed.row.scrollLeft = pressed.left - dx / uiScale();
     pressed.row.style.cursor = 'grabbing';
     e.preventDefault();
   });

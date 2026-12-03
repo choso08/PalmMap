@@ -1061,6 +1061,18 @@ environment cannot reach.
     screenshot at 1440p, the chips cut off in the column): `styles.topRow`, the search in
     the 440 px column (`searchWide`), the chips filling the rest, the layers button after
     them; banners and the open search keep the column; the scale bar goes under the row.
+  - **The app grows with a big screen** (author, 3 December 2026: on a 1440p monitor at 100 %
+    "the UI has to adapt by itself to the machine's resolution"): `src/web/uiScale.ts` zooms
+    the page (CSS `zoom` on the root) by 1 up to a 1600 × 960 window, then with the smaller
+    ratio up to 1.5 (2560 × 1440 at 100 % gives 1.5; at 150 % Windows already scales and it
+    is 1.05); phones and tablets keep 1. React Native for Web is shown `visualViewport`
+    divided by the zoom, so every layout is in the page's units; MapLibre reads the scale
+    itself and draws at `devicePixelRatio × uiScale()`; the sideways mouse drag divides by it.
+    Checked in Chromium at 2560 × 1440 (1 and 1.5) and 1366 × 768.
+  - **The right mouse button drops a pin** and opens a menu beside it (`MapContextMenu`:
+    coordinates to copy, directions from/to, street view, measure); holding the left button
+    drops one too. Keyboard shortcuts (`KeyboardHelp`, `?`): `/` search, Esc back, +/- zoom,
+    D directions, M layers, G locate, S saved, T transit.
   - **A picture refused to WebGL is shown plainly** (`panoramaHtml.ts`): loaded with CORS
     asked and failing, it is loaded again without; if that works the viewer says `cors` and
     the sheet shows it as an `Image` (Mapillary on the web: the author's 2020 picture said

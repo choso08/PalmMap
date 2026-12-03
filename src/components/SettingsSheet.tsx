@@ -19,7 +19,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { forgetCrash, lastCrash, type CrashReport } from '../services/crash';
 import { clearRecents } from '../services/recents';
-import { DONATE_URL, MAP_REQUEST_URL, ON_WEB, SERVICE_REQUEST_URL, WEB_URL } from '../services/config';
+import { DONATE_URL, MAP_REQUEST_URL, FROM_HOME_SCREEN, ON_WEB, SERVICE_REQUEST_URL, WEB_URL } from '../services/config';
 import { AccountServices } from './AccountServices';
 import { Collapsible } from './Collapsible';
 import { LearningSettings } from './LearningSettings';
@@ -29,6 +29,7 @@ import { FeedbackForm } from './FeedbackForm';
 import { OfflineMaps } from './OfflineMaps';
 import { Schedules } from './Schedules';
 import { Updates } from './Updates';
+import { WebVersion } from './WebVersion';
 import { usedBytes as offlineUsedBytes } from '../services/offlineMap';
 import { usedBytes as timetablesUsedBytes } from '../services/schedules';
 import type { UpdateInfo } from '../services/update';
@@ -38,8 +39,6 @@ import {
   CAR_RANGES_KM,
   LANGUAGES,
   SATELLITE_DETAILS,
-  STREET_VIEW_SOURCES,
-  TRAILS_LAYERS,
   TRAVEL_MODES,
   useLanguage,
   useLearnedPace,
@@ -47,7 +46,6 @@ import {
   useT,
   useTheme,
 } from '../settings';
-import { useAccountKey } from '../services/accountKeys';
 import type { Theme } from '../theme';
 import { formatFactor } from '../utils/format';
 import { hasRegionVoice } from '../utils/voice';
@@ -161,7 +159,6 @@ export function SettingsSheet({
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const { settings, update } = useSettings();
-  const mapillaryKey = useAccountKey('mapillary');
   const strings = useT();
   const s = strings.settings;
   const { pace, forgetPace } = useLearnedPace();
@@ -208,10 +205,6 @@ export function SettingsSheet({
       time: has(nav, s.timeAdjustment, s.forgetPace, s.paceLearning, strings.learning.title, strings.learning.places),
       appearance: has(s.general, s.appearance, ...Object.values(s.appearanceModes)),
       satellite: has(s.dataUsage, s.satelliteDetail, ...Object.values(s.satelliteDetails)),
-      places: has(s.map, s.showPlaces),
-      trails: has(s.map, s.trails, ...Object.values(s.trailsModes)),
-      streetViewSource: has(s.map, s.streetViewSource, ...Object.values(s.streetViewSources)),
-      vehicles: has(s.dataUsage, s.transit, s.showVehicles, s.showVehiclesCost),
       offline: has(s.offlineMaps, s.offlineMapsNote, s.requestMap),
       // On the web timetables are fetched when needed, never kept: no list.
       schedules: !ON_WEB && has(s.transit, s.schedules),
@@ -252,17 +245,16 @@ export function SettingsSheet({
       feedback: has(s.about, s.feedback, s.feedbackPlaceholder),
       donate: DONATE_URL !== '' && has(s.about, s.donate, s.donateHint),
       recents: has(s.general, s.recents, s.forgetRecents),
-      // The web version updates itself when the page is opened.
-      updates: !ON_WEB && has(s.about, s.updates),
+      // On the web: the version, and a check only from the home screen.
+      updates: has(s.about, s.updates, s.version),
       about: has(s.about, s.aboutText, s.webVersion, 'OpenStreetMap', 'OSRM', 'Overpass'),
     };
     return {
       ...result,
       searching: q.length > 0 || onlyNavigation,
       general: result.language || result.appearance || result.recents,
-      mapSection: result.places || result.trails || result.streetViewSource,
       transit: result.schedules,
-      data: result.vehicles || result.satellite || result.mobileMaps || result.storage || result.backup,
+      data: result.satellite || result.mobileMaps || result.storage || result.backup,
       noticesSection: result.notices,
       aboutSection: result.updates || result.feedback || result.donate || result.about,
       navigation:
@@ -477,52 +469,11 @@ export function SettingsSheet({
             </Collapsible>
           ) : null}
 
-          {show.mapSection ? (
-            <Collapsible title={s.map} icon="map-outline" forceOpen={show.searching}>
-          {show.places ? (
-            <>
-              <View style={styles.switchRow}>
-                <View style={styles.switchText}>
-                  <Text style={styles.switchLabel}>{s.showPlaces}</Text>
-                </View>
-                <Switch
-                  value={settings.showPlacesOnMap}
-                  onValueChange={(next) => update('showPlacesOnMap', next)}
-                  trackColor={{ true: theme.accent, false: theme.border }}
-                />
-              </View>
-            </>
-          ) : null}
-          {show.trails ? (
-            <>
-              <Text style={styles.sectionTitle}>{s.trails}</Text>
-              <ChoiceRow
-                options={TRAILS_LAYERS}
-                label={(id) => s.trailsModes[id]}
-                value={settings.trails}
-                onChange={(id) => update('trails', id)}
-                styles={styles}
-                theme={theme}
-              />
-            </>
-          ) : null}
-          {show.streetViewSource ? (
-            <>
-              <Text style={styles.sectionTitle}>{s.streetViewSource}</Text>
-              <ChoiceRow
-                options={mapillaryKey ? STREET_VIEW_SOURCES : STREET_VIEW_SOURCES.filter((o) => o.id === 'panoramax')}
-                label={(id) => s.streetViewSources[id]}
-                value={mapillaryKey ? settings.streetViewSource : 'panoramax'}
-                onChange={(id) => update('streetViewSource', id)}
-                styles={styles}
-                theme={theme}
-              />
-              {!mapillaryKey ? <Text style={styles.sectionHint}>{s.streetViewNeedsKey}</Text> : null}
-            </>
-          ) : null}
-            </Collapsible>
-          ) : null}
-
+          {/*
+            No Map group: business pins, live buses, trails and street view's
+            source are switched in the layers sheet, beside the map they change
+            (the same rows here were a second copy; cleaned up December 2026).
+          */}
           {show.transit ? (
             <Collapsible title={s.transit} icon="bus" forceOpen={show.searching}>
           {show.schedules ? (
@@ -775,27 +726,6 @@ export function SettingsSheet({
 
           {show.data ? (
             <Collapsible title={s.dataUsage} icon="swap-vertical" forceOpen={show.searching}>
-              {show.vehicles ? (
-            <>
-              <View style={styles.switchRow}>
-                <View style={styles.switchText}>
-                  <Text style={styles.switchLabel}>{s.showVehicles}</Text>
-                  {/*
-                The cost has to be written. The service cannot be asked for just
-                the area in view — the whole fleet comes every time, by far the
-                heaviest request this app makes.
-              */}
-                  <Text style={styles.switchHint}>{s.showVehiclesCost}</Text>
-                </View>
-                <Switch
-                  value={settings.showVehicles}
-                  onValueChange={(next) => update('showVehicles', next)}
-                  trackColor={{ true: theme.accent, false: theme.border }}
-                />
-              </View>
-            </>
-          ) : null}
-
               {show.satellite ? (
             <>
               <Text style={styles.sectionTitle}>{s.satelliteDetail}</Text>
@@ -889,8 +819,8 @@ export function SettingsSheet({
             <Collapsible title={s.about} icon="information-outline" forceOpen={show.searching || novaVersao != null}>
               {show.updates ? (
             <>
-              <Text style={styles.sectionTitle}>{s.updates}</Text>
-              <Updates found={novaVersao} onFound={onUpdateFound} />
+              <Text style={styles.sectionTitle}>{ON_WEB && !FROM_HOME_SCREEN ? s.version : s.updates}</Text>
+              {ON_WEB ? <WebVersion /> : <Updates found={novaVersao} onFound={onUpdateFound} />}
             </>
           ) : null}
 

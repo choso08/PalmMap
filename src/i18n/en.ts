@@ -700,6 +700,8 @@ export const en: typeof pt = {
     updateTitle: 'A new version is out',
     updateNow: 'Update now',
     updateLater: 'Not now',
+    version: 'Version',
+    webCheckFailed: 'Could not check right now.',
     updates: 'Updates',
     currentVersion: (version: string) => `You're on version ${version}`,
     checkUpdates: 'Check now',
@@ -923,6 +925,7 @@ export const en: typeof pt = {
 
   hints: {
     longPress: 'Press and hold to drop a pin.',
+    longPressMouse: 'Right-click, or press and hold, to drop a pin.',
   },
 
   cameras: {

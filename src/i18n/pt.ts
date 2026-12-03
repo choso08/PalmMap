@@ -725,6 +725,8 @@ export const pt = {
     installUnfinished: 'A instalação não terminou',
     updateNow: 'Atualizar agora',
     updateLater: 'Agora não',
+    version: 'Versão',
+    webCheckFailed: 'Não foi possível procurar agora.',
     updates: 'Atualizações',
     currentVersion: (version: string) => `Está na versão ${version}`,
     checkUpdates: 'Procurar agora',
@@ -956,6 +958,7 @@ export const pt = {
 
   hints: {
     longPress: 'Toque sem largar para marcar um ponto.',
+    longPressMouse: 'Clique com o botão direito, ou carregue sem largar, para marcar um ponto.',
   },
 
   /** The kinds of speed camera, as they appear in the warning. */

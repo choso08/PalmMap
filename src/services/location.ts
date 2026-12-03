@@ -20,7 +20,7 @@ import {
  * 2 December 2026). Phones (Android, and a phone's browser) keep `High`: see
  * `watchPositionIdle` for why `Balanced` is useless there without a network.
  */
-const NO_GPS = Platform.OS === 'web' && !looksLikePhone();
+export const NO_GPS = Platform.OS === 'web' && !looksLikePhone();
 
 /**
  * A phone or tablet's browser: its main pointer is a finger, or it says so.

@@ -18,7 +18,6 @@ interface Props {
 const WIDTH = 248;
 const ROW = 40;
 const ITEMS: { action: MapMenuAction; icon: string }[] = [
-  { action: 'whatsHere', icon: 'map-marker-outline' },
   { action: 'directionsFrom', icon: 'ray-start-arrow' },
   { action: 'directionsTo', icon: 'directions' },
   { action: 'streetView', icon: 'panorama-variant-outline' },
@@ -27,8 +26,8 @@ const ITEMS: { action: MapMenuAction; icon: string }[] = [
 
 /**
  * The map's right-click menu on a computer (web), as Google Maps': the
- * coordinates (a click copies them), what is here, directions from or to the
- * point, street view and the measuring tape from it. Opens where the click
+ * coordinates (a click copies them), directions from or to the point (the
+ * click itself dropped a pin there, its card open), street view and the measuring tape from it. Opens where the click
  * was, kept inside the window; a click outside, Esc or moving the map closes
  * it.
  */

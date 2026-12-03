@@ -161,6 +161,7 @@ import {
   requestPermission,
   watchPosition,
   watchPositionIdle,
+  NO_GPS,
 } from './src/services/location';
 import {
   dropCutShortFiles,
@@ -4769,7 +4770,12 @@ function PalmMap() {
         onContextMenu={
           navigating || (guiding && !guideMinimised)
             ? undefined
-            : (coordinates, x, y) => setMapMenu({ coordinates, x, y })
+            : (coordinates, x, y) => {
+                // The right click drops the pin at once (author: "better with
+                // the right button") and the menu opens beside it.
+                handleDropPin(coordinates);
+                setMapMenu({ coordinates, x, y });
+              }
         }
         onTapEmpty={handleTapEmpty}
         streetView={streetViewOn}
@@ -4988,7 +4994,7 @@ function PalmMap() {
           from={-10}
         >
           <Text style={styles.hint}>
-            {strings.hints.longPress}
+            {NO_GPS ? strings.hints.longPressMouse : strings.hints.longPress}
           </Text>
         </Reveal>
         </View>
