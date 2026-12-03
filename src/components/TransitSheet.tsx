@@ -15,6 +15,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 import { t } from '../i18n';
 import { ARRIVALS_REFRESH_MS } from '../services/config';
 import { isOnline } from '../services/network';
+import { metroLiveAt, type MetroLiveDeparture } from '../services/metroLisboa';
 import { withBusPositions } from '../services/busEta';
 import {
   departuresAtStop,
@@ -295,17 +296,45 @@ export function TransitSheet({
   const [departures, setDepartures] = useState<ScheduleDeparture[]>([]);
   const [temHorario, setTemHorario] = useState(false);
   const estacaoAberta = useRef<TransitStation | null>(null);
+  /**
+   * A metro station's live waits, with the person's Metro de Lisboa key
+   * (Settings, services with an account); null without a key, offline, or
+   * when the service failed — then the timetable shows, as before.
+   */
+  const [metroLive, setMetroLive] = useState<MetroLiveDeparture[] | null>(null);
+  const metroAsk = useRef(0);
+  const askMetro = useCallback((estacao: TransitStation | null) => {
+    const ask = ++metroAsk.current;
+    if (!estacao || estacao.kind !== 'subway' || !isOnline()) {
+      setMetroLive(null);
+      return;
+    }
+    metroLiveAt(estacao.coordinates).then(
+      (live) => {
+        if (ask === metroAsk.current) {
+          setMetroLive(live && live.length > 0 ? live : null);
+        }
+      },
+      () => {
+        if (ask === metroAsk.current) {
+          setMetroLive(null);
+        }
+      },
+    );
+  }, []);
 
   const abrirEstacao = useCallback((estacao: TransitStation | null) => {
     estacaoAberta.current = estacao;
     setOpenStation(estacao?.id ?? null);
     if (!estacao) {
       setDepartures([]);
+      askMetro(null);
       return;
     }
     setTemHorario(hasCoverage(estacao.coordinates));
     setDepartures(departuresOf(estacao));
-  }, []);
+    askMetro(estacao);
+  }, [askMetro]);
 
   // The station tapped on the map opens straight away.
   useEffect(() => {
@@ -324,11 +353,12 @@ export function TransitSheet({
       const estacao = estacaoAberta.current;
       if (estacao) {
         setDepartures(departuresOf(estacao));
+        askMetro(estacao);
       }
     }, ARRIVALS_REFRESH_MS);
 
     return () => clearInterval(timer);
-  }, [openStation, appActive]);
+  }, [openStation, appActive, askMetro]);
 
   // While a stop is open, the minutes keep themselves up to date. Without
   // this it said "4 min" for a quarter of an hour.
@@ -577,7 +607,32 @@ export function TransitSheet({
 
                   {aberta ? (
                     <View style={styles.passagens}>
-                      {departures.length === 0 ? (
+                      {metroLive ? (
+                        <>
+                          {metroLive.map((m) => (
+                            <View key={m.key} style={styles.passagem}>
+                              {m.line ? (
+                                <View style={styles.linhaBadge}>
+                                  <Text style={styles.linhaBadgeTexto}>{m.line}</Text>
+                                </View>
+                              ) : null}
+                              <Text style={styles.destino} numberOfLines={1}>
+                                {m.destination}
+                              </Text>
+                              <View style={styles.espera}>
+                                <Text style={styles.esperaTexto}>
+                                  {formatWait(Math.floor(m.seconds / 60))}
+                                </Text>
+                                <Text style={styles.esperaHora}>
+                                  {'● '}
+                                  {strings.transit.metroLive}
+                                </Text>
+                              </View>
+                            </View>
+                          ))}
+                        </>
+                      ) : null}
+                      {metroLive ? null : departures.length === 0 ? (
                         <Text style={styles.aviso}>
                           {temHorario
                             ? strings.transit.noneSoon
@@ -585,7 +640,7 @@ export function TransitSheet({
                         </Text>
                       ) : null}
 
-                      {departures.map((d) => (
+                      {(metroLive ? [] : departures).map((d) => (
                         <View key={d.key} style={styles.passagem}>
                           <View style={styles.linhaBadge}>
                             <Text style={styles.linhaBadgeTexto}>{d.line}</Text>
@@ -605,7 +660,7 @@ export function TransitSheet({
                         buses above get a green dot because they are real time;
                         these do not, and that is the whole difference.
                       */}
-                      {departures.length > 0 ? (
+                      {!metroLive && departures.length > 0 ? (
                         <Text style={styles.aviso}>
                           {strings.transit.scheduleOnly}
                         </Text>

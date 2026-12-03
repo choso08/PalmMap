@@ -1,6 +1,7 @@
 import axios from 'axios';
 
 import type { AccountServiceId } from './accountKeys';
+import { checkMetroCredential } from './metroLisboa';
 import { REQUEST_TIMEOUT_MS, UA_HEADERS } from './config';
 
 /**
@@ -54,6 +55,14 @@ async function ask(id: AccountServiceId, key: string): Promise<KeyCheck> {
         await client.get('https://api.openchargemap.io/v3/poi/', {
           params: { output: 'json', latitude: 38.72, longitude: -9.14, distance: 1, distanceunit: 'KM', maxresults: 1, compact: 'true', key },
         });
+        return 'ok';
+      }
+      case 'metrolisboa': {
+        // The key and secret are exchanged for a token (400/401 when wrong),
+        // then the API is asked once. On the web the token address sends no
+        // CORS header, so a pair fails without a status: "could not check";
+        // a bare access token is asked of the API directly, which allows it.
+        await checkMetroCredential(key);
         return 'ok';
       }
       case 'mapillary': {

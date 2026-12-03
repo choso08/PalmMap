@@ -16,7 +16,7 @@ import { useEffect, useState } from 'react';
  * share by mistake.
  */
 
-export type AccountServiceId = 'tankerkoenig' | 'mapillary' | 'openchargemap';
+export type AccountServiceId = 'tankerkoenig' | 'mapillary' | 'openchargemap' | 'metrolisboa';
 
 export interface AccountService {
   id: AccountServiceId;
@@ -28,6 +28,7 @@ export interface AccountService {
 
 /** The services, in the order Settings lists them. */
 export const ACCOUNT_SERVICES: AccountService[] = [
+  { id: 'metrolisboa', country: 'PT', signupUrl: 'https://api.metrolisboa.pt/store/' },
   { id: 'tankerkoenig', country: 'DE', signupUrl: 'https://onboarding.tankerkoenig.de/' },
   { id: 'mapillary', country: null, signupUrl: 'https://www.mapillary.com/dashboard/developers' },
   { id: 'openchargemap', country: null, signupUrl: 'https://openchargemap.org/site/profile/applications' },

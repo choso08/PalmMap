@@ -219,6 +219,7 @@ const NAMES: Record<AccountService['id'], string> = {
   tankerkoenig: 'Tankerkönig',
   mapillary: 'Mapillary',
   openchargemap: 'Open Charge Map',
+  metrolisboa: 'Metro de Lisboa',
 };
 
 function ServiceKey({ service }: { service: AccountService }) {
@@ -290,7 +291,7 @@ function ServiceKey({ service }: { service: AccountService }) {
           onChangeText={setDraft}
           onBlur={() => save()}
           onSubmitEditing={() => save()}
-          placeholder={s.accountKey}
+          placeholder={s.accountKeyFormats[service.id] ?? s.accountKey}
           placeholderTextColor={theme.textMuted}
           secureTextEntry={!visible}
           autoCapitalize="none"

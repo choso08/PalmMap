@@ -848,7 +848,16 @@ environment cannot reach.
   `services/accountKeys.ts` (`palmmap.chavesServicos`), **sealed by `PalmMapVault`** where it
   exists (plain on the web and in builds without it), never in `KEPT_KEYS`; deleting what was
   learnt destroys the vault key, so `forgetLearnt` reads them first and `resealAccountKeys`
-  writes them again. Nothing is asked of a service without its key. The three so far:
+  writes them again. Nothing is asked of a service without its key. **Metro de Lisboa** too
+  (author, 3 December 2026; `metroLisboa.ts`, country `PT`, not tried with a real key): its
+  API is a WSO2 gateway (`sondar: metro_api`) — the person makes an application in
+  `api.metrolisboa.pt/store/`, subscribes it to `EstadoServicoML` 1.0.1 and pastes
+  `ConsumerKey:ConsumerSecret`; the app swaps them at `:8243/token` (`client_credentials`) for
+  a token kept until it expires and asks `:8243/estadoServicoML/1.0.1/tempoEspera/Estacao/<id>`
+  for the Metro station within 250 m of an open `subway` station (`infoEstacao/todos`,
+  `infoDestinos/todos` once a session). The station panel then shows those waits marked live
+  instead of the timetable; any failure keeps the timetable. The token address sends no CORS
+  header, so on the web only a bare access token (no colon) works. The others so far:
   **Tankerkönig** (Germany, `tankerkoenig.ts`): a fuel card's prices (`fuelPricesAt`,
   `source: 'tankerkoenig'`, credit "MTS-K, CC BY 4.0") and priced stations along a drive for
   diesel and petrol 95 (E5; no 98 or LPG there), a 25 km search every ~40 km of the German
