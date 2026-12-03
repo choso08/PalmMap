@@ -4840,7 +4840,11 @@ function PalmMap() {
           the scale bar then goes under the row.
         */}
         <View
-          style={wide ? styles.topRow : undefined}
+          // The open search fills the screen: these two wrappers (added for
+          // the computer's row) must stretch with it, or the results list in
+          // them had no height at all — results, "no results" and the recents
+          // were there and invisible (author's screenshots, 3 December 2026).
+          style={[wide && styles.topRow, searchFocused && styles.searchOpen]}
           pointerEvents="box-none"
           onLayout={
             wide
@@ -4851,7 +4855,7 @@ function PalmMap() {
               : undefined
           }
         >
-        <View style={wide ? styles.searchWide : undefined}>
+        <View style={[wide && styles.searchWide, searchFocused && (wide ? styles.searchOpenWide : styles.searchOpen)]}>
         <SearchBar
             onSelectLine={handleSelectLine}
             onSelect={(place) => {
@@ -5713,6 +5717,8 @@ function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
     searchBackdropWide: { right: 'auto', width: SIDE_COLUMN_PX },
     topRow: { flexDirection: 'row', alignItems: 'flex-start' },
     searchWide: { width: SIDE_COLUMN_PX },
+    searchOpen: { flex: 1 },
+    searchOpenWide: { alignSelf: 'stretch' },
     chipsWide: { flexShrink: 1, marginTop: -4 },
     layersWide: { alignSelf: 'flex-start', marginTop: 6, marginLeft: 4 },
     /** The map layers button, right-aligned under the category chips. */
