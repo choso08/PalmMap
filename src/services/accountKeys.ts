@@ -9,11 +9,11 @@ import { useEffect, useState } from 'react';
  * could be pulled out by anyone — so each person brings their own, typed in
  * Settings, and it only ever goes to the service it belongs to.
  *
- * **Except two made to be public** (author, 3 December 2026: an account of
- * the app's own for this): Mapillary's client token and Open Charge Map's
- * app key are meant to ship inside apps and web pages. Their values come from
+ * **Except three** (author, 3 December 2026: an account of the app's own for
+ * this): Mapillary's client token and Open Charge Map's app key are meant to
+ * ship inside apps and web pages; Metro de Lisboa's only opens public data. Their values come from
  * the repository's secrets at build time (`PALMMAP_MAPILLARY_TOKEN`,
- * `PALMMAP_OCM_KEY` → `EXPO_PUBLIC_*` in `build-apk.yml`, inlined into the
+ * `PALMMAP_OCM_KEY`, `PALMMAP_METROLISBOA_KEY` → `EXPO_PUBLIC_*` in `build-apk.yml`, inlined into the
  * bundle; never in the repository, nor in the web version). A person's own
  * key wins; Settings, the transfer and the copy only ever see the person's.
  *
@@ -49,6 +49,11 @@ export const ACCOUNT_SERVICES: AccountService[] = [
 const BUILT_IN: Partial<Record<AccountServiceId, string>> = {
   mapillary: process.env.EXPO_PUBLIC_MAPILLARY_TOKEN || undefined,
   openchargemap: process.env.EXPO_PUBLIC_OCM_KEY || undefined,
+  // `ConsumerKey:ConsumerSecret`. Tied to the app's account, but it only opens
+  // the Metro's public service data (author, 3 December 2026: whoever pulls it
+  // out "gains access to the metro's public API"); abused, it gets cut and the
+  // station panels go back to the timetable.
+  metrolisboa: process.env.EXPO_PUBLIC_METROLISBOA_KEY || undefined,
 };
 
 /** Whether this build carries a key of its own for a service. */

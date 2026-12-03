@@ -855,8 +855,10 @@ environment cannot reach.
   bundle (`BUILT_IN`, `accountKeys.ts`); not in the web version, not in the repository. A
   person's key wins (`accountKey`, `useServiceKey`); Settings, the transfer and the copy see
   only the person's (`useAccountKey`, `allAccountKeys`), with "Without a key of your own, the
-  app uses its own" under the field. Metro de Lisboa and Tankerkönig keep no app key: their
-  keys are tied to an account, so their operators were to be asked first. **Metro de Lisboa** too
+  app uses its own" under the field. **Metro de Lisboa's too** (secret
+  `PALMMAP_METROLISBOA_KEY`, `ConsumerKey:ConsumerSecret`; author, same day: whoever pulls it
+  out only "gains access to the metro's public API" — abused, it is cut and stations fall back
+  to the timetable). Tankerkönig keeps no app key: its terms treat keys as personal. **Metro de Lisboa** too
   (author, 3 December 2026; `metroLisboa.ts`, country `PT`, not tried with a real key): its
   API is a WSO2 gateway (`sondar: metro_api`) — the person makes an application in
   `api.metrolisboa.pt/store/`, subscribes it to `EstadoServicoML` 1.0.1 and pastes
