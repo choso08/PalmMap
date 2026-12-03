@@ -179,7 +179,37 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
       // many pixels as it covers, so the map stays sharp.
       pixelRatio: (window.devicePixelRatio || 1) * uiScale(),
     });
-    const stopScale = onUiScale((s) => created.setPixelRatio((window.devicePixelRatio || 1) * s));
+    // Given a pixel ratio, MapLibre stops following the screen's own: browser
+    // zoom (Ctrl +/-) and a window moved to another monitor change
+    // `devicePixelRatio` without the UI scale moving, so both are watched.
+    const sharpen = () => {
+      const wanted = (window.devicePixelRatio || 1) * uiScale();
+      if (Math.abs(created.getPixelRatio() - wanted) > 1e-3) {
+        created.setPixelRatio(wanted);
+      }
+    };
+    let ratioQuery: MediaQueryList | null = null;
+    const watchRatio = () => {
+      ratioQuery?.removeEventListener('change', onRatio);
+      try {
+        ratioQuery = window.matchMedia(`(resolution: ${window.devicePixelRatio || 1}dppx)`);
+        ratioQuery.addEventListener('change', onRatio);
+      } catch {
+        ratioQuery = null;
+      }
+    };
+    function onRatio() {
+      sharpen();
+      watchRatio();
+    }
+    watchRatio();
+    window.addEventListener('resize', sharpen);
+    const stopUiScale = onUiScale(sharpen);
+    const stopScale = () => {
+      stopUiScale();
+      window.removeEventListener('resize', sharpen);
+      ratioQuery?.removeEventListener('change', onRatio);
+    };
     if (props.attribution !== false) {
       created.addControl(quietAttribution(), 'bottom-right');
     }
@@ -296,6 +326,9 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
     // opens the menu instead).
     let mouseAt: { x: number; y: number } | null = null;
     created.on('mousedown', (e) => {
+      // A hold that ended in a drag sent no click to swallow: the flag goes
+      // with the next press, so that press's click counts.
+      skipClick = false;
       if (e.originalEvent.button !== 0) {
         return;
       }
@@ -314,14 +347,18 @@ export const Map = forwardRef<any, any>(function Map(props, ref) {
         cancel();
       }
     });
-    created.on('mouseup', () => {
+    // Released anywhere, or the pointer gone off the map: no pin later.
+    const mouseDone = () => {
       mouseAt = null;
       cancel();
-    });
+    };
+    created.on('mouseout', mouseDone);
+    document.addEventListener('mouseup', mouseDone);
     setMap(created);
     lastStyle.current = propsRef.current.mapStyle;
     return () => {
       stopScale();
+      document.removeEventListener('mouseup', mouseDone);
       document.removeEventListener('visibilitychange', checkLost);
       if (remake) {
         clearTimeout(remake);

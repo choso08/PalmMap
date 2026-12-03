@@ -80,7 +80,6 @@ export const pt = {
     settings: 'Definições',
   },
   mapMenu: {
-    whatsHere: 'O que há aqui?',
     directionsFrom: 'Direções a partir daqui',
     directionsTo: 'Direções para aqui',
     streetView: 'Vista de rua aqui',

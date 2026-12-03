@@ -6,7 +6,7 @@ import { useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 import type { Coordinates } from '../types/geo';
 
-export type MapMenuAction = 'whatsHere' | 'directionsFrom' | 'directionsTo' | 'streetView' | 'measure' | 'copy';
+export type MapMenuAction = 'directionsFrom' | 'directionsTo' | 'streetView' | 'measure' | 'copy';
 
 interface Props {
   /** Where on the map, and where on the screen the click was; null: closed. */
@@ -60,7 +60,6 @@ export function MapContextMenu({ at, onAction, onClose }: Props) {
   const top = Math.max(8, at.y + menuHeight > height - 8 ? at.y - menuHeight : at.y);
   const label = `${at.coordinates.latitude.toFixed(5)}, ${at.coordinates.longitude.toFixed(5)}`;
   const text: Record<MapMenuAction, string> = {
-    whatsHere: s.whatsHere,
     directionsFrom: s.directionsFrom,
     directionsTo: s.directionsTo,
     streetView: s.streetView,

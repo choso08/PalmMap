@@ -78,7 +78,10 @@ export function installUiScale(): void {
     return;
   }
   const apply = () => {
-    const next = wanted(real.width, real.height);
+    // A pinch zooms the visual viewport and shrinks its width; times its
+    // scale it is the window again (as React Native for Web measures it), so
+    // a pinch does not re-scale the app under the fingers.
+    const next = wanted(real.width * real.scale, real.height * real.scale);
     if (next === scale) {
       return;
     }

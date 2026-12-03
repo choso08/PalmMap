@@ -20,6 +20,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
   pages: write
   id-token: write
 
@@ -38,6 +39,20 @@ jobs:
           cache: npm
       - run: npm ci
       - run: pip install Pillow
+      # The web version is numbered as the APK built from the same main: the
+      # newest build-apk.yml run there (a release starts both together), so
+      # About shows it and an iPhone home-screen app can tell it is behind
+      # (`webUpdate.ts`, `version.json`).
+      - name: Version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/build-apk.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].run_number' || true)
+          base=$(jq -r '.expo.version' app.json | cut -d. -f1,2)
+          if [ -n "$n" ] && [ "$n" != "null" ]; then
+            echo "EXPO_PUBLIC_WEB_VERSION=$base.$n" >> "$GITHUB_ENV"
+            echo "Web version $base.$n"
+          fi
       - name: Build
         run: HORARIOS=1 scripts/build-web.sh
       - name: Screenshots

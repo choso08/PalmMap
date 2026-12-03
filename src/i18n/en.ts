@@ -62,7 +62,6 @@ export const en: typeof pt = {
     settings: 'Settings',
   },
   mapMenu: {
-    whatsHere: "What's here?",
     directionsFrom: 'Directions from here',
     directionsTo: 'Directions to here',
     streetView: 'Street view here',

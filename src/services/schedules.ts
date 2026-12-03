@@ -1867,7 +1867,11 @@ export async function planScheduledRaptor(
   // 2026: both options walked 14 minutes to the same stop). One more run that
   // may only walk `LESS_WALK_M` at either end offers the nearby buses too;
   // "Best" (`tripEffort`) then weighs the walking against the arrival.
-  if (out.length > 0) {
+  // Only for the first window (`runs` above 1; the later windows in
+  // `transitPlan.ts` ask with 1), and only when every option found walks
+  // further than that at one end: otherwise the nearby buses are already in.
+  const walksFar = (t: TransitTrip) => t.from.meters > LESS_WALK_M || t.to.meters > LESS_WALK_M;
+  if (runs > 1 && out.length > 0 && out.every(walksFar)) {
     out.push(...(await raptorOnce(net, origin, destination, departAt, days, LESS_WALK_M)));
   }
   return out;

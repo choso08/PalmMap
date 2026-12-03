@@ -53,7 +53,8 @@ export function installSideScroll(): void {
         return;
       }
       const before = row.scrollLeft;
-      row.scrollLeft += e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      // In the page's units, as the drag below (`uiScale`).
+      row.scrollLeft += (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY) / uiScale();
       if (row.scrollLeft !== before) {
         e.preventDefault();
       }

@@ -774,7 +774,9 @@ environment cannot reach.
   first, so a bus 1 km away arriving a little sooner hid every bus near the door, and "Best"
   never saw them to weigh. `planScheduledRaptor` now runs once more with walks of at most
   `LESS_WALK_M` (450 m) at either end (`raptorOnce(…, walkM)`) and adds those; `tripEffort`
-  chooses. Not checked against the real files yet.
+  chooses. Only in the first window and only when every option found walks further than
+  that at an end (code review: it doubled RAPTOR's cost in every window). Not checked
+  against the real files yet.
 - **How fresh live buses can be, measured** (author, 2 December 2026: "with 10 s chosen they
   take about a minute to update"; `sondar: vehicles_pace`, Carris Metropolitana `/vehicles`
   every 5 s for 4 minutes, 08:07 UTC): **each bus reports about every 30 s** (median 28 s,
@@ -1073,11 +1075,19 @@ environment cannot reach.
     ratio up to 1.5 (2560 × 1440 at 100 % gives 1.5; at 150 % Windows already scales and it
     is 1.05); phones and tablets keep 1. React Native for Web is shown `visualViewport`
     divided by the zoom, so every layout is in the page's units; MapLibre reads the scale
-    itself and draws at `devicePixelRatio × uiScale()`; the sideways mouse drag divides by it.
+    itself and draws at `devicePixelRatio × uiScale()` — set again on resize and on a
+    `devicePixelRatio` change (browser zoom, another monitor), since an explicit ratio stops
+    MapLibre following it; a pinch does not change the scale (the viewport is read times its
+    own scale, as React Native for Web does); the sideways mouse drag and wheel divide by it.
     Checked in Chromium at 2560 × 1440 (1 and 1.5) and 1366 × 768.
+  - **The version on the web** (About; on an iPhone home-screen app a check and "Atualizar
+    agora", `WebVersion.tsx`, `webUpdate.ts`): `web.yml` numbers the web as the newest
+    `build-apk.yml` run on `main` (`EXPO_PUBLIC_WEB_VERSION`, `7.0.<n>`) and `build-web.sh`
+    writes it beside the page as `version.json`.
   - **The right mouse button drops a pin** and opens a menu beside it (`MapContextMenu`:
     coordinates to copy, directions from/to, street view, measure); holding the left button
-    drops one too. Keyboard shortcuts (`KeyboardHelp`, `?`): `/` search, Esc back, +/- zoom,
+    drops one too (a hold that ends in a drag no longer swallows the next click; letting go
+    off the map cancels it). Keyboard shortcuts (`KeyboardHelp`, `?`): `/` search, Esc back, +/- zoom,
     D directions, M layers, G locate, S saved, T transit.
   - **A picture refused to WebGL is shown plainly** (`panoramaHtml.ts`): loaded with CORS
     asked and failing, it is loaded again without; if that works the viewer says `cors` and

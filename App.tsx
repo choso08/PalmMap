@@ -1402,12 +1402,13 @@ function PalmMap() {
 
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    // The view's operators, and always the open bus's own.
+    // The view's operators, and always the open bus's own; zoomed out past
+    // where buses are drawn, only the open bus's (the others would be ~100 KB
+    // a time for nothing on screen).
     const whichNow = () => {
       const open = selectedVehicleRef.current;
-      return open
-        ? { ...operatorsFromKey(vehicleOperators), [operatorOfId(open)]: true }
-        : operatorsFromKey(vehicleOperators);
+      const view = vehicleZoomOk ? operatorsFromKey(vehicleOperators) : {};
+      return open ? { ...view, [operatorOfId(open)]: true } : view;
     };
 
     // Automatic (`VEHICLES_EVERY_MS`): faster while one bus is being watched.
@@ -4309,9 +4310,6 @@ function PalmMap() {
             .catch(() => undefined);
           break;
         }
-        case 'whatsHere':
-          handleDropPin(at);
-          break;
         case 'directionsFrom':
           // The Directions screen opens with this point as the start, the
           // point named as soon as its address comes.
@@ -4335,7 +4333,7 @@ function PalmMap() {
           break;
       }
     },
-    [handleDropPin, handleSearchSelect, namedPoint, showStreetPicture],
+    [handleSearchSelect, namedPoint, showStreetPicture],
   );
 
   /**
@@ -4348,6 +4346,11 @@ function PalmMap() {
   const keyActions = useRef<(key: string) => boolean>(() => false);
   keyActions.current = (key: string) => {
     const covered = typeof document !== 'undefined' && document.querySelector('[aria-modal="true"]') !== null;
+    // The right-click menu and the shortcuts list keep the keys to themselves
+    // (their own Esc closes them).
+    if (mapMenu || keysHelpVisible) {
+      return false;
+    }
     if (key === 'Escape') {
       return !covered && backRef.current();
     }

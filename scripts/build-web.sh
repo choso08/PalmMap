@@ -140,5 +140,10 @@ self.addEventListener('fetch', (e) => {
     : caches.match(e.request).then((r) => r || fromNetwork()));
 });
 JS
+# The published version, for a home-screen app to compare with its own
+# (`src/services/webUpdate.ts`).
+if [ -n "${EXPO_PUBLIC_WEB_VERSION:-}" ]; then
+  printf '{"version":"%s"}\n' "$EXPO_PUBLIC_WEB_VERSION" > "$OUT/version.json"
+fi
 touch "$OUT/.nojekyll"
 echo "Web version in $OUT"
