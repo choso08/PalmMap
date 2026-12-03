@@ -3617,6 +3617,84 @@ def streetview_cors():
                     head(href)
 
 
+def metro_api():
+    """Metro de Lisboa's real-time API (author: "the metro key for real time",
+    December 2026): which hosts and ports answer, the TLS chain, what an ask
+    with no key and with a made-up key says, CORS for the web version, and the
+    sign-up portal. Read-only; no real key."""
+    import socket, ssl
+    for host, port in (("api.metrolisboa.pt", 8243), ("api.metrolisboa.pt", 443)):
+        try:
+            ctx = ssl.create_default_context()
+            with socket.create_connection((host, port), timeout=20) as sock:
+                with ctx.wrap_socket(sock, server_hostname=host) as tls:
+                    cert = tls.getpeercert()
+                    print(f"{host}:{port} TLS ok issuer={dict(x[0] for x in cert['issuer']).get('organizationName')} notAfter={cert['notAfter']}")
+        except Exception as e:  # noqa: BLE001
+            print(f"{host}:{port} TLS FAIL {e}")
+            try:
+                ctx = ssl._create_unverified_context()
+                with socket.create_connection((host, port), timeout=20) as sock:
+                    with ctx.wrap_socket(sock, server_hostname=host) as tls:
+                        der = tls.getpeercert(binary_form=True)
+                        print(f"  unverified handshake ok, cert {len(der)} bytes")
+            except Exception as e2:  # noqa: BLE001
+                print(f"  unverified FAIL {e2}")
+    bases = ["https://api.metrolisboa.pt:8243", "https://api.metrolisboa.pt"]
+    paths = [
+        "/estadoServicoML/1.0.1/estadoLinha/todos",
+        "/estadoServicoML/1.0.1/tempoEspera/Estacao/todos",
+        "/estadoServicoML/1.0.1/infoEstacao/todos",
+        "/estadoServicoML/1.0.1/tempoEspera/Linha/amarela",
+    ]
+    for base in bases:
+        for path in paths:
+            for auth in (None, "Bearer 00000000-0000-0000-0000-000000000000"):
+                headers = {"User-Agent": UA, "Origin": "https://choso08.github.io", "Accept": "application/json"}
+                if auth:
+                    headers["Authorization"] = auth
+                url = base + path
+                try:
+                    req = urllib.request.Request(url, headers=headers)
+                    with urllib.request.urlopen(req, timeout=30, context=ssl._create_unverified_context()) as r:
+                        body = r.read(600)
+                        print(f"{r.status} {url} auth={bool(auth)} cors={r.headers.get('access-control-allow-origin')} {body[:300]!r}")
+                except urllib.error.HTTPError as e:
+                    body = e.read(400)
+                    print(f"{e.code} {url} auth={bool(auth)} cors={e.headers.get('access-control-allow-origin')} www-auth={e.headers.get('www-authenticate')} {body[:250]!r}")
+                except Exception as e:  # noqa: BLE001
+                    print(f"ERR {url} auth={bool(auth)} {e}")
+    # The token endpoint, with a made-up client (says how keys are used).
+    import base64
+    for base in bases:
+        url = base + "/token"
+        data = b"grant_type=client_credentials"
+        fake = base64.b64encode(b"madeupkey:madeupsecret").decode()
+        try:
+            req = urllib.request.Request(url, data=data, headers={"User-Agent": UA, "Authorization": "Basic " + fake,
+                                                                  "Content-Type": "application/x-www-form-urlencoded",
+                                                                  "Origin": "https://choso08.github.io"})
+            with urllib.request.urlopen(req, timeout=30, context=ssl._create_unverified_context()) as r:
+                print(f"{r.status} {url} {r.read(300)!r}")
+        except urllib.error.HTTPError as e:
+            print(f"{e.code} {url} cors={e.headers.get('access-control-allow-origin')} {e.read(300)!r}")
+        except Exception as e:  # noqa: BLE001
+            print(f"ERR {url} {e}")
+    for url in ("https://api.metrolisboa.pt/store/", "https://api.metrolisboa.pt:8243/store/",
+                "https://www.metrolisboa.pt/institucional/conhecer/api/", "https://api.metrolisboa.pt/devportal/"):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=30, context=ssl._create_unverified_context()) as r:
+                text = r.read(200000).decode("utf-8", "replace")
+                import re as _re
+                links = sorted(set(_re.findall(r'href="([^"]*(?:api|store|regist|sign|token|devportal)[^"]*)"', text, _re.I)))[:25]
+                print(f"{r.status} {url} len={len(text)} links={links}")
+        except urllib.error.HTTPError as e:
+            print(f"{e.code} {url}")
+        except Exception as e:  # noqa: BLE001
+            print(f"ERR {url} {e}")
+
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
