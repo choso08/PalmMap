@@ -596,9 +596,9 @@ export const pt = {
     title: 'Estás na versão web',
     body:
       'Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e não há notificações nem pesquisa por voz. No Android, a app faz isto tudo.',
-    iphoneTitle: 'PalmMap no iPhone',
-    iphoneBody:
-      'Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e o iPhone não deixa enviar notificações nem pesquisar por voz.',
+    iphoneTitle: (device: string) => `PalmMap no ${device}`,
+    iphoneBody: (device: string) =>
+      `Quase tudo funciona, mas o mapa precisa de rede, a navegação para se bloqueares o ecrã e o ${device} não deixa enviar notificações nem pesquisar por voz.`,
     safariTitle: 'Estás no Safari',
     safariHint: 'Para o teres no ecrã principal como uma app: Partilhar, depois Adicionar ao ecrã principal.',
     ok: 'Percebi',
@@ -845,7 +845,7 @@ export const pt = {
     cameras: 'Avisar de radares',
     speedLimit: 'Avisar quando passo o limite',
     aboutText: 'Só serviços abertos e gratuitos. Mapa do OpenStreetMap.',
-    webVersion: 'Versão web, para iPhone e computador',
+    webVersion: 'Versão web, para iPhone, iPad e computador',
     camerasHint: 'Só os marcados no OpenStreetMap; os móveis não aparecem.',
     tolls: 'Evitar portagens',
     tollsHint: 'Nem sempre é possível.',

@@ -54,6 +54,13 @@ export const ON_IPHONE =
   (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
     (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 
+/**
+ * Which Apple device, for the notice's words (author, December 2026: "put it
+ * for the iPad too"). iPadOS's Safari calls itself a Mac with a touch screen.
+ */
+export const APPLE_DEVICE: 'iPhone' | 'iPad' =
+  ON_IPHONE && !/iPhone|iPod/.test(navigator.userAgent) ? 'iPad' : 'iPhone';
+
 /** Opened from the home screen (an installed web app), not in a browser tab. */
 export const FROM_HOME_SCREEN =
   ON_WEB &&

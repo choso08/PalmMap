@@ -572,9 +572,9 @@ export const en: typeof pt = {
     title: "You're on the web version",
     body:
       "Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and there are no notifications or voice search. On Android, the app does all of this.",
-    iphoneTitle: 'PalmMap on iPhone',
-    iphoneBody:
-      "Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and the iPhone doesn't allow notifications or voice search.",
+    iphoneTitle: (device: string) => `PalmMap on ${device}`,
+    iphoneBody: (device: string) =>
+      `Almost everything works, but the map needs a connection, navigation stops if you lock the screen, and the ${device} doesn't allow notifications or voice search.`,
     safariTitle: "You're in Safari",
     safariHint: 'To have it on your Home Screen like an app: Share, then Add to Home Screen.',
     ok: 'Got it',
@@ -820,7 +820,7 @@ export const en: typeof pt = {
     cameras: 'Warn about speed cameras',
     speedLimit: 'Warn when over the speed limit',
     aboutText: 'Only open, free services. Map by OpenStreetMap.',
-    webVersion: 'Web version, for iPhone and computers',
+    webVersion: 'Web version, for iPhone, iPad and computers',
     camerasHint: 'Only those mapped in OpenStreetMap; mobile ones never show.',
     tolls: 'Avoid tolls',
     tollsHint: 'Not always possible.',

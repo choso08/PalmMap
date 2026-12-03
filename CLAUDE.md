@@ -938,7 +938,7 @@ environment cannot reach.
   **An iPhone reads about the iPhone** (author: "one is on the iPhone, the other on the
   web"): `ON_IPHONE` (iOS user agent, or iPadOS's touch Mac) and `FROM_HOME_SCREEN`
   (`display-mode: standalone` / `navigator.standalone`) in `config.ts`; the notice says
-  "PalmMap no iPhone" from the home screen, "Estás no Safari" with how to add it in Safari,
+  "PalmMap no iPhone" (or "no iPad", `APPLE_DEVICE`, with a tablet icon) from the home screen, "Estás no Safari" with how to add it in Safari,
   and the web text with its Android line elsewhere. **Carris de Lisboa's buses get a point**
   too: its GTFS-RT has no `bearing`, so `mergeVehicles` takes the way the bus went since its
   last report (15 m or more, `headingFrom`), keeping the one before while it stands. The

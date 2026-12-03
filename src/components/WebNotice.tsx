@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
-import { FROM_HOME_SCREEN, ON_IPHONE, ON_WEB } from '../services/config';
+import { APPLE_DEVICE, FROM_HOME_SCREEN, ON_IPHONE, ON_WEB } from '../services/config';
 import { useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 
@@ -55,16 +55,16 @@ export function WebNotice() {
       <View style={styles.backdrop}>
         <View style={styles.card}>
           <View style={styles.icon}>
-            <MaterialCommunityIcons name={ON_IPHONE ? 'cellphone' : 'web'} size={30} color={theme.onAccent} />
+            <MaterialCommunityIcons name={ON_IPHONE ? (APPLE_DEVICE === 'iPad' ? 'tablet' : 'cellphone') : 'web'} size={30} color={theme.onAccent} />
           </View>
           <Text style={styles.title}>
-            {ON_IPHONE ? (FROM_HOME_SCREEN ? s.iphoneTitle : s.safariTitle) : s.title}
+            {ON_IPHONE ? (FROM_HOME_SCREEN ? s.iphoneTitle(APPLE_DEVICE) : s.safariTitle) : s.title}
           </Text>
           {/*
             An iPhone hears about the iPhone, not about Android; in Safari, how
             to put it on the home screen too.
           */}
-          <Text style={styles.body}>{ON_IPHONE ? s.iphoneBody : s.body}</Text>
+          <Text style={styles.body}>{ON_IPHONE ? s.iphoneBody(APPLE_DEVICE) : s.body}</Text>
           {ON_IPHONE && !FROM_HOME_SCREEN ? <Text style={styles.body}>{s.safariHint}</Text> : null}
           <Pressable style={styles.primary} onPress={() => setVisible(false)}>
             <Text style={styles.primaryText}>{s.ok}</Text>
