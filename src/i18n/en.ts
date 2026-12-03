@@ -784,6 +784,7 @@ export const en: typeof pt = {
     },
     accountKeyFormats: { metrolisboa: 'Consumer Key:Consumer Secret' } as Record<string, string>,
     accountKey: 'Key',
+    keyBuiltIn: 'Without a key of your own, the app uses its own.',
     accountShow: 'Show the key',
     accountNotSaved: 'Could not save the key.',
     keyChecking: 'Checking the key…',

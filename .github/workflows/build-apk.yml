@@ -102,6 +102,11 @@ jobs:
         env:
           PALMMAP_KEYSTORE_PASSWORD: ${{ secrets.PALMMAP_KEYSTORE_PASSWORD }}
           PALMMAP_KEY_PASSWORD: ${{ secrets.PALMMAP_KEYSTORE_PASSWORD }}
+          # The app's own keys for the two services made for public keys
+          # (`accountKeys.ts`). Inlined into the bundle here; empty without the
+          # secrets, and then each person brings their own as before.
+          EXPO_PUBLIC_MAPILLARY_TOKEN: ${{ secrets.PALMMAP_MAPILLARY_TOKEN }}
+          EXPO_PUBLIC_OCM_KEY: ${{ secrets.PALMMAP_OCM_KEY }}
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a

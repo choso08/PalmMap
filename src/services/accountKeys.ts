@@ -9,6 +9,14 @@ import { useEffect, useState } from 'react';
  * could be pulled out by anyone — so each person brings their own, typed in
  * Settings, and it only ever goes to the service it belongs to.
  *
+ * **Except two made to be public** (author, 3 December 2026: an account of
+ * the app's own for this): Mapillary's client token and Open Charge Map's
+ * app key are meant to ship inside apps and web pages. Their values come from
+ * the repository's secrets at build time (`PALMMAP_MAPILLARY_TOKEN`,
+ * `PALMMAP_OCM_KEY` → `EXPO_PUBLIC_*` in `build-apk.yml`, inlined into the
+ * bundle; never in the repository, nor in the web version). A person's own
+ * key wins; Settings, the transfer and the copy only ever see the person's.
+ *
  * Stored on the phone **sealed** by the Keystore vault (`PalmMapVault`, the
  * same as the learnt places) where there is one; on the web, and in a build
  * without the vault, in the app's own storage. Never in the automatic copy
@@ -33,6 +41,20 @@ export const ACCOUNT_SERVICES: AccountService[] = [
   { id: 'mapillary', country: null, signupUrl: 'https://www.mapillary.com/dashboard/developers' },
   { id: 'openchargemap', country: null, signupUrl: 'https://openchargemap.org/site/profile/applications' },
 ];
+
+/**
+ * The app's own keys (see above). `process.env.EXPO_PUBLIC_…` must be written
+ * out whole: the bundler replaces exactly that text.
+ */
+const BUILT_IN: Partial<Record<AccountServiceId, string>> = {
+  mapillary: process.env.EXPO_PUBLIC_MAPILLARY_TOKEN || undefined,
+  openchargemap: process.env.EXPO_PUBLIC_OCM_KEY || undefined,
+};
+
+/** Whether this build carries a key of its own for a service. */
+export function hasBuiltInKey(id: AccountServiceId): boolean {
+  return !!BUILT_IN[id];
+}
 
 const STORE_KEY = 'palmmap.chavesServicos';
 
@@ -124,16 +146,19 @@ export function accountKeysLoaded(): Promise<void> {
   return load();
 }
 
-/** The key the person gave for a service, or null. Waits for the stored keys the first time. */
+/**
+ * The key to use for a service: the person's, else the app's own, else null.
+ * Waits for the stored keys the first time.
+ */
 export async function accountKey(id: AccountServiceId): Promise<string | null> {
   await load();
-  return keys[id] ?? null;
+  return keys[id] ?? BUILT_IN[id] ?? null;
 }
 
-/** The key as known now, without waiting (null until the stored keys are read). */
+/** The key to use as known now, without waiting (the app's own until the stored keys are read). */
 export function accountKeyNow(id: AccountServiceId): string | null {
   void load();
-  return keys[id] ?? null;
+  return keys[id] ?? BUILT_IN[id] ?? null;
 }
 
 /**
@@ -156,7 +181,13 @@ export async function setAccountKey(id: AccountServiceId, value: string): Promis
   await save();
 }
 
-/** A service's key, kept current as it changes. */
+/** The key to use for a service (the person's, else the app's own), kept current. */
+export function useServiceKey(id: AccountServiceId): string | null {
+  const own = useAccountKey(id);
+  return own ?? BUILT_IN[id] ?? null;
+}
+
+/** The key the person gave for a service, kept current as it changes (Settings). */
 export function useAccountKey(id: AccountServiceId): string | null {
   const [value, setValue] = useState<string | null>(() => keys[id] ?? null);
   useEffect(() => {

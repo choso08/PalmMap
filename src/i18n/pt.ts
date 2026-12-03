@@ -809,6 +809,7 @@ export const pt = {
     },
     accountKeyFormats: { metrolisboa: 'Consumer Key:Consumer Secret' } as Record<string, string>,
     accountKey: 'Chave',
+    keyBuiltIn: 'Sem chave sua, usa a da app.',
     accountShow: 'Mostrar a chave',
     accountNotSaved: 'Não foi possível guardar a chave.',
     keyChecking: 'A verificar a chave…',

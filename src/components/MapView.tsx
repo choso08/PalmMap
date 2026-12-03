@@ -44,7 +44,7 @@ import type { Bounds, Coordinates, Place, Route } from '../types/geo';
 import { formatDistance } from '../utils/format';
 import { categoryLabel } from '../utils/categories';
 import { MAP_PINS_MIN_ZOOM, PANORAMAX_TILES, PANORAMAX_TILES_MAXZOOM } from '../services/config';
-import { useAccountKey } from '../services/accountKeys';
+import { useServiceKey } from '../services/accountKeys';
 import { MAPILLARY_TILES_MAXZOOM, mapillaryTiles } from '../services/mapillary';
 import type { FilterSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { boundsOf, distanceMeters } from '../utils/geometry';
@@ -513,7 +513,7 @@ export function MapView({
   ref,
 }: MapViewProps) {
   // Mapillary's coverage under street view, only with the person's token.
-  const mapillaryToken = useAccountKey('mapillary');
+  const mapillaryToken = useServiceKey('mapillary');
   const renderStart = Date.now();
   useLayoutEffect(() => {
     note('Map render', Date.now() - renderStart);

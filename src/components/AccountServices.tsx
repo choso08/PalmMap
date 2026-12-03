@@ -8,6 +8,7 @@ import { checkAccountKey, type KeyCheck } from '../services/accountCheck';
 import {
   ACCOUNT_SERVICES,
   allAccountKeys,
+  hasBuiltInKey,
   keepAccountKeys,
   readTransfer,
   setAccountKey,
@@ -309,6 +310,7 @@ function ServiceKey({ service }: { service: AccountService }) {
         </Pressable>
       </View>
       {failed ? <Text style={styles.failed}>{s.accountNotSaved}</Text> : null}
+      {!stored && hasBuiltInKey(service.id) ? <Text style={styles.what}>{s.keyBuiltIn}</Text> : null}
       {check ? (
         <View style={styles.checkRow}>
           <Text style={check === 'refused' ? styles.failed : check === 'ok' ? styles.okText : styles.what}>

@@ -848,7 +848,15 @@ environment cannot reach.
   `services/accountKeys.ts` (`palmmap.chavesServicos`), **sealed by `PalmMapVault`** where it
   exists (plain on the web and in builds without it), never in `KEPT_KEYS`; deleting what was
   learnt destroys the vault key, so `forgetLearnt` reads them first and `resealAccountKeys`
-  writes them again. Nothing is asked of a service without its key. **Metro de Lisboa** too
+  writes them again. Nothing is asked of a service without its key. **The app's own keys for
+  Mapillary and Open Charge Map** (author, 3 December 2026: an account made for PalmMap; those
+  two services' keys are designed to ship in apps): repository secrets `PALMMAP_MAPILLARY_TOKEN`
+  and `PALMMAP_OCM_KEY` → `EXPO_PUBLIC_*` on `build-apk.yml`'s Gradle step, inlined into the
+  bundle (`BUILT_IN`, `accountKeys.ts`); not in the web version, not in the repository. A
+  person's key wins (`accountKey`, `useServiceKey`); Settings, the transfer and the copy see
+  only the person's (`useAccountKey`, `allAccountKeys`), with "Without a key of your own, the
+  app uses its own" under the field. Metro de Lisboa and Tankerkönig keep no app key: their
+  keys are tied to an account, so their operators were to be asked first. **Metro de Lisboa** too
   (author, 3 December 2026; `metroLisboa.ts`, country `PT`, not tried with a real key): its
   API is a WSO2 gateway (`sondar: metro_api`) — the person makes an application in
   `api.metrolisboa.pt/store/`, subscribes it to `EstadoServicoML` 1.0.1 and pastes
