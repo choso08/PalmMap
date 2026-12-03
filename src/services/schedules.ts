@@ -1862,8 +1862,19 @@ export async function planScheduledRaptor(
     out.push(...found);
     from = Math.min(...found.map((t) => t.departsAt)) + 60;
   }
+  // RAPTOR keeps what arrives first, so a bus 1 km away that arrives a few
+  // minutes sooner hid every bus at the door (author's photo, 3 December
+  // 2026: both options walked 14 minutes to the same stop). One more run that
+  // may only walk `LESS_WALK_M` at either end offers the nearby buses too;
+  // "Best" (`tripEffort`) then weighs the walking against the arrival.
+  if (out.length > 0) {
+    out.push(...(await raptorOnce(net, origin, destination, departAt, days, LESS_WALK_M)));
+  }
   return out;
 }
+
+/** The walk at either end of `planScheduledRaptor`'s nearby run (m). */
+const LESS_WALK_M = 450;
 
 
 async function raptorOnce(
@@ -1872,6 +1883,7 @@ async function raptorOnce(
   destination: Coordinates,
   t0: number,
   days: string[],
+  walkM = TRANSIT_WALK_MAX_M,
 ): Promise<TransitTrip[]> {
   const total = net.stationOf.length;
   const horizon = t0 + SCHEDULED_HORIZON_S;
@@ -1894,10 +1906,10 @@ async function raptorOnce(
   const egress = new Map<number, number>();
   for (const feed of net.feeds) {
     const base = net.offset.get(feed)!;
-    for (const [s, m] of stopsNear(feed, origin, TRANSIT_WALK_MAX_M)) {
+    for (const [s, m] of stopsNear(feed, origin, walkM)) {
       access.set(base + s, m);
     }
-    for (const [s, m] of stopsNear(feed, destination, TRANSIT_WALK_MAX_M)) {
+    for (const [s, m] of stopsNear(feed, destination, walkM)) {
       egress.set(base + s, m);
     }
   }

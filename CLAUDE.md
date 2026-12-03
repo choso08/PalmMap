@@ -769,6 +769,12 @@ environment cannot reach.
     positions. Fixed: another app's `geo:` label/search text is cut to 80/200 characters and
     stripped of control characters (`geoLink.ts`); `Linking.openURL` calls on a place card
     catch a refusal.
+- **Nearby buses no longer hidden by a faster one further away** (author's photo, 3 December
+  2026, web: both options walked 14 minutes to the same stop). RAPTOR keeps what arrives
+  first, so a bus 1 km away arriving a little sooner hid every bus near the door, and "Best"
+  never saw them to weigh. `planScheduledRaptor` now runs once more with walks of at most
+  `LESS_WALK_M` (450 m) at either end (`raptorOnce(…, walkM)`) and adds those; `tripEffort`
+  chooses. Not checked against the real files yet.
 - **How fresh live buses can be, measured** (author, 2 December 2026: "with 10 s chosen they
   take about a minute to update"; `sondar: vehicles_pace`, Carris Metropolitana `/vehicles`
   every 5 s for 4 minutes, 08:07 UTC): **each bus reports about every 30 s** (median 28 s,
