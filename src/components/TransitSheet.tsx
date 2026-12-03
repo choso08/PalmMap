@@ -85,6 +85,9 @@ function departuresOf(estacao: TransitStation): ScheduleDeparture[] {
   return estacao.kind === 'bus' ? departuresAtStop(estacao.id) : departuresNear(estacao.coordinates);
 }
 
+/** A metro station's live waits are asked again no sooner than this (the timer asks every `ARRIVALS_REFRESH_MS`). */
+const METRO_REASK_MS = ARRIVALS_REFRESH_MS - 5000;
+
 /** "now" when it is arriving, otherwise "4 min". */
 function formatWait(minutes: number): string {
   return minutes <= 0 ? t().transit.now : t().transit.inMinutes(minutes);
@@ -303,8 +306,19 @@ export function TransitSheet({
    */
   const [metroLive, setMetroLive] = useState<MetroLiveDeparture[] | null>(null);
   const metroAsk = useRef(0);
+  /** The station last asked about and when: the list around moves with the map
+   * and reopens the same station, which must not ask again before it is due. */
+  const metroLast = useRef<{ id: string; at: number } | null>(null);
   const askMetro = useCallback((estacao: TransitStation | null) => {
+    if (estacao && metroLast.current?.id === estacao.id && Date.now() - metroLast.current.at < METRO_REASK_MS) {
+      return;
+    }
     const ask = ++metroAsk.current;
+    if (metroLast.current?.id !== estacao?.id) {
+      // Another station: the last one's trains are not shown under it.
+      setMetroLive(null);
+    }
+    metroLast.current = estacao ? { id: estacao.id, at: Date.now() } : null;
     if (!estacao || estacao.kind !== 'subway' || !isOnline()) {
       setMetroLive(null);
       return;
