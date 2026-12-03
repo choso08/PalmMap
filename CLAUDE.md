@@ -1131,6 +1131,12 @@ environment cannot reach.
   when both services fail; and the main search and Directions say "Sem resultados." The web
   version notes map tiles that fail to load in Settings, About (`map tile <source>: …`), after
   the author's iPad stopped drawing every image tile while WebKit on GitHub drew them all.
+  **The real cause on Android** (same day, 7.0.81 still blank, "and I lost the history"): the
+  two wrappers added around `SearchBar` for the computer's row (7.0.78) had no height of their
+  own, so the open search's `flex: 1` container and its `FlatList` collapsed on Android's Yoga
+  and everything under the text box was clipped — results, messages, recents. A browser
+  stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
+  (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
 - **Built in 7.0.78** (2 December), with the web: the unfrozen destination planning, "Best" weighing walking more, the review fixes, the WebGL street view, the pin's own icon, the clearer account services, and on the web the SVG icons, the left column and the Mapillary fallback.
 - **Built in 7.0.77** (2 December), with the web: key checks, moving keys to another device, keys in the automatic copy, and the web fixes from the author's computer (quick position, the GPS banner, the rounded icon, buses no longer carried off the road).
 - **Built in 7.0.76** (2 December): Android's own "downloaded" notice for updates and "Não sugerir mais". Not in it: the four points just above.
