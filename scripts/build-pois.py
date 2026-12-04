@@ -41,6 +41,8 @@ import math
 import re
 import sys
 
+TRAIL_MARK = re.compile(r"via sacra|via crucis|vía crucis|kreuzweg|chemin de croix|way of the cross", re.I)
+
 GRID = 0.02
 
 # The main keys, in the order the app's `categoryLabel` reads them.
@@ -132,6 +134,9 @@ def main():
                 continue
             # Trail signposts and boards ("TB.442") are not places to look for.
             if tags.get("tourism") == "information" and tags.get("information") != "office":
+                continue
+            # Nor the stations of a Way of the Cross (isTrailMarkName in poiStyle.ts).
+            if TRAIL_MARK.search(name):
                 continue
             main_kv = next(((k, tags[k]) for k in MAIN_KEYS if k in tags), None)
             if not main_kv or main_kv in SKIP or closed(tags):

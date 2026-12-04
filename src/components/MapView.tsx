@@ -52,6 +52,7 @@ import {
   TILE_POI_COLOUR,
   TILE_POI_ICON,
   TILE_POI_PRIORITY,
+  TRAIL_MARK_NAMES,
   poiLook,
   type PoiFamily,
 } from '../utils/poiStyle';
@@ -182,7 +183,24 @@ const TILE_POI_FILTER = [
   // Trail signposts and boards ("TB.442") — spam on the map, as the author saw.
   ['!=', ['coalesce', ['get', 'subclass'], ''], 'information'],
   ['!=', ['coalesce', ['get', 'class'], ''], 'information'],
+  // Stations of a Way of the Cross, trail marks too (`isTrailMarkName`).
+  ...TRAIL_MARK_NAMES.map((n) => ['!', ['in', n, ['coalesce', ['get', 'name'], '']]]),
 ] as unknown as FilterSpecification;
+
+/**
+ * Trail mode's own marks, from the same OpenFreeMap tiles: the signposts and
+ * boards ("TB.442") and the stations of a Way of the Cross, left out of the
+ * normal pins and shown only here (author, 4 December 2026, Cristo Rei's Via
+ * Sacra: "they should be part of the trail signs").
+ */
+const TRAIL_MARK_FILTER = [
+  'any',
+  ['==', ['coalesce', ['get', 'subclass'], ''], 'information'],
+  ['==', ['coalesce', ['get', 'class'], ''], 'information'],
+  ...TRAIL_MARK_NAMES.map((n) => ['in', n, ['coalesce', ['get', 'name'], '']]),
+] as unknown as FilterSpecification;
+/** A signpost's brown, as wooden trail signs. */
+const TRAIL_MARK_COLOUR = '#7A4E2D';
 
 interface MapViewProps {
   userLocation: Coordinates | null;
@@ -1359,6 +1377,45 @@ export function MapView({
             paint={{ 'raster-opacity': 0.9 }}
           />
         </RasterSource>
+      ) : null}
+      {settings.trails !== 'off' ? (
+        <VectorSource id="ofm-trail-marks" url={OPENFREEMAP_TILEJSON} attribution={OPENFREEMAP_ATTRIBUTION}>
+          <Layer
+            key="trail-marks-dot"
+            id="trail-marks-dot"
+            type="circle"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="poi"
+            minzoom={14}
+            filter={TRAIL_MARK_FILTER}
+            paint={{
+              'circle-color': TRAIL_MARK_COLOUR,
+              'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 5],
+              'circle-stroke-color': '#FFFFFF',
+              'circle-stroke-width': 1.5,
+            }}
+          />
+          {labelsReady ? (
+            <Layer
+              key="trail-marks-name"
+              id="trail-marks-name"
+              type="symbol"
+              beforeId={OVERLAY_FLOOR}
+              source-layer="poi"
+              minzoom={16}
+              filter={TRAIL_MARK_FILTER}
+              layout={{
+                'text-field': ['get', 'name'],
+                'text-font': ['Noto Sans Regular'],
+                'text-size': 11,
+                'text-offset': [0, 0.9],
+                'text-anchor': 'top',
+                'text-optional': true,
+              }}
+              paint={{ 'text-color': TRAIL_MARK_COLOUR, 'text-halo-color': '#FFFFFF', 'text-halo-width': 1.5 }}
+            />
+          ) : null}
+        </VectorSource>
       ) : null}
 
       {/*

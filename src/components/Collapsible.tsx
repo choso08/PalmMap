@@ -45,7 +45,7 @@ export function Collapsible({ title, icon, hint, forceOpen = false, children }: 
         ) : null}
         <View style={styles.texts}>
           <Text style={icon ? styles.groupTitle : styles.title}>{title}</Text>
-          {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+          {hint && !open ? <Text style={styles.hint}>{hint}</Text> : null}
         </View>
         <MaterialCommunityIcons
           name={open ? 'chevron-up' : 'chevron-down'}

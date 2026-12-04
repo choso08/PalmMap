@@ -2,6 +2,7 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Linking, Platform, Pressable, Share, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { ON_WEB } from '../services/config';
 import { Collapsible } from './Collapsible';
 import { QrCode } from './QrCode';
 import { checkAccountKey, type KeyCheck } from '../services/accountCheck';
@@ -284,7 +285,7 @@ function ServiceKey({ service }: { service: AccountService }) {
         <Text style={styles.name}>{NAMES[service.id]}</Text>
         {check === 'ok' ? <MaterialCommunityIcons name="check-circle" size={16} color={theme.open} /> : null}
       </View>
-      <Text style={styles.what}>{s.accountServices[service.id]}</Text>
+      <Text style={styles.what}>{(ON_WEB && s.accountServicesWeb[service.id]) || s.accountServices[service.id]}</Text>
       <View style={styles.field}>
         <TextInput
           style={styles.input}
@@ -292,7 +293,7 @@ function ServiceKey({ service }: { service: AccountService }) {
           onChangeText={setDraft}
           onBlur={() => save()}
           onSubmitEditing={() => save()}
-          placeholder={s.accountKeyFormats[service.id] ?? s.accountKey}
+          placeholder={(ON_WEB && s.accountKeyFormatsWeb[service.id]) || s.accountKeyFormats[service.id] || s.accountKey}
           placeholderTextColor={theme.textMuted}
           secureTextEntry={!visible}
           autoCapitalize="none"

@@ -198,3 +198,20 @@ function tileMatch(pick: (entry: [string, PoiFamily]) => string | number): Expre
 export const TILE_POI_ICON = tileMatch(([icon, family]) => imageName(icon, family));
 export const TILE_POI_COLOUR = tileMatch(([, family]) => POI_FAMILY_COLOURS[family]);
 export const TILE_POI_PRIORITY = tileMatch(([, family]) => PRIORITY[family]);
+
+/**
+ * Stations of a Way of the Cross ("Via Sacra - 8ª Estação"): fourteen pins in a
+ * ring round Cristo Rei, tagged `tourism=artwork` in OpenStreetMap (`sondar:
+ * via_sacra`, 4 December 2026). Like trail signposts, they are markers along a
+ * walk, not places one looks for (author: "they should be part of the trail
+ * signs"): out of the normal pins, shown in trail mode.
+ */
+export const TRAIL_MARK_NAMES = ['Via Sacra', 'Via Crucis', 'Vía Crucis', 'Kreuzweg', 'Chemin de croix', 'Way of the Cross'];
+
+export function isTrailMarkName(name: string | undefined | null): boolean {
+  if (!name) {
+    return false;
+  }
+  const lower = name.toLowerCase();
+  return TRAIL_MARK_NAMES.some((n) => lower.includes(n.toLowerCase()));
+}

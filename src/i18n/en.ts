@@ -782,9 +782,14 @@ export const en: typeof pt = {
       tankerkoenig: 'Fuel prices at stations in Germany',
       mapillary: 'More street view pictures, in green, with Panoramax\'s (orange), which needs no account',
       openchargemap: 'Plugs, power and price of electric chargers',
-      metrolisboa: 'Live metro times at the stations: create an application, subscribe it to EstadoServicoML and paste the Consumer Key and Consumer Secret here, separated by a colon',
+      metrolisboa: 'Live metro times at the stations: create an application, subscribe it to EstadoServicoML and paste the Consumer Key and Consumer Secret here, separated by a colon.',
     },
     accountKeyFormats: { metrolisboa: 'Consumer Key:Consumer Secret' } as Record<string, string>,
+    accountServicesWeb: {
+      metrolisboa:
+        'Live metro times at the stations: create an application, subscribe it to EstadoServicoML and paste an access token generated in the store here. In a browser the Consumer Key and Secret cannot be used.',
+    } as Record<string, string>,
+    accountKeyFormatsWeb: { metrolisboa: 'Access token' } as Record<string, string>,
     accountKey: 'Key',
     keyBuiltIn: 'Without a key of your own, the app uses its own.',
     accountShow: 'Show the key',

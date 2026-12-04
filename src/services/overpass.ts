@@ -15,6 +15,7 @@ import { createRateLimiter } from './rateLimit';
 import type { Bounds, Coordinates, Place } from '../types/geo';
 import type { OverpassElement, OverpassResponse } from '../types/overpass';
 import { MAP_PIN_TAGS, categoryLabel, type SearchCategory } from '../utils/categories';
+import { isTrailMarkName } from '../utils/poiStyle';
 
 /**
  * Overpass's client and queue, shared by everyone who asks it things.
@@ -176,6 +177,10 @@ function toPlace(element: OverpassElement): Place | null {
 
   // Signposts and boards along trails ("TB.442") are not places anyone looks for.
   if (tags.tourism === 'information' && tags.information !== 'office') {
+    return null;
+  }
+  // Nor the stations of a Way of the Cross: trail marks too (`isTrailMarkName`).
+  if (isTrailMarkName(tags.name)) {
     return null;
   }
 

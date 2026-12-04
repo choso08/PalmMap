@@ -5,6 +5,7 @@ import { distanceMeters } from '../utils/geometry';
 import { timed } from './perfLog';
 import type { Bounds, Place } from '../types/geo';
 import { categoryLabel } from '../utils/categories';
+import { isTrailMarkName } from '../utils/poiStyle';
 
 /**
  * Businesses read from the country's business file, on the phone.
@@ -320,7 +321,7 @@ export function localPlacesInBounds(
           if (lon < bounds.west || lon > bounds.east || lat < bounds.south || lat > bounds.north) {
             continue;
           }
-          if (!matches(r, filter)) {
+          if (!matches(r, filter) || isTrailMarkName(r[2])) {
             continue;
           }
           const dx = lon - centreLon;

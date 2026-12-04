@@ -1139,6 +1139,18 @@ environment cannot reach.
   are now opaque over a dark edge (`STREET_VIEW_CASING`), so overlaps merge into one band, and
   from `STREET_VIEW_DOTS_ZOOM` (16.5) they fade into a dot per picture (`pictures` for
   Panoramax, `image` for Mapillary), where a tap opens something; both services alike.
+- **Way of the Cross stations are trail marks** (author's screenshot, 4 December 2026, Cristo
+  Rei: fourteen grey pins "Via Sacra - Nª Estação" — "they should be part of the trail signs";
+  not seen on a phone). They are `tourism=artwork` in OSM (`sondar: via_sacra`), so they are
+  told by name (`isTrailMarkName`, `TRAIL_MARK_NAMES` in `poiStyle.ts`: Via Sacra, Via Crucis,
+  Kreuzweg…) and left out of the normal pins in all three sources (`TILE_POI_FILTER`,
+  `overpass.ts`, `localPois.ts`, `build-pois.py` from the next maps run). In trail mode a brown
+  dot (from zoom 14) with the name (from 16) shows them and the signposts/boards
+  (`TRAIL_MARK_FILTER`, source `ofm-trail-marks`; OpenFreeMap tiles only, not offline).
+- **Account services' drop-downs**: a group's hint (its services' names) shows only while it is
+  closed (`Collapsible`, as its comment always said), so "Metro de Lisboa" is not said twice;
+  on the web the Metro asks for an access token (`accountServicesWeb`, `accountKeyFormatsWeb`),
+  since the browser cannot exchange a Consumer Key and Secret.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never

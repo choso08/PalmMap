@@ -807,9 +807,15 @@ export const pt = {
       tankerkoenig: 'Preços dos combustíveis nos postos da Alemanha',
       mapillary: 'Mais fotos na vista de rua, a verde, junto com as do Panoramax (laranja), que não precisa de conta',
       openchargemap: 'Fichas, potência e preço dos carregadores elétricos',
-      metrolisboa: 'Tempo real do metro nas estações: crie uma aplicação, subscreva a EstadoServicoML e cole aqui a Consumer Key e o Consumer Secret, separados por dois pontos',
+      metrolisboa: 'Tempo real do metro nas estações: crie uma aplicação, subscreva a EstadoServicoML e cole aqui a Consumer Key e o Consumer Secret, separados por dois pontos.',
     },
     accountKeyFormats: { metrolisboa: 'Consumer Key:Consumer Secret' } as Record<string, string>,
+    /** On the web the Metro's token address refuses the browser: an access token instead. */
+    accountServicesWeb: {
+      metrolisboa:
+        'Tempo real do metro nas estações: crie uma aplicação, subscreva a EstadoServicoML e cole aqui um token de acesso gerado na loja. No navegador não dá para usar a Consumer Key e o Secret.',
+    } as Record<string, string>,
+    accountKeyFormatsWeb: { metrolisboa: 'Token de acesso' } as Record<string, string>,
     accountKey: 'Chave',
     keyBuiltIn: 'Sem chave sua, usa a da app.',
     accountShow: 'Mostrar a chave',
