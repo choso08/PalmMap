@@ -107,7 +107,7 @@ export const pt = {
     moreDates: 'Outras datas',
     failed: 'Não foi possível abrir a foto.',
     mapillaryBlocked:
-      'Este navegador bloqueia as fotos do Mapillary (servidores do Facebook), por isso só se usa o Panoramax aqui. Na app Android ou noutro navegador abrem.',
+      'A proteção contra rastreamento deste navegador bloqueia as fotos do Mapillary (servidores do Facebook), por isso aqui só se usa o Panoramax. Desligue-a para este site, ou use a app Android.',
     dragHint: 'Arraste para olhar à volta, belisque para ampliar',
     back: 'Foto anterior',
     forward: 'Foto seguinte',

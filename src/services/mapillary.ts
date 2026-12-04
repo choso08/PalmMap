@@ -18,8 +18,8 @@ import type { StreetPicture } from './streetView';
  * **A browser that will not load Mapillary's pictures** (author's screenshot,
  * Firefox on Windows, 4 December 2026: "could not open the photo", again).
  * Mapillary serves its images from Facebook's servers (`fbcdn.net`), which
- * Firefox's tracking protection — on by default — and most blockers refuse
- * outright, CORS or not. Once a picture fails that way in a browser, Mapillary
+ * Firefox's tracking protection — on by default — refuses as a
+ * social-media tracker, CORS or not (uBlock Origin lets them through). Once a picture fails that way in a browser, Mapillary
  * is left out there: its green lines would only promise pictures that cannot
  * open. Kept in the browser (`localStorage`), and given another try a week on.
  */

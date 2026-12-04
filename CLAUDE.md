@@ -1125,8 +1125,8 @@ environment cannot reach.
     protection and blockers refuse; the author's picture said "could not open".
 - **Mapillary in a browser that blocks it** (author's screenshot, 4 December 2026, Firefox on
   Windows: still "could not open the photo" with the fallback published). Mapillary's images
-  live on Facebook's servers (`fbcdn.net`), which Firefox's default tracking protection and
-  most blockers refuse, CORS or not, and there was no Panoramax picture within 100 m. Now the
+  live on Facebook's servers (`fbcdn.net`), which Firefox's default tracking protection refuses
+  as a social-media tracker (the author's uBlock Origin does not), CORS or not, and there was no Panoramax picture within 100 m. Now the
   first Mapillary picture that fails to load on the web marks Mapillary blocked in that
   browser (`markMapillaryImagesBlocked`, `localStorage` `palmmap.mapillaryBloqueado`, retried
   after a week): its green coverage and its pictures are left out there (`hasMapillary`,
