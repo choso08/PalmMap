@@ -3695,6 +3695,48 @@ def metro_api():
             print(f"ERR {url} {e}")
 
 
+def via_sacra():
+    """Tags of the Way of the Cross stations at Cristo Rei (author's screenshot,
+    4 December 2026: they should be trail signs, not map pins), and how such
+    small wayside things are tagged around Portugal."""
+    section("via_sacra")
+    q = """[out:json][timeout:60];
+    (node(around:500,38.6787,-9.1714)[name~"Via Sacra|Esta",i];
+     way(around:500,38.6787,-9.1714)[name~"Via Sacra|Esta",i];);
+    out tags center 40;"""
+    for base in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"):
+        st, ct, body = get(base + "?data=" + urllib.parse.quote(q), timeout=90)
+        print(base.split("/")[2], st, len(body))
+        try:
+            data = json.loads(body)
+        except Exception:  # noqa: BLE001
+            print("  ", body[:200])
+            continue
+        for el in data.get("elements", []):
+            print("  ", el["type"], el["id"], el.get("tags"))
+        break
+    q2 = """[out:json][timeout:120][bbox:36.9,-9.6,42.2,-6.1];
+    (nwr[name~"^Via Sacra|Esta[cç][aã]o da Via Sacra|^[0-9IVX]+.? ?Esta[cç][aã]o",i];);
+    out tags 60;"""
+    for base in ("https://overpass-api.de/api/interpreter", "https://overpass.private.coffee/api/interpreter"):
+        st, ct, body = get(base + "?data=" + urllib.parse.quote(q2), timeout=150)
+        print("PT", base.split("/")[2], st, len(body))
+        try:
+            data = json.loads(body)
+        except Exception:  # noqa: BLE001
+            print("  ", body[:200])
+            continue
+        from collections import Counter
+        c = Counter()
+        for el in data.get("elements", []):
+            t = el.get("tags", {})
+            key = ",".join(f"{k}={t[k]}" for k in sorted(t) if k in ("historic", "tourism", "amenity", "man_made", "religion", "information", "memorial", "shrine_type", "leisure"))
+            c[key] += 1
+        for k, n in c.most_common(20):
+            print("  ", n, k)
+        break
+
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
