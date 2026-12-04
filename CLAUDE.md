@@ -1133,6 +1133,12 @@ environment cannot reach.
   `mapillaryCandidates`, `useMapillaryBlocked` in `MapView`/`LayersSheet`), Panoramax's
   orange lines show instead, and the viewer and the layers sheet say why
   (`streetView.mapillaryBlocked`). The Android app is unaffected. Not seen in a browser yet.
+- **Street view's coverage drawn cleaner** (author's screenshots, 4 December 2026: Mapillary
+  over Almada "still looks very sloppy" — a dozen see-through tracks crossing a square, and
+  close in zigzags over roofs; not seen on a phone). The sequences are raw GPS tracks. Lines
+  are now opaque over a dark edge (`STREET_VIEW_CASING`), so overlaps merge into one band, and
+  from `STREET_VIEW_DOTS_ZOOM` (16.5) they fade into a dot per picture (`pictures` for
+  Panoramax, `image` for Mapillary), where a tap opens something; both services alike.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never

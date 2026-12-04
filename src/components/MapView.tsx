@@ -88,14 +88,33 @@ const PIN_GLYPH: Record<PoiFamily, string> = {
 
 /** OpenFreeMap's TileJSON: free, no key, OpenStreetMap data. See `tilePois`. */
 const OPENFREEMAP_TILEJSON = 'https://tiles.openfreemap.org/planet';
-/** Street view's coverage colour: Panoramax's own orange, which people who use it know. */
 /** Below this zoom only the open stop is drawn: the rest are a heap over the town. */
 const STOPS_SHOWN_MIN_ZOOM = 12;
+/** Street view's coverage colour: Panoramax's own orange, which people who use it know. */
 const STREET_VIEW_COLOUR = '#FF6F00';
 /** Mapillary's own green, as in its viewer. */
 const MAPILLARY_COLOUR = '#05CB63';
 /** The empty layer under which late overlays go (see where it is drawn). */
 const OVERLAY_FLOOR = 'ancora-camadas';
+/**
+ * Street view's coverage, drawn to look deliberate (author's screenshots, 4
+ * December 2026: Mapillary over Almada "still looks very sloppy"). The
+ * sequences are raw GPS tracks: a busy square has a dozen side by side, and
+ * close in they zigzag across roofs. So:
+ * - every line is opaque over a dark edge: see-through, each overlap darkened
+ *   the next and a square was a scribble; opaque, overlaps merge into one band;
+ * - close in (from `STREET_VIEW_DOTS_ZOOM`) the lines give way to a dot where
+ *   each picture was taken: the zigzag between two pictures is the GPS's
+ *   wander, the dot is where a tap opens something.
+ */
+const STREET_VIEW_CASING = 'rgba(0,0,0,0.45)';
+const STREET_VIEW_DOTS_ZOOM = 16.5;
+const STREET_VIEW_WIDTH = ['interpolate', ['linear'], ['zoom'], 6, 0.6, 12, 1.6, 16, 3] as unknown as ExpressionSpecification;
+const STREET_VIEW_CASING_WIDTH = ['interpolate', ['linear'], ['zoom'], 6, 1.2, 12, 2.8, 16, 5] as unknown as ExpressionSpecification;
+/** The lines fade out as the dots come in, over half a zoom level. */
+const STREET_VIEW_LINE_OPACITY = ['interpolate', ['linear'], ['zoom'], STREET_VIEW_DOTS_ZOOM - 0.5, 1, STREET_VIEW_DOTS_ZOOM, 0] as unknown as ExpressionSpecification;
+const STREET_VIEW_DOT_OPACITY = ['interpolate', ['linear'], ['zoom'], STREET_VIEW_DOTS_ZOOM - 0.5, 0, STREET_VIEW_DOTS_ZOOM, 1] as unknown as ExpressionSpecification;
+const STREET_VIEW_DOT_RADIUS = ['interpolate', ['linear'], ['zoom'], STREET_VIEW_DOTS_ZOOM, 3, 20, 5] as unknown as ExpressionSpecification;
 /** As text: a source given an object turns it into text on every render. */
 const EMPTY_COLLECTION = JSON.stringify({ type: 'FeatureCollection', features: [] });
 const OPENFREEMAP_ATTRIBUTION = 'OpenFreeMap © OpenMapTiles, data © OpenStreetMap contributors';
@@ -1363,16 +1382,41 @@ export function MapView({
           }}
         >
           <Layer
+            key="panoramax-sequences-edge"
+            id="panoramax-sequences-edge"
+            type="line"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="sequences"
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': STREET_VIEW_CASING,
+              'line-width': STREET_VIEW_CASING_WIDTH,
+              'line-opacity': STREET_VIEW_LINE_OPACITY,
+            }}
+          />
+          <Layer
             key="panoramax-sequences"
             id="panoramax-sequences"
             type="line"
             beforeId={OVERLAY_FLOOR}
             source-layer="sequences"
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': STREET_VIEW_COLOUR, 'line-width': STREET_VIEW_WIDTH, 'line-opacity': STREET_VIEW_LINE_OPACITY }}
+          />
+          <Layer
+            key="panoramax-dots"
+            id="panoramax-dots"
+            type="circle"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="pictures"
+            minzoom={STREET_VIEW_DOTS_ZOOM - 0.5}
             paint={{
-              'line-color': STREET_VIEW_COLOUR,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 1.5, 16, 2.5, 20, 4],
-              'line-opacity': 0.85,
+              'circle-color': STREET_VIEW_COLOUR,
+              'circle-radius': STREET_VIEW_DOT_RADIUS,
+              'circle-stroke-color': STREET_VIEW_CASING,
+              'circle-stroke-width': 1.5,
+              'circle-opacity': STREET_VIEW_DOT_OPACITY,
+              'circle-stroke-opacity': STREET_VIEW_DOT_OPACITY,
             }}
           />
         </VectorSource>
@@ -1398,6 +1442,20 @@ export function MapView({
           }}
         >
           <Layer
+            key="mapillary-sequences-edge"
+            id="mapillary-sequences-edge"
+            type="line"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="sequence"
+            minzoom={6}
+            layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{
+              'line-color': STREET_VIEW_CASING,
+              'line-width': STREET_VIEW_CASING_WIDTH,
+              'line-opacity': STREET_VIEW_LINE_OPACITY,
+            }}
+          />
+          <Layer
             key="mapillary-sequences"
             id="mapillary-sequences"
             type="line"
@@ -1405,10 +1463,22 @@ export function MapView({
             source-layer="sequence"
             minzoom={6}
             layout={{ 'line-cap': 'round', 'line-join': 'round' }}
+            paint={{ 'line-color': MAPILLARY_COLOUR, 'line-width': STREET_VIEW_WIDTH, 'line-opacity': STREET_VIEW_LINE_OPACITY }}
+          />
+          <Layer
+            key="mapillary-dots"
+            id="mapillary-dots"
+            type="circle"
+            beforeId={OVERLAY_FLOOR}
+            source-layer="image"
+            minzoom={STREET_VIEW_DOTS_ZOOM - 0.5}
             paint={{
-              'line-color': MAPILLARY_COLOUR,
-              'line-width': ['interpolate', ['linear'], ['zoom'], 6, 0.5, 12, 1.5, 16, 2.5, 20, 4],
-              'line-opacity': 0.8,
+              'circle-color': MAPILLARY_COLOUR,
+              'circle-radius': STREET_VIEW_DOT_RADIUS,
+              'circle-stroke-color': STREET_VIEW_CASING,
+              'circle-stroke-width': 1.5,
+              'circle-opacity': STREET_VIEW_DOT_OPACITY,
+              'circle-stroke-opacity': STREET_VIEW_DOT_OPACITY,
             }}
           />
         </VectorSource>
