@@ -3737,6 +3737,54 @@ def via_sacra():
         break
 
 
+def mangrove():
+    """Open reviews (Mangrove, CC BY 4.0): how many exist, and how many for
+    places in Portugal (author, 4 December 2026: "can we put in reviews?")."""
+    section("mangrove")
+    import re as _re
+    from collections import Counter
+    base = "https://api.mangrove.reviews"
+    for path in ("/reviews?limit=5", "/reviews?q=Lisboa", "/reviews?q=Almada", "/reviews?q=Porto"):
+        st, ct, body = get(base + path, timeout=90)
+        print(path, st, ct, len(body))
+        if path.endswith("limit=5"):
+            print("  ", body[:1500])
+    req = urllib.request.Request(base + "/reviews?limit=1", headers={"User-Agent": UA, "Origin": "https://choso08.github.io"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            print("cors", r.headers.get("access-control-allow-origin"))
+    except Exception as e:  # noqa: BLE001
+        print("cors ERR", e)
+    st, ct, body = get(base + "/reviews", timeout=180)
+    print("ALL", st, len(body))
+    try:
+        data = json.loads(body)
+    except Exception:  # noqa: BLE001
+        print(body[:300])
+        return
+    reviews = data.get("reviews", data) if isinstance(data, dict) else data
+    print("total reviews", len(reviews))
+    kinds = Counter()
+    pt = []
+    per_place = Counter()
+    for r in reviews:
+        payload = r.get("payload", r) if isinstance(r, dict) else {}
+        sub = payload.get("sub", "") or ""
+        kinds[sub.split(":", 1)[0]] += 1
+        m = _re.match(r"geo:(-?[0-9.]+),(-?[0-9.]+)", sub)
+        if m:
+            lat, lon = float(m.group(1)), float(m.group(2))
+            if 36.9 <= lat <= 42.2 and -9.6 <= lon <= -6.1 or 32.4 <= lat <= 39.8 and -31.5 <= lon <= -16.2:
+                pt.append((lat, lon, sub, payload.get("rating"), (payload.get("opinion") or "")[:80], payload.get("iat")))
+                per_place[sub.split("&")[0]] += 1
+    print("subjects by scheme", kinds.most_common(10))
+    print("reviews in Portugal", len(pt), "places", len(per_place))
+    lis = [x for x in pt if 38.55 <= x[0] <= 38.85 and -9.35 <= x[1] <= -9.0]
+    print("Lisbon/Almada area", len(lis))
+    for x in sorted(pt, key=lambda x: -(x[5] or 0))[:25]:
+        print("  ", x)
+
+
 if __name__ == "__main__":
     import sys
     steps = (arrivals, vehicles, light_rail, satellite, mts)
