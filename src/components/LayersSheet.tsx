@@ -5,6 +5,7 @@ import { useSwipeToClose } from '../useSwipeToClose';
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { useServiceKey } from '../services/accountKeys';
+import { useMapillaryBlocked } from '../services/mapillary';
 import { MAP_TYPES, STREET_VIEW_SOURCES, TRAILS_LAYERS, useSettings, useT, useTheme, type MapType } from '../settings';
 import type { Theme } from '../theme';
 
@@ -34,7 +35,9 @@ export function LayersSheet({ visible, onClose, onMeasure, streetView, onStreetV
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const { settings, update } = useSettings();
   /** Mapillary's pictures need the person's own key (Settings, services with an account). */
-  const mapillaryKey = useServiceKey('mapillary');
+  const ownMapillaryKey = useServiceKey('mapillary');
+  const mapillaryBlocked = useMapillaryBlocked();
+  const mapillaryKey = mapillaryBlocked ? null : ownMapillaryKey;
 
   const choose = (type: MapType) => {
     update('mapType', type);
@@ -150,7 +153,11 @@ export function LayersSheet({ visible, onClose, onMeasure, streetView, onStreetV
                 );
               })}
             </View>
-            {!mapillaryKey ? <Text style={styles.chipsHint}>{strings.settings.streetViewNeedsKey}</Text> : null}
+            {mapillaryBlocked ? (
+              <Text style={styles.chipsHint}>{strings.streetView.mapillaryBlocked}</Text>
+            ) : !mapillaryKey ? (
+              <Text style={styles.chipsHint}>{strings.settings.streetViewNeedsKey}</Text>
+            ) : null}
           </>
         )}
 

@@ -4,6 +4,8 @@ import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, Tex
 import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-context';
 
 import { PanoramaView, type PanoramaEvent, type PanoramaHandle } from './PanoramaView';
+import { ON_WEB } from '../services/config';
+import { markMapillaryImagesBlocked } from '../services/mapillary';
 import { PHOTO_HEADERS } from '../services/photos';
 import {
   monthOf,
@@ -55,6 +57,8 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   const [fullFor, setFullFor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
+  /** The failure was this browser refusing Mapillary: said so, not "could not open". */
+  const [blockedHere, setBlockedHere] = useState(false);
   /** WebGL could not draw (no WebGL, or a picture without CORS): plain images instead. */
   const [plain, setPlain] = useState(false);
   /** Whether a 360° picture was turned yet: the hint shows until then. */
@@ -82,6 +86,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
   const present = (next: StreetPicture) => {
     setShown(next);
     setFailed(false);
+    setBlockedHere(false);
     const yaw =
       next.spherical && looking.current !== null && next.azimuth !== null
         ? ((((looking.current - next.azimuth) % 360) + 540) % 360) - 180
@@ -199,15 +204,21 @@ export function StreetViewSheet({ picture, onClose }: Props) {
       setFailed(true);
       return;
     }
+    // In a browser this is its tracking protection or a blocker refusing
+    // Facebook's servers: Mapillary is left out here from now on.
+    if (ON_WEB) {
+      markMapillaryImagesBlocked();
+    }
     const token = ++asking.current;
     openPictureNear(p.coordinates, 100)
       .then((other) => {
         if (token !== asking.current) {
           return;
         }
-        if (other) {
+        if (other && other.source !== 'mapillary') {
           present(other);
         } else {
+          setBlockedHere(ON_WEB);
           setFailed(true);
         }
       })
@@ -368,7 +379,7 @@ export function StreetViewSheet({ picture, onClose }: Props) {
           ) : (
             <PanoramaView ref={viewer} onEvent={onViewer} />
           )}
-          {failed ? <Text style={styles.failed}>{s.failed}</Text> : null}
+          {failed ? <Text style={styles.failed}>{blockedHere ? s.mapillaryBlocked : s.failed}</Text> : null}
           {shown?.spherical && !turned && !plain ? (
             <Text style={styles.hint} pointerEvents="none">
               {s.dragHint}

@@ -45,7 +45,7 @@ import { formatDistance } from '../utils/format';
 import { categoryLabel } from '../utils/categories';
 import { MAP_PINS_MIN_ZOOM, PANORAMAX_TILES, PANORAMAX_TILES_MAXZOOM } from '../services/config';
 import { useServiceKey } from '../services/accountKeys';
-import { MAPILLARY_TILES_MAXZOOM, mapillaryTiles } from '../services/mapillary';
+import { MAPILLARY_TILES_MAXZOOM, mapillaryTiles, useMapillaryBlocked } from '../services/mapillary';
 import type { FilterSpecification } from '@maplibre/maplibre-gl-style-spec';
 import { boundsOf, distanceMeters } from '../utils/geometry';
 import {
@@ -513,7 +513,9 @@ export function MapView({
   ref,
 }: MapViewProps) {
   // Mapillary's coverage under street view, only with the person's token.
-  const mapillaryToken = useServiceKey('mapillary');
+  const mapillaryKey = useServiceKey('mapillary');
+  const mapillaryBlocked = useMapillaryBlocked();
+  const mapillaryToken = mapillaryBlocked ? null : mapillaryKey;
   const renderStart = Date.now();
   useLayoutEffect(() => {
     note('Map render', Date.now() - renderStart);

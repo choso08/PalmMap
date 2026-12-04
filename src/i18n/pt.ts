@@ -106,6 +106,8 @@ export const pt = {
     taken: (date: string) => `Foto de ${date}`,
     moreDates: 'Outras datas',
     failed: 'Não foi possível abrir a foto.',
+    mapillaryBlocked:
+      'Este navegador bloqueia as fotos do Mapillary (servidores do Facebook), por isso só se usa o Panoramax aqui. Na app Android ou noutro navegador abrem.',
     dragHint: 'Arraste para olhar à volta, belisque para ampliar',
     back: 'Foto anterior',
     forward: 'Foto seguinte',

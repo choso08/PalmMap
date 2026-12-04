@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useEffect, useState } from 'react';
 
 import { accountKey, accountKeyNow } from './accountKeys';
 import { STREET_VIEW_TIMEOUT_MS, UA_HEADERS } from './config';
@@ -12,6 +13,53 @@ import type { StreetPicture } from './streetView';
  * Portugal, but it needs an account, and a token inside the APK is not done.
  * Without a token nothing here is asked.
  */
+
+/**
+ * **A browser that will not load Mapillary's pictures** (author's screenshot,
+ * Firefox on Windows, 4 December 2026: "could not open the photo", again).
+ * Mapillary serves its images from Facebook's servers (`fbcdn.net`), which
+ * Firefox's tracking protection — on by default — and most blockers refuse
+ * outright, CORS or not. Once a picture fails that way in a browser, Mapillary
+ * is left out there: its green lines would only promise pictures that cannot
+ * open. Kept in the browser (`localStorage`), and given another try a week on.
+ */
+const BLOCKED_KEY = 'palmmap.mapillaryBloqueado';
+const BLOCKED_RETRY_MS = 7 * 24 * 3600 * 1000;
+let blockedAt: number | null = (() => {
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(BLOCKED_KEY) : null;
+    const at = raw ? Number(raw) : NaN;
+    return Number.isFinite(at) && Date.now() - at < BLOCKED_RETRY_MS ? at : null;
+  } catch {
+    return null;
+  }
+})();
+const blockedListeners = new Set<() => void>();
+
+/** Mapillary's pictures did not load in this browser (only ever set on the web). */
+export function mapillaryImagesBlocked(): boolean {
+  return blockedAt !== null;
+}
+
+export function markMapillaryImagesBlocked(): void {
+  if (blockedAt !== null) {
+    return;
+  }
+  blockedAt = Date.now();
+  try {
+    localStorage.setItem(BLOCKED_KEY, String(blockedAt));
+  } catch {
+    // Private window or blocked storage: this session only.
+  }
+  blockedListeners.forEach((l) => l());
+}
+
+export function onMapillaryBlockedChange(listener: () => void): () => void {
+  blockedListeners.add(listener);
+  return () => {
+    blockedListeners.delete(listener);
+  };
+}
 
 const GRAPH_URL = 'https://graph.mapillary.com';
 const FIELDS =
@@ -82,7 +130,7 @@ async function fromImage(m: MapillaryImage, token: string): Promise<StreetPictur
 
 /** Whether a Mapillary token is set (for the coverage layer and the "none" text). */
 export function hasMapillary(): boolean {
-  return accountKeyNow('mapillary') != null;
+  return accountKeyNow('mapillary') != null && !mapillaryImagesBlocked();
 }
 
 /**
@@ -92,7 +140,7 @@ export function hasMapillary(): boolean {
  */
 export async function mapillaryCandidates(at: Coordinates, radius: number): Promise<StreetPicture[]> {
   const token = await accountKey('mapillary');
-  if (!token) {
+  if (!token || mapillaryImagesBlocked()) {
     return [];
   }
   const dLat = radius / 111320;
@@ -138,4 +186,11 @@ export async function mapillaryById(id: string): Promise<StreetPicture | null> {
     params: { fields: FIELDS, access_token: token },
   });
   return fromImage(data, token);
+}
+
+/** Whether this browser refused Mapillary's pictures, kept current. */
+export function useMapillaryBlocked(): boolean {
+  const [blocked, setBlocked] = useState(mapillaryImagesBlocked);
+  useEffect(() => onMapillaryBlockedChange(() => setBlocked(mapillaryImagesBlocked())), []);
+  return blocked;
 }

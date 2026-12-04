@@ -1123,6 +1123,16 @@ environment cannot reach.
   - **A Mapillary picture that will not load gives way to Panoramax's nearest** within 100 m
     (`openPictureNear`): Mapillary's files are on Facebook's servers, which tracking
     protection and blockers refuse; the author's picture said "could not open".
+- **Mapillary in a browser that blocks it** (author's screenshot, 4 December 2026, Firefox on
+  Windows: still "could not open the photo" with the fallback published). Mapillary's images
+  live on Facebook's servers (`fbcdn.net`), which Firefox's default tracking protection and
+  most blockers refuse, CORS or not, and there was no Panoramax picture within 100 m. Now the
+  first Mapillary picture that fails to load on the web marks Mapillary blocked in that
+  browser (`markMapillaryImagesBlocked`, `localStorage` `palmmap.mapillaryBloqueado`, retried
+  after a week): its green coverage and its pictures are left out there (`hasMapillary`,
+  `mapillaryCandidates`, `useMapillaryBlocked` in `MapView`/`LayersSheet`), Panoramax's
+  orange lines show instead, and the viewer and the layers sheet say why
+  (`streetView.mapillaryBlocked`). The Android app is unaffected. Not seen in a browser yet.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never
