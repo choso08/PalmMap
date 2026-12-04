@@ -1151,6 +1151,13 @@ environment cannot reach.
   closed (`Collapsible`, as its comment always said), so "Metro de Lisboa" is not said twice;
   on the web the Metro asks for an access token (`accountServicesWeb`, `accountKeyFormatsWeb`),
   since the browser cannot exchange a Consumer Key and Secret.
+- **Place reviews: Mangrove probed, nothing built** (author, 4 December 2026: "can we put in
+  reviews?"; `sondar: mangrove`). Mangrove Reviews (`api.mangrove.reviews`, CC BY 4.0, no key,
+  `CORS *`) is the only open source: reviews signed in the browser, subjects as
+  `geo:<lat>,<lon>?q=<name>&u=<m>`. `/reviews` answers the newest 1000 only (2.3 MB): 622 for
+  places worldwide, **2 in Portugal** (Estádio do Restelo, a hostel in Milfontes). Google's
+  and TripAdvisor's are paid or forbidden. Reading would leave nearly every card empty;
+  writing (signing with a key made on the phone) is the only way it would fill.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never
