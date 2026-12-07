@@ -1157,7 +1157,8 @@ environment cannot reach.
   `geo:<lat>,<lon>?q=<name>&u=<m>`. `/reviews` answers the newest 1000 only (2.3 MB): 622 for
   places worldwide, **2 in Portugal** (Estádio do Restelo, a hostel in Milfontes). Google's
   and TripAdvisor's are paid or forbidden. Reading would leave nearly every card empty;
-  writing (signing with a key made on the phone) is the only way it would fill.
+  writing (signing with a key made on the phone) is the only way it would fill. **The author
+  dropped reviews** (7 December 2026: "forget the reviews"); do not add them unless asked again.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never
