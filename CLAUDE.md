@@ -1159,6 +1159,20 @@ environment cannot reach.
   and TripAdvisor's are paid or forbidden. Reading would leave nearly every card empty;
   writing (signing with a key made on the phone) is the only way it would fill. **The author
   dropped reviews** (7 December 2026: "forget the reviews"); do not add them unless asked again.
+- **PalmMap for Linux, an AppImage** (author, 7 December 2026: "release, and do it for Linux
+  too (AppImage)"; not seen on a computer). `desktop/` (its own `package.json`, Electron 45.3.1,
+  electron-builder 26.18.1, `main.js`) opens **the published web version** in a window of its
+  own instead of bundling a copy: the page and its service worker update themselves, so the
+  AppImage only needs rebuilding for a new Electron or a change in `desktop/`, and after the
+  first opening it starts offline. Links to other sites go to the system's browser (http(s)
+  only), the window never leaves `choso08.github.io/PalmMap`, permissions are only position,
+  clipboard and full screen, one instance at a time, and the first opening without a network
+  says so. `build-linux.yml` (by hand, from `main`) numbers it like the APK, checks the file
+  unpacks and publishes `PalmMap-x86_64.AppImage` and its `.sha256` in the **`linux`** Release
+  (replaced each time, not "latest"; the in-app updater only reads `apk-*`). **Known gap**:
+  Electron's position on Linux goes through Google's location service, which needs a key we
+  do not ship, so there is probably no blue dot; the rest works as on the web. A release now
+  means the APK, the web and, when `desktop/` changed, this workflow.
 - **A search that found nothing showed nothing** (author's screenshot, 3 December 2026: a school
   that is on the map, typed in lower case; not seen on a phone). Nominatim's empty answer was the
   end: no Photon, no message. Now an empty Nominatim answer also asks Photon (after, never
@@ -2084,7 +2098,8 @@ to produce an AAB. For Android Auto it is the only way — see that section.
     ├── build-apk.yml         # Builds the APK and publishes it in a Release
     ├── build-map.yml         # Cuts the country maps (and business files)
     ├── build-transit.yml     # Converts the timetables; also the read-only probes
-    └── web.yml               # The web version: build, screenshots, GitHub Pages
+    ├── web.yml               # The web version: build, screenshots, GitHub Pages
+    └── build-linux.yml       # The Linux AppImage (desktop/, Electron around the web version)
 ```
 
 Note the split inside `src/types/`: `nominatim.ts`, `osrm.ts` and the others describe

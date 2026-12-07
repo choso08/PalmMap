@@ -1,0 +1,31 @@
+{
+  "name": "palmmap-desktop",
+  "productName": "PalmMap",
+  "version": "7.0.0",
+  "description": "PalmMap for Linux: the web version in a window of its own",
+  "homepage": "https://github.com/choso08/PalmMap",
+  "author": "PalmMap",
+  "private": true,
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --linux AppImage --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.3.1",
+    "electron-builder": "26.18.1"
+  },
+  "build": {
+    "appId": "io.github.choso08.palmmap",
+    "productName": "PalmMap",
+    "artifactName": "PalmMap-${arch}.AppImage",
+    "files": ["main.js"],
+    "directories": { "buildResources": "build", "output": "dist" },
+    "linux": {
+      "target": [{ "target": "AppImage", "arch": ["x64"] }],
+      "category": "Utility",
+      "icon": "build/icon.png",
+      "synopsis": "Maps, routes and transport from open data"
+    }
+  }
+}

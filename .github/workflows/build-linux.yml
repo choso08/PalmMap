@@ -1,0 +1,79 @@
+name: Build Linux AppImage
+
+# PalmMap for Linux (author, 7 December 2026): an AppImage that opens the
+# published web version in a window of its own (desktop/main.js, Electron).
+# The page updates itself with the web version, so this only needs running
+# again for a new Electron or a change in desktop/. Published in the `linux`
+# Release, replacing the file there (the app's own updater only looks at
+# `apk-*` Releases, so this one never confuses it).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+concurrency:
+  group: linux
+  cancel-in-progress: false
+
+jobs:
+  appimage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      # Numbered like the APK and the web version built from the same main.
+      - name: Version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/build-apk.yml/runs?branch=main&per_page=1" --jq '.workflow_runs[0].run_number' || true)
+          base=$(jq -r '.expo.version' app.json | cut -d. -f1,2)
+          v="$base.${n:-0}"
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          jq --arg v "$v" '.version = $v' desktop/package.json > /tmp/p && mv /tmp/p desktop/package.json
+          echo "Version $v"
+      - name: Icon
+        run: |
+          mkdir -p desktop/build
+          cp assets/icon.png desktop/build/icon.png
+      - name: Build
+        working-directory: desktop
+        run: |
+          npm install --no-audit --no-fund
+          npm run dist
+          ls -la dist
+      - name: Check
+        working-directory: desktop/dist
+        run: |
+          f=PalmMap-x86_64.AppImage
+          test -s "$f"
+          chmod +x "$f"
+          # An AppImage is an ELF with a squashfs inside: list a few files.
+          ./"$f" --appimage-extract >/dev/null
+          test -x squashfs-root/palmmap-desktop || ls squashfs-root
+          ls squashfs-root | head
+          sha256sum "$f" | tee "$f.sha256"
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: desktop/dist
+        run: |
+          f=PalmMap-x86_64.AppImage
+          NOTES="PalmMap para Linux, versão ${VERSION}.
+
+          Descarregue PalmMap-x86_64.AppImage, torne-o executável (botão direito, Propriedades, Permissões, ou \`chmod +x PalmMap-x86_64.AppImage\`) e abra-o.
+          Abre a versão web numa janela própria e atualiza-se com ela. Na primeira abertura precisa de Internet.
+
+          PalmMap for Linux, version ${VERSION}: make the file executable and open it."
+          if gh release view linux -R "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload linux "$f" "$f.sha256" --clobber -R "${{ github.repository }}"
+            gh release edit linux --title "PalmMap para Linux ${VERSION}" --notes "$NOTES" -R "${{ github.repository }}"
+          else
+            gh release create linux "$f" "$f.sha256" --title "PalmMap para Linux ${VERSION}" \
+              --notes "$NOTES" --latest=false -R "${{ github.repository }}"
+          fi
