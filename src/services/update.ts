@@ -408,6 +408,33 @@ export function downloadedUpdate(info: UpdateInfo): File | null {
   return file;
 }
 
+/**
+ * Deletes downloaded installers once the app runs that version or a newer one
+ * (author, 8 December 2026: "does it delete the APKs it downloads after
+ * installing?" — it did only when the next update started downloading, so a
+ * ~100 MB file stayed in the cache between updates). Run at start-up. Files
+ * still being downloaded, or for a newer build not yet installed, are kept.
+ */
+export function dropInstalledUpdates(): void {
+  const installed = currentBuild();
+  if (installed === 0) {
+    return;
+  }
+  try {
+    if (!FOLDER.exists) {
+      return;
+    }
+    for (const entry of FOLDER.list()) {
+      const build = Number(/^PalmMap-(\d+)\.apk$/.exec(entry.name)?.[1]);
+      if (Number.isFinite(build) && build > 0 && build <= installed) {
+        entry.delete();
+      }
+    }
+  } catch {
+    // The cache is the system's to clear too; nothing depends on this.
+  }
+}
+
 const PENDING_INSTALL_KEY = 'palmmap.instalacaoPendente';
 
 async function markInstallAttempt(info: UpdateInfo): Promise<void> {

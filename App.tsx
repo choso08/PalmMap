@@ -33,6 +33,7 @@ import {
   updateInFlight,
   forgetInstallAttempt,
   unfinishedInstall,
+  dropInstalledUpdates,
   type UpdateInfo,
 } from './src/services/update';
 import { guarded, installCrashHandler } from './src/services/crash';
@@ -1540,6 +1541,7 @@ function PalmMap() {
         // Maps and business files cut short by 7.0.61's download (see
         // `dropCutShortFiles`) go before anything opens them.
         dropCutShortFiles();
+        dropInstalledUpdates();
         setOfflineRegions(installedRegions());
       });
   }, []);

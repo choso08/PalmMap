@@ -1187,6 +1187,10 @@ environment cannot reach.
   and everything under the text box was clipped — results, messages, recents. A browser
   stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
   (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
+- **Installed updates' APKs are deleted** (author, 8 December 2026): the downloaded APK
+  stayed in `Paths.cache/atualizacao` until the next update's download; now
+  `dropInstalledUpdates` (`update.ts`, at start-up beside `dropCutShortFiles`) deletes every
+  `PalmMap-<n>.apk` with `n` at or below the running build. Not seen on a phone.
 - **"Arrive by" offers the latest trips in time** (author's photo, 8 December 2026: arrive by
   11:30 at 10:08 offered buses arriving at 10:22 and 10:41; not seen on a phone). Every
   planner kept each line's first trip from two hours before the time (or now); with
