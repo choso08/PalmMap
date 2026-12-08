@@ -786,14 +786,21 @@ function PalmMap() {
     (index: number) => setChosenTrip({ key: transitPrefsKey, index }),
     [transitPrefsKey],
   );
+  /** Leave now, depart at, arrive by — reset to now with each new destination. */
+  const [transitWhen, setTransitWhen] = useState<TransitWhen>(LEAVE_NOW);
   // The plan as the person prefers it (`applyTransitPrefs`): a preference
   // reorders what was planned, it asks nothing again.
   const shownTransit = useMemo(
     () =>
       plannedTrips
-        ? applyTransitPrefs(plannedTrips, settings.transitSort, settings.transitAvoid)
+        ? applyTransitPrefs(
+            plannedTrips,
+            settings.transitSort,
+            settings.transitAvoid,
+            transitWhen.kind === 'arrive',
+          )
         : null,
-    [plannedTrips, settings.transitSort, settings.transitAvoid],
+    [plannedTrips, settings.transitSort, settings.transitAvoid, transitWhen.kind],
   );
   const transitTrips = shownTransit?.trips ?? null;
   /**
@@ -836,8 +843,6 @@ function PalmMap() {
       setTransitTripIndex(best);
     }
   }, [transitTrips, setTransitTripIndex]);
-  /** Leave now, depart at, arrive by — reset to now with each new destination. */
-  const [transitWhen, setTransitWhen] = useState<TransitWhen>(LEAVE_NOW);
   /**
    * Bumped to plan the transport trip again from scratch (the refresh button,
    * or coming back to a stale "leave now" plan). `transitPlannedAt` says when
@@ -2264,8 +2269,11 @@ function PalmMap() {
     if (chipTrips === undefined) {
       return modeTimes;
     }
+    const arriving = transitWhen.kind === 'arrive';
     const best = fastestTrip(
-      applyTransitPrefs(chipTrips ?? [], settings.transitSort, settings.transitAvoid).trips,
+      applyTransitPrefs(chipTrips ?? [], settings.transitSort, settings.transitAvoid, arriving)
+        .trips,
+      arriving,
     );
     return {
       ...modeTimes,
@@ -2276,7 +2284,7 @@ function PalmMap() {
           }
         : null,
     };
-  }, [modeTimes, chipTrips, settings.transitSort, settings.transitAvoid]);
+  }, [modeTimes, chipTrips, settings.transitSort, settings.transitAvoid, transitWhen.kind]);
   useEffect(() => {
     // **The route first** (author's report, November 2026: ~5 s after choosing
     // an address before the route showed). These requests share OSRM's

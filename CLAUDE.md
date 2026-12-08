@@ -1187,6 +1187,14 @@ environment cannot reach.
   and everything under the text box was clipped — results, messages, recents. A browser
   stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
   (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
+- **"Arrive by" offers the latest trips in time** (author's photo, 8 December 2026: arrive by
+  11:30 at 10:08 offered buses arriving at 10:22 and 10:41; not seen on a phone). Every
+  planner kept each line's first trip from two hours before the time (or now); with
+  `arriveBy` (`optionsPerKey`, `planBusTrips`, `planScheduledTrips`, `planScheduledTransfers`,
+  `mixedTrips`) each keeps its latest trip that still arrives in time. "Best" then ranks by
+  how late one leaves instead of how early one arrives (`tripEffort(trip, arriving)`,
+  `applyTransitPrefs(…, arriving)`), and the chip shows the first listed (`fastestTrip`).
+  RAPTOR still searches forward from two hours before; its early trips sink in the order.
 - **Transport plans wait less** (author, 3 December 2026, after 7.0.83: "transport takes long
   when it works out the way to the destination"; not seen on a phone). `compute`
   (`transitPlan.ts`) asked Carris Metropolitana's live arrivals only after the area's

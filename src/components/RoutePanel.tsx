@@ -295,8 +295,9 @@ export function RoutePanel({
   const timeFor = (mode: TravelMode): string | null => {
     if (mode === travelMode) {
       if (mode === 'transit') {
-        // The one arriving first, whatever order the preferences chose.
-        const first = fastestTrip(transitTrips ?? []);
+        // The one arriving first, whatever order the preferences chose; for
+        // "arrive by", the first listed.
+        const first = fastestTrip(transitTrips ?? [], transitWhen?.kind === 'arrive');
         return first
           ? formatDurationShort(first.reachAt - Math.max(first.leaveAt, Date.now() / 1000))
           : null;

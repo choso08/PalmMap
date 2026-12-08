@@ -2167,6 +2167,8 @@ export async function planBusTrips(
   limit = 5,
   /** Leaving from this moment on (seconds since 1970); now by default. */
   at = Date.now() / 1000,
+  /** "Arrive by" (seconds since 1970): each line's latest bus in time. */
+  arriveBy?: number,
 ): Promise<TransitTrip[] | null> {
   let found = await busStopsFor(origin, destination);
   // **Nothing within the usual walk of the destination: look a little further**
@@ -2300,11 +2302,15 @@ export async function planBusTrips(
   // Arrives earliest first. A line appears only once — the same bus's next
   // three passes are not three options, they are one — but a pair of lines
   // keeps its next departures too (`optionsPerKey`).
+  // For "arrive by", walking is beaten from when one would leave for the bus.
   return optionsPerKey(
-    trips.filter((trip) => beatsWalking(trip, origin, destination, now)),
+    trips.filter((trip) =>
+      beatsWalking(trip, origin, destination, arriveBy === undefined ? now : trip.leaveAt),
+    ),
     (t) => (t.change ? `${t.line}>${t.change.line}` : t.line),
     limit,
     (t) => (t.change ? undefined : 1),
+    arriveBy,
   );
 }
 

@@ -192,6 +192,10 @@ async function compute(
   // Carris Metropolitana's arrivals are today's: for another day only the
   // stored timetables answer; offline, they cannot be asked.
   const today = new Date(nowUnix * 1000).toDateString() === startDate.toDateString();
+  // "Arrive by": every planner keeps each line's latest trip in time, not its
+  // first (author's photo, 8 December 2026: asked to arrive at 11:30, the
+  // buses offered arrived at 10:22 and 10:41).
+  const arriveBy = when.kind === 'arrive' ? when.at : undefined;
 
   // **The live buses are asked first, and waited for last** (author, 3 December
   // 2026: "transport takes long when it works out the way to the destination").
@@ -200,7 +204,7 @@ async function compute(
   // other, the two waits added up; now the network answers while the phone
   // works.
   const busesAsked =
-    today && isOnline() ? waited('plan: live buses', planBusTrips(origin, destination, 5, startAt)) : null;
+    today && isOnline() ? waited('plan: live buses', planBusTrips(origin, destination, 5, startAt, arriveBy)) : null;
   // Handled below; this only keeps an early failure from being "unhandled".
   busesAsked?.catch(() => undefined);
 
@@ -225,13 +229,13 @@ async function compute(
     // (author's screenshot, 2 December 2026).
     await breathe();
     const direct = timed('plan: direct', () =>
-      planScheduledTrips(origin, destination, 4, startDate),
+      planScheduledTrips(origin, destination, 4, startDate, arriveBy),
     );
     const best = direct[0]?.reachAt ?? Infinity;
     await breathe();
     const changing = timed('plan: one change', () =>
-      planScheduledTransfers(origin, destination, 4, startDate),
-    ).filter((trip) => direct.length < 2 || trip.reachAt < best);
+      planScheduledTransfers(origin, destination, 4, startDate, arriveBy),
+    ).filter((trip) => direct.length < 2 || arriveBy !== undefined || trip.reachAt < best);
     await breathe();
     const several = await waited(
       'plan: several changes',
@@ -342,7 +346,7 @@ async function compute(
     // way asks the arrivals of a dozen stops.
     let mixed: TransitTrip[] = [];
     if (trips.length < 2) {
-      mixed = await waited('plan: bus and rail', mixedTrips(origin, destination, startAt)).catch(
+      mixed = await waited('plan: bus and rail', mixedTrips(origin, destination, startAt, arriveBy)).catch(
         () => [],
       );
       trips = finish([...(buses ?? []), ...mixed, ...stored]);
@@ -415,6 +419,7 @@ async function mixedTrips(
   origin: Coordinates,
   destination: Coordinates,
   at: number,
+  arriveBy?: number,
 ): Promise<TransitTrip[]> {
   // Too close for a change to be worth anything.
   if (distanceMeters(origin, destination) <= 2 * TRANSIT_WALK_MAX_M) {
@@ -453,7 +458,13 @@ async function mixedTrips(
   }
 
   // Each pair of lines, then its next departures.
-  return optionsPerKey(out, (trip) => [trip.line, ...changesOf(trip).map((c) => c.line)].join('>'), 4);
+  return optionsPerKey(
+    out,
+    (trip) => [trip.line, ...changesOf(trip).map((c) => c.line)].join('>'),
+    4,
+    undefined,
+    arriveBy,
+  );
 }
 
 /**
@@ -503,6 +514,8 @@ export function applyTransitPrefs(
   trips: TransitTrip[],
   sort: TransitSort,
   avoid: TransitModeGroup[],
+  /** Planned to "arrive by": the later one can leave, the better. */
+  arriving = false,
 ): { trips: TransitTrip[]; hidden: number } {
   const kept =
     avoid.length === 0
@@ -511,7 +524,10 @@ export function applyTransitPrefs(
   const hidden = trips.length - kept.length;
   if (sort === 'best') {
     return {
-      trips: [...kept].sort((a, b) => tripEffort(a) - tripEffort(b) || b.leaveAt - a.leaveAt),
+      trips: [...kept].sort(
+        (a, b) =>
+          tripEffort(a, arriving) - tripEffort(b, arriving) || b.leaveAt - a.leaveAt,
+      ),
       hidden,
     };
   }
@@ -520,7 +536,9 @@ export function applyTransitPrefs(
   // Walking is compared in 100 m steps: 40 m more is not worth a later trip.
   const step = (trip: TransitTrip) => (sort === 'walk' ? Math.round(key(trip) / 100) : key(trip));
   return {
-    trips: [...kept].sort((a, b) => step(a) - step(b) || a.reachAt - b.reachAt),
+    trips: [...kept].sort(
+      (a, b) => step(a) - step(b) || (arriving ? b.leaveAt - a.leaveAt : a.reachAt - b.reachAt),
+    ),
     hidden,
   };
 }
@@ -532,10 +550,14 @@ export function applyTransitPrefs(
  * 1.2 km walk from the bus to arrive at 17:23, ahead of bus + Metro Sul do
  * Tejo with 5 minutes' walk at 17:26). Waiting at home costs nothing: the
  * arrival already counts it.
+ *
+ * Planned to "arrive by" a time, every option gets there in time, and what
+ * counts is how late one can leave: the departure, earlier being worse
+ * (author's photo, 8 December 2026: "Best" was a bus arriving an hour early).
  */
-export function tripEffort(trip: TransitTrip): number {
+export function tripEffort(trip: TransitTrip, arriving = false): number {
   return (
-    trip.reachAt +
+    (arriving ? -trip.leaveAt : trip.reachAt) +
     (walkMetersOf(trip) / WALK_SPEED_MS) * WALK_EXTRA_WEIGHT +
     changesOf(trip).length * CHANGE_PENALTY_S
   );
@@ -553,8 +575,15 @@ const CHANGE_PENALTY_S = 180;
  */
 const WALK_EXTRA_WEIGHT = 2;
 
-/** The option that arrives first — what the transport chip's time is. */
-export function fastestTrip(trips: TransitTrip[]): TransitTrip | null {
+/**
+ * The option that arrives first — what the transport chip's time is. Planned
+ * to "arrive by", the first one listed (the person's order, latest departure
+ * by default).
+ */
+export function fastestTrip(trips: TransitTrip[], arriving = false): TransitTrip | null {
+  if (arriving) {
+    return trips[0] ?? null;
+  }
   let best: TransitTrip | null = null;
   for (const trip of trips) {
     if (!best || trip.reachAt < best.reachAt || (trip.reachAt === best.reachAt && trip.leaveAt > best.leaveAt)) {

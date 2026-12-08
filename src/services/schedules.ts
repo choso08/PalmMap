@@ -896,6 +896,8 @@ export function planScheduledTrips(
   destination: Coordinates,
   limit = 4,
   now = new Date(),
+  /** "Arrive by" (seconds since 1970): each line's latest trip in time. */
+  arriveBy?: number,
 ): TransitTrip[] {
   const nowUnix = now.getTime() / 1000;
   const days = candidateDays(now);
@@ -1014,8 +1016,15 @@ export function planScheduledTrips(
 
   // Arrives earliest first, and each line appears once: the next three trains
   // on the same line are not three options, they are the same option.
+  // For "arrive by", the latest that still gets there in time instead.
   const byLine = new Map<string, TransitTrip>();
-  for (const t of trips.sort((a, b) => a.reachAt - b.reachAt || b.leaveAt - a.leaveAt)) {
+  const ordered =
+    arriveBy === undefined
+      ? trips.sort((a, b) => a.reachAt - b.reachAt || b.leaveAt - a.leaveAt)
+      : trips
+          .filter((t) => t.reachAt <= arriveBy + 60)
+          .sort((a, b) => b.leaveAt - a.leaveAt || a.reachAt - b.reachAt);
+  for (const t of ordered) {
     if (!byLine.has(t.line)) {
       byLine.set(t.line, t);
     }
@@ -1149,6 +1158,8 @@ export function planScheduledTransfers(
   destination: Coordinates,
   limit = 4,
   now = new Date(),
+  /** "Arrive by" (seconds since 1970): see `optionsPerKey`. */
+  arriveBy?: number,
 ): TransitTrip[] {
   const nowUnix = now.getTime() / 1000;
   const days = candidateDays(now);
@@ -1346,7 +1357,13 @@ export function planScheduledTransfers(
   }
 
   // Earliest first: each pair of lines, then its next departures.
-  return optionsPerKey(results, (trip) => `${trip.line}>${trip.change?.line}`, limit);
+  return optionsPerKey(
+    results,
+    (trip) => `${trip.line}>${trip.change?.line}`,
+    limit,
+    undefined,
+    arriveBy,
+  );
 }
 
 // --- The timetable half of a bus + rail trip ------------------------------------
