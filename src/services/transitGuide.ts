@@ -1,4 +1,4 @@
-import { getRoutes } from './osrm';
+import { getRoutes, roadLine } from './osrm';
 import { scheduledRide } from './schedules';
 import {
   carrisPatternColour,
@@ -33,6 +33,9 @@ export interface WalkLeg {
   path: Coordinates[];
 }
 
+/** How long a trip's preview waits for a stored bus's streets before drawing its stops joined. */
+const ROAD_LINE_WAIT_MS = 4000;
+
 export interface RideLeg {
   type: 'ride';
   kind: string;
@@ -45,6 +48,7 @@ export interface RideLeg {
   stops: RideStop[];
   /**
    * Where the vehicle really goes: the line's shape for a Carris bus, the
+   * streets through the stops for a stored timetable's bus (`roadLine`), the
    * stops in a row otherwise (trains and metro, whose timetables carry no
    * shape — near enough for rails).
    */
@@ -240,6 +244,20 @@ export async function buildGuide(
   await Promise.all(
     rideLegs.map(async ({ leg, ref }) => {
       if (ref?.source !== 'carris') {
+        // A bus from a stored timetable (Carris Metropolitana's or Carris de
+        // Lisboa's) has no shape: the streets through its stops instead of
+        // straight lines across blocks and fields (author's photo, 9 December
+        // 2026). Waited for at most `ROAD_LINE_WAIT_MS`; OSRM's answer is kept
+        // for the session, so a later preview or Start has it at once.
+        if (leg.kind === 'bus' && leg.stops.length >= 2) {
+          const line = await Promise.race([
+            roadLine(leg.stops.map((s) => s.coordinates)),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), ROAD_LINE_WAIT_MS)),
+          ]);
+          if (line) {
+            leg.path = line;
+          }
+        }
         return;
       }
       try {

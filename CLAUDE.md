@@ -1187,6 +1187,11 @@ environment cannot reach.
   and everything under the text box was clipped — results, messages, recents. A browser
   stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
   (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
+- **A stored timetable's bus follows the streets in a trip too** (author's photo, 9 December
+  2026: the preview drew a bus from Carris Metropolitana's stored timetable as straight lines
+  across fields). `buildGuide` (`transitGuide.ts`) asks `roadLine` for every `bus` ride
+  without a Carris pattern, waiting at most `ROAD_LINE_WAIT_MS` (4 s) before keeping the
+  stops joined; OSRM's answer is kept for the session. Not seen on a phone.
 - **Installed updates' APKs are deleted** (author, 8 December 2026): the downloaded APK
   stayed in `Paths.cache/atualizacao` until the next update's download; now
   `dropInstalledUpdates` (`update.ts`, at start-up beside `dropCutShortFiles`) deletes every
