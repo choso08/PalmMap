@@ -16,6 +16,7 @@ import {
   Platform,
   ToastAndroid,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import {
   SafeAreaProvider,
@@ -438,6 +439,7 @@ function PalmMap() {
   // The system margins: status bar, centre camera and navigation bar. On
   // Android they have to be asked for — the map draws under them.
   const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
   const wide = useWideScreen();
   const styles = useMemo(() => makeStyles(theme, insets, wide), [theme, insets, wide]);
   const { settings, update, loaded: settingsLoaded } = useSettings();
@@ -5078,6 +5080,7 @@ function PalmMap() {
           <DraggableSheet>
             {(drag, dragHeader) => (
               <RoutePanel
+                maxHeight={chipsBottom !== null ? windowHeight - chipsBottom - 8 : undefined}
                 dragHandlers={drag}
                 headerHandlers={dragHeader}
                 fromLabel={
@@ -5913,6 +5916,10 @@ function makeStyles(theme: Theme, insets: EdgeInsets, wide: boolean) {
       borderTopRightRadius: 12,
       elevation: 3,
       borderTopWidth: StyleSheet.hairlineWidth,
+      // The edge follows the rounded corners down the sides: a top border
+      // alone ended square at each corner (author's photo, 10 December 2026).
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderRightWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       shadowColor: '#000',
       shadowOpacity: 0.07,

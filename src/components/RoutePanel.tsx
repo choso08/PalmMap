@@ -51,6 +51,12 @@ import type { RefuelPreference } from '../services/refuelStops';
 import { NAISMITH_SECONDS_PER_M } from '../utils/eta';
 
 interface RoutePanelProps {
+  /**
+   * The tallest the panel may be: it stops under the search bar and chips
+   * instead of sliding behind them (author's photo, 10 December 2026: with
+   * four trips listed, the search bar showed above the panel's top edge).
+   */
+  maxHeight?: number;
   /** Rain likely at the destination around the arrival (`weather.ts`). */
   rain?: RainAt | null;
   /** The chosen walking or cycling route's height profile, when known. */
@@ -189,6 +195,7 @@ function walkSecondsEntre(meters: number): number {
 
 /** The bottom panel with the route's information. */
 export function RoutePanel({
+  maxHeight,
   destination,
   route,
   loading,
@@ -332,7 +339,7 @@ export function RoutePanel({
   );
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, maxHeight ? { maxHeight } : null]}>
       <View style={styles.handleZone} {...dragHandlers}>
         <View style={styles.handle} />
       </View>
@@ -631,7 +638,8 @@ export function RoutePanel({
       */}
       {transitTrips && !loading ? (
         <ScrollView
-          style={{ maxHeight: windowHeight * 0.5 }}
+          // Shrinks first when the panel meets its `maxHeight`.
+          style={{ maxHeight: windowHeight * 0.5, flexShrink: 1 }}
           contentContainerStyle={styles.trajetos}
           nestedScrollEnabled
         >
@@ -986,6 +994,10 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       paddingBottom: insets.bottom + 24,
       elevation: 3,
       borderTopWidth: StyleSheet.hairlineWidth,
+      // The edge follows the rounded corners down the sides: a top border
+      // alone ended square at each corner (author's photo, 10 December 2026).
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderRightWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       shadowColor: '#000000',
       shadowOpacity: 0.07,

@@ -539,6 +539,10 @@ function makeStyles(theme: Theme, insets: EdgeInsets) {
       paddingBottom: insets.bottom + 16,
       elevation: 3,
       borderTopWidth: StyleSheet.hairlineWidth,
+      // The edge follows the rounded corners down the sides: a top border
+      // alone ended square at each corner (author's photo, 10 December 2026).
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      borderRightWidth: StyleSheet.hairlineWidth,
       borderColor: theme.border,
       shadowColor: "#000000",
       shadowOpacity: 0.07,
