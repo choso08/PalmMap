@@ -14,6 +14,10 @@ Module._load = function (pedido, ...resto) {
   if (pedido === 'expo-localization') {
     return { getLocales: () => [{ languageCode: 'pt', languageTag: 'pt-PT' }] };
   }
+  // `config.ts` asks which platform it runs on: a phone's answer.
+  if (pedido === 'react-native') {
+    return { Platform: { OS: 'android', select: (o) => o.android ?? o.default } };
+  }
   // Files on the phone (stored timetables, the kept stop list): none here,
   // so every question goes to the real service.
   if (pedido === 'expo-file-system') {
@@ -96,6 +100,12 @@ const hora = (u) => new Date(u * 1000).toLocaleTimeString('pt-PT', { timeZone: '
       ['station, 40 m off', 38.99838, -9.08514],
       ['Rossio (no station within 150 m)', 38.7139, -9.1394],
       ['Madrid (outside Portugal)', 40.4168, -3.7038],
+      // France, Austria, Slovenia, Croatia (`europeFuel.ts`): stations their services listed.
+      ['Paris, Rue Bailleul (France)', 48.8610, 2.3410],
+      ['Wien, Rechte Wienzeile 43 (Austria)', 48.19640, 16.35881],
+      ['Ljubljana, Tivolska (Slovenia)', 46.05807, 14.50345],
+      ['Klinca Sela (Croatia)', 45.68465, 15.74891],
+      ['Paris, Notre-Dame (no station within 150 m)', 48.8530, 2.3499],
     ];
     for (const [name, lat, lon] of spots) {
       const t = Date.now();
@@ -117,6 +127,9 @@ const hora = (u) => new Date(u * 1000).toLocaleTimeString('pt-PT', { timeZone: '
       ['Lisboa → Porto, diesel 300 km, half tank, on the way', [38.7253, -9.15], [41.1496, -8.611], 'diesel', 300, 0.5, 'onTheWay'],
       ['Lisboa → Faro, electric 200 km, full, fastest', [38.7253, -9.15], [37.0194, -7.9304], 'electric', 200, 1, 'cheapest'],
       ['Lisboa → Madrid, petrol95 400 km, 3/4, cheapest', [38.7253, -9.15], [40.4168, -3.7038], 'petrol95', 400, 0.75, 'cheapest'],
+      ['Lyon → Marseille, diesel 300 km, half tank, cheapest', [45.7640, 4.8357], [43.2965, 5.3698], 'diesel', 300, 0.5, 'cheapest'],
+      ['Wien → Zagreb, petrol95 250 km, half tank, cheapest', [48.2082, 16.3738], [45.8150, 15.9819], 'petrol95', 250, 0.5, 'cheapest'],
+      ['Ljubljana → Split, diesel 250 km, half tank, cheapest', [46.0569, 14.5058], [43.5081, 16.4402], 'diesel', 250, 0.5, 'cheapest'],
     ];
     for (const [name, a, b, fuel, km, level, pref] of drives) {
       try {

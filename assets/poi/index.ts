@@ -22,6 +22,8 @@ export const POI_IMAGE_SOURCES = {
   'station-light_rail': require('./station-light_rail.png'),
   'station-boat': require('./station-boat.png'),
   'station-bus': require('./station-bus.png'),
+  'trail-sign': require('./trail-sign.png'),
+  'trail-cross': require('./trail-cross.png'),
   'vehicle-heading-cm': require('./vehicle-heading-cm.png'),
   'vehicle-disc-cm': require('./vehicle-disc-cm.png'),
   'vehicle-live-cm': require('./vehicle-live-cm.png'),

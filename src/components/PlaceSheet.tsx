@@ -141,8 +141,8 @@ export function PlaceSheet({
     // The tags, not the whole place: the card re-renders with the same place.
   }, [place.id, photoTags?.image, photoTags?.commons, photoTags?.wikidata, photoTags?.panoramax]);
   /*
-    A fuel station's prices, from DGEG (Portugal only; nothing when DGEG has
-    no station there). Asked when the card opens, kept half an hour.
+    A fuel station's prices: DGEG in Portugal, Tankerkönig in Germany (with a
+    key), each State's service in France, Austria, Slovenia and Croatia.
   */
   const isFuel = place.kindValue === 'fuel';
   const [fuel, setFuel] = useState<StationPrices | null>(null);
@@ -390,9 +390,18 @@ export function PlaceSheet({
                   <Text style={styles.fuelPrice}>{s.fuelPrice(p.price, p.unit)}</Text>
                 </View>
               ))}
-              {/* DGEG's terms: name the source and the prices' date and time. */}
+              {/* DGEG's and France's terms: name the source and the prices' date and time. */}
               <Text style={styles.fuelSource}>
-                {fuel.source === 'tankerkoenig' ? s.fuelSourceTankerkoenig : s.fuelSource(fuelWhen)}
+                {
+                  {
+                    dgeg: s.fuelSource(fuelWhen),
+                    tankerkoenig: s.fuelSourceTankerkoenig,
+                    france: s.fuelSourceFrance(fuelWhen),
+                    austria: s.fuelSourceAustria,
+                    slovenia: s.fuelSourceSlovenia,
+                    croatia: s.fuelSourceCroatia,
+                  }[fuel.source]
+                }
               </Text>
             </View>
           </View>

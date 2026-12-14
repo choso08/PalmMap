@@ -2,6 +2,7 @@ import { t } from '../i18n';
 import { askOverpass, displayName, overpassSchedule } from './overpass';
 import { DGEG_FUEL_IDS, coveredByDgeg, stationsWithPrice } from './fuelPrices';
 import { chargersAlong } from './openChargeMap';
+import { europeAlong } from './europeFuel';
 import { inGermany, tankerkoenigAlong } from './tankerkoenig';
 import type { CarFuel } from '../settings';
 import type { Coordinates, Place, Route } from '../types/geo';
@@ -253,6 +254,31 @@ export async function planRefuelStops(
       });
     }
   }
+  // France, Austria, Slovenia and Croatia, each from its State's open service
+  // (`europeFuel.ts`); every one of them asked only for its own country's part.
+  if (!electric) {
+    for (const s of await europeAlong((stepM) => thinned(line, stepM), fuel)) {
+      if (!nearCorridor(thin, s.coordinates)) {
+        continue;
+      }
+      const on = alongLine(line, s.coordinates);
+      if (!on || on.meters > MAX_DETOUR_M) {
+        continue;
+      }
+      candidates.push({
+        along: on.along,
+        price: s.price,
+        place: {
+          id: -(5_000_000_000 + (hashId(s.id) % 1_000_000_000)),
+          name: s.name,
+          address: s.brand ?? '',
+          coordinates: s.coordinates,
+          kindKey: 'amenity',
+          kindValue: 'fuel',
+        },
+      });
+    }
+  }
   // Chargers from Open Charge Map when the person gave a key: power for every
   // charger, which OpenStreetMap often lacks.
   let fromOcm = false;
@@ -301,8 +327,14 @@ export async function planRefuelStops(
           continue;
         }
         const at = { latitude: lat, longitude: lon };
-        // A DGEG station already there is the same one, with its price.
-        if (candidates.some((c) => distanceMeters(c.place.coordinates, at) < 150)) {
+        // A priced station already there is the same one. France's feed names
+        // no station (only its address, kept as the name): OSM's name goes in.
+        const same = candidates.find((c) => distanceMeters(c.place.coordinates, at) < 150);
+        if (same) {
+          const name = displayName(e.tags ?? {});
+          if (name && !same.place.address) {
+            same.place = { ...same.place, name, address: e.tags?.brand && e.tags.brand !== name ? e.tags.brand : same.place.name };
+          }
           continue;
         }
         const on = alongLine(line, at);

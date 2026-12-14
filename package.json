@@ -24,6 +24,7 @@
     "expo-status-bar": "~57.0.1",
     "expo-system-ui": "~57.0.2",
     "expo-task-manager": "~57.0.7",
+    "fflate": "^0.8.2",
     "gtfs-realtime-bindings": "^3.0.0",
     "maplibre-gl": "^6.20.0",
     "qrcode-generator": "^2.0.4",

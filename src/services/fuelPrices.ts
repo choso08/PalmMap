@@ -6,6 +6,7 @@ import { DGEG_FUEL_URL, REQUEST_TIMEOUT_MS, UA_HEADERS } from './config';
 import type { DgegAnswer, DgegStationDetail, DgegStationRow } from '../types/dgeg';
 import type { Coordinates } from '../types/geo';
 import { distanceMeters } from '../utils/geometry';
+import { europePricesAt, type EuropeSource } from './europeFuel';
 import { inGermany, tankerkoenigPricesAt } from './tankerkoenig';
 
 /**
@@ -33,8 +34,11 @@ export interface FuelPrice {
 }
 
 export interface StationPrices {
-  /** Whose prices: DGEG (Portugal) or Tankerkönig (Germany, with the person's key). */
-  source: 'dgeg' | 'tankerkoenig';
+  /**
+   * Whose prices: DGEG (Portugal), Tankerkönig (Germany, with the person's
+   * key) or France's, Austria's, Slovenia's or Croatia's service (`europeFuel.ts`).
+   */
+  source: 'dgeg' | 'tankerkoenig' | EuropeSource;
   name: string;
   brand: string | null;
   prices: FuelPrice[];
@@ -164,8 +168,8 @@ export async function fuelPricesAt(at: Coordinates): Promise<StationPrices | nul
     // Germany through Tankerkönig, only with the person's own key. Its list
     // carries no time per price: they are the current ones.
     if (inGermany(at)) {
-      const found = await tankerkoenigPricesAt(at, SAME_STATION_M);
-      return found
+      const found = await tankerkoenigPricesAt(at, SAME_STATION_M).catch(() => null);
+      const german: StationPrices | null = found
         ? {
             source: 'tankerkoenig',
             name: found.name,
@@ -173,8 +177,23 @@ export async function fuelPricesAt(at: Coordinates): Promise<StationPrices | nul
             prices: found.prices.map((p) => ({ ...p, unit: 'litro', updatedAt: Date.now() })),
           }
         : null;
+      if (german) {
+        return german;
+      }
     }
-    return null;
+    // France, Austria, Slovenia, Croatia: each State's open service.
+    const found = await europePricesAt(at, SAME_STATION_M);
+    return found
+      ? {
+          source: found.source,
+          name: found.name,
+          brand: found.brand,
+          prices: found.prices.map((p) => ({
+            ...p,
+            unit: p.fuel === 'GNC' || p.fuel === 'GNL' ? 'kg' : 'litro',
+          })),
+        }
+      : null;
   }
   const spots = await stationIndex();
   let best: StationSpot | null = null;

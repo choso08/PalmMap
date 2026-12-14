@@ -46,6 +46,11 @@ STOPS = [
     # A stop of a bus operator with a timetable only (Carris de Lisboa, Braga):
     # amber, so it is not taken for a live Carris Metropolitana stop (blue).
     ("station-bus", "bus", "#E8A200", 18, 14, 9),
+    # Trail mode's marks (author, December 2026): a signpost or board, and a
+    # station of a Way of the Cross, in the brown of wooden trail signs
+    # (`TRAIL_MARK_COLOUR` in MapView.tsx).
+    ("trail-sign", "sign-direction", "#7A4E2D", 20, 16, 10),
+    ("trail-cross", "cross", "#7A4E2D", 20, 16, 10),
 ]
 
 # A live bus (author's request, November 2026, chosen from three drawings): a

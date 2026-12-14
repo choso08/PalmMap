@@ -1,5 +1,5 @@
 import type { ExpressionSpecification } from '@maplibre/maplibre-gl-style-spec';
-import { resolveLanguage } from '../i18n';
+import { resolveLanguage, t } from '../i18n';
 import { note } from '../services/perfLog';
 import {
   Camera,
@@ -53,6 +53,7 @@ import {
   TILE_POI_ICON,
   TILE_POI_PRIORITY,
   TRAIL_MARK_NAMES,
+  isTrailMarkName,
   poiLook,
   type PoiFamily,
 } from '../utils/poiStyle';
@@ -199,8 +200,15 @@ const TRAIL_MARK_FILTER = [
   ['==', ['coalesce', ['get', 'class'], ''], 'information'],
   ...TRAIL_MARK_NAMES.map((n) => ['in', n, ['coalesce', ['get', 'name'], '']]),
 ] as unknown as FilterSpecification;
-/** A signpost's brown, as wooden trail signs. */
+/** A signpost's brown, as wooden trail signs (and `trail-*` in generate-poi-icons.py). */
 const TRAIL_MARK_COLOUR = '#7A4E2D';
+/** A Way of the Cross station gets the cross; a signpost or board, the sign. */
+const TRAIL_MARK_ICON = [
+  'case',
+  ['any', ...TRAIL_MARK_NAMES.map((n) => ['in', n, ['coalesce', ['get', 'name'], '']])],
+  'trail-cross',
+  'trail-sign',
+] as unknown as ExpressionSpecification;
 
 interface MapViewProps {
   userLocation: Coordinates | null;
@@ -1379,20 +1387,47 @@ export function MapView({
         </RasterSource>
       ) : null}
       {settings.trails !== 'off' ? (
-        <VectorSource id="ofm-trail-marks" url={OPENFREEMAP_TILEJSON} attribution={OPENFREEMAP_ATTRIBUTION}>
+        <VectorSource
+          id="ofm-trail-marks"
+          url={OPENFREEMAP_TILEJSON}
+          attribution={OPENFREEMAP_ATTRIBUTION}
+          onPress={(event) => {
+            // A sign opens its own card (author, December 2026: "as pins in
+            // trail mode"): its name when it has one, else what it is, and
+            // OpenStreetMap's details (`placeDetails`) where it has more.
+            event.stopPropagation?.();
+            const feature = event.nativeEvent.features[0];
+            const geometry = feature?.geometry;
+            if (!geometry || geometry.type !== 'Point') {
+              return;
+            }
+            const props = (feature?.properties ?? {}) as Record<string, unknown>;
+            const [longitude, latitude] = geometry.coordinates as number[];
+            const name = typeof props.name === 'string' ? props.name : '';
+            const kind = isTrailMarkName(name) ? t().place.trailCross : t().place.trailSign;
+            onTilePoiPress?.({
+              id: -Math.abs(Math.round(latitude * 1e5) * 100000 + Math.round(longitude * 1e5)),
+              name: name || kind,
+              address: '',
+              coordinates: { latitude, longitude },
+              category: kind,
+              kindKey: 'tourism',
+              kindValue: 'information',
+            });
+          }}
+        >
           <Layer
-            key="trail-marks-dot"
-            id="trail-marks-dot"
-            type="circle"
+            key="trail-marks-icon"
+            id="trail-marks-icon"
+            type="symbol"
             beforeId={OVERLAY_FLOOR}
             source-layer="poi"
             minzoom={14}
             filter={TRAIL_MARK_FILTER}
-            paint={{
-              'circle-color': TRAIL_MARK_COLOUR,
-              'circle-radius': ['interpolate', ['linear'], ['zoom'], 14, 3, 18, 5],
-              'circle-stroke-color': '#FFFFFF',
-              'circle-stroke-width': 1.5,
+            layout={{
+              'icon-image': TRAIL_MARK_ICON,
+              'icon-size': ['interpolate', ['linear'], ['zoom'], 14, 0.6, 17, 1],
+              'icon-allow-overlap': true,
             }}
           />
           {labelsReady ? (
@@ -1408,7 +1443,7 @@ export function MapView({
                 'text-field': ['get', 'name'],
                 'text-font': ['Noto Sans Regular'],
                 'text-size': 11,
-                'text-offset': [0, 0.9],
+                'text-offset': [0, 1.1],
                 'text-anchor': 'top',
                 'text-optional': true,
               }}

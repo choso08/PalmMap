@@ -286,6 +286,12 @@ export const pt = {
       `${price.toFixed(3).replace('.', ',')} €/${unit === 'litro' ? 'l' : unit}`,
     fuelSource: (when: string) => `Preços da DGEG, de ${when}`,
     fuelSourceTankerkoenig: 'Preços do Tankerkönig (MTS-K, CC BY 4.0)',
+    fuelSourceFrance: (when: string) => `Preços do Estado francês (prix-carburants.gouv.fr), de ${when}`,
+    fuelSourceAustria: 'Preços da E-Control (Áustria)',
+    fuelSourceSlovenia: 'Preços de goriva.si (Eslovénia)',
+    fuelSourceCroatia: 'Preços do Ministério da Economia da Croácia',
+    trailSign: 'Sinalização de trilho',
+    trailCross: 'Estação da Via Sacra',
     chargerPlug: (type: string, kw: number | null, count: number) =>
       `${type || 'Tomada'}${kw ? `, ${String(Math.round(kw * 10) / 10).replace('.', ',')} kW` : ''}${count > 1 ? ` (${count})` : ''}`,
     chargerCost: (cost: string) => `Preço: ${cost}`,
