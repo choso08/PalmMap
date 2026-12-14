@@ -825,6 +825,29 @@ environment cannot reach.
   DGEG, de 26/11 09:25" — DGEG's terms ask for the source and the prices' date and time. Fuel
   names are DGEG's, in English the common ones (`place.fuelName`). In `PRIVACY.md`. Checked
   with the app's code: `trajetos` + `sondar: fuel` (`probe-trips.js`).
+- **Fuel prices in France, Austria, Slovenia and Croatia** (author, 14 December 2026; not seen
+  on a phone): `services/europeFuel.ts`, types in `types/europeFuel.ts`, for a fuel card
+  (`fuelPricesAt`, after DGEG and Tankerkönig, by each country's box: `europeSourcesAt`) and
+  for stops on long drives (`europeAlong` in `planRefuelStops`). **France**: the instant feed's
+  `records` with `within_distance` for a card, its whole `exports/json` for one fuel on a drive
+  (petrol 95 is SP95 or E10, the cheaper); it names no station, so an OSM station within 150 m
+  lends its name (`same` in `refuelStops.ts`); the card shows the prices' date (Licence
+  Ouverte). **Austria**: E-Control's `by-address` per fuel (DIE, SUP only): ten stations,
+  prices only on the cheapest few, a point every 15 km on a drive. **Slovenia**: goriva.si,
+  up to four pages of 25, a point every 20 km; **not on the web** (no CORS). **Croatia**: the
+  ministry's `data.gz`, sent as a raw gzip with no Content-Encoding (`sondar: fuel_eu_check`),
+  unpacked with `fflate`; `long`/`lat` swapped; a kind's price is the cheapest of the brand's
+  fuels of that kind (`MZOE_KINDS`), 98 asked as 100. Answers kept 30 min. Fuel names are the
+  app's Portuguese words (`Gasolina 95 E10`, `Gasolina 100`, `GNC`…, English in
+  `place.fuelName`). Checked with the app's code (`trajetos` + `sondar: fuel` and `refuel`):
+  each country's card, and Lyon to Marseille, Vienna to Zagreb, Ljubljana to Split with
+  priced stops. goriva.si's and E-Control's reuse terms were not found; both are public
+  sites showing the same prices.
+- **Trail signs as pins** (author, 14 December 2026; not seen on a phone): in trail mode the
+  signposts and boards get a brown sign (`trail-sign`) and Way of the Cross stations a cross
+  (`trail-cross`), drawn by `generate-poi-icons.py`; a tap opens a card (`onTilePoiPress`, its
+  name or "Trail sign"/"Way of the Cross station", `placeDetails` for the rest). Online only:
+  from the OpenFreeMap tiles, the country files leave them out.
 - **Fuel prices in other European countries, probed** (author, 2 December 2026;
   `sondar: fuel_europe`; nothing built). **Open, no key, answered**: France
   (`data.economie.gouv.fr` `prix-des-carburants-en-france-flux-instantane-v2`, 9830 stations,
