@@ -1,8 +1,8 @@
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { FROM_HOME_SCREEN } from '../services/config';
-import { newerWebVersion, takeWebUpdate, webVersion } from '../services/webUpdate';
+import { FROM_HOME_SCREEN, ON_ANDROID_WEB } from '../services/config';
+import { latestApkUrl, newerWebVersion, takeWebUpdate, webVersion } from '../services/webUpdate';
 import { useT, useTheme } from '../settings';
 import type { Theme } from '../theme';
 
@@ -18,6 +18,17 @@ export function WebVersion() {
   const [state, setState] = useState<
     { kind: 'idle' } | { kind: 'checking' } | { kind: 'latest' } | { kind: 'newer'; version: string } | { kind: 'failed' }
   >({ kind: 'idle' });
+  const [apkBusy, setApkBusy] = useState(false);
+
+  // On an Android browser, the app itself: the newest APK's address, opened
+  // by the browser (which downloads it).
+  const getApk = () => {
+    setApkBusy(true);
+    void latestApkUrl()
+      .then((url) => Linking.openURL(url))
+      .catch(() => undefined)
+      .finally(() => setApkBusy(false));
+  };
 
   const check = () => {
     setState({ kind: 'checking' });
@@ -29,6 +40,17 @@ export function WebVersion() {
   return (
     <View style={styles.box}>
       <Text style={styles.version}>{s.currentVersion(webVersion())}</Text>
+      {ON_ANDROID_WEB ? (
+        <View style={styles.row}>
+          <Pressable style={styles.button} onPress={getApk} disabled={apkBusy}>
+            {apkBusy ? (
+              <ActivityIndicator size="small" color={theme.onAccent} />
+            ) : (
+              <Text style={styles.buttonText}>{s.getAndroidApp}</Text>
+            )}
+          </Pressable>
+        </View>
+      ) : null}
       {FROM_HOME_SCREEN ? (
         state.kind === 'newer' ? (
           <View style={styles.row}>

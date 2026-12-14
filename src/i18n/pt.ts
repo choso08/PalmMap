@@ -729,6 +729,7 @@ export const pt = {
     updateLater: 'Agora não',
     version: 'Versão',
     webCheckFailed: 'Não foi possível procurar agora.',
+    getAndroidApp: 'Descarregar a app para Android',
     updates: 'Atualizações',
     currentVersion: (version: string) => `Está na versão ${version}`,
     checkUpdates: 'Procurar agora',

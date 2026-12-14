@@ -704,6 +704,7 @@ export const en: typeof pt = {
     updateLater: 'Not now',
     version: 'Version',
     webCheckFailed: 'Could not check right now.',
+    getAndroidApp: 'Download the Android app',
     updates: 'Updates',
     currentVersion: (version: string) => `You're on version ${version}`,
     checkUpdates: 'Check now',

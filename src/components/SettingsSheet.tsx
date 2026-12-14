@@ -19,7 +19,7 @@ import { useSafeAreaInsets, type EdgeInsets } from 'react-native-safe-area-conte
 
 import { forgetCrash, lastCrash, type CrashReport } from '../services/crash';
 import { clearRecents } from '../services/recents';
-import { DONATE_URL, MAP_REQUEST_URL, FROM_HOME_SCREEN, ON_WEB, SERVICE_REQUEST_URL, WEB_URL } from '../services/config';
+import { DONATE_URL, MAP_REQUEST_URL, FROM_HOME_SCREEN, ON_ANDROID_WEB, ON_WEB, SERVICE_REQUEST_URL, WEB_URL } from '../services/config';
 import { AccountServices } from './AccountServices';
 import { Collapsible } from './Collapsible';
 import { LearningSettings } from './LearningSettings';
@@ -247,7 +247,7 @@ export function SettingsSheet({
       recents: has(s.general, s.recents, s.forgetRecents),
       // On the web: the version, and a check only from the home screen.
       updates: has(s.about, s.updates, s.version),
-      about: has(s.about, s.aboutText, s.webVersion, 'OpenStreetMap', 'OSRM', 'Overpass'),
+      about: has(s.about, s.aboutText, s.webVersion, ON_ANDROID_WEB ? s.getAndroidApp : '', 'OpenStreetMap', 'OSRM', 'Overpass'),
     };
     return {
       ...result,

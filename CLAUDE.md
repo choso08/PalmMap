@@ -1187,6 +1187,12 @@ environment cannot reach.
   and everything under the text box was clipped — results, messages, recents. A browser
   stretches them anyway, so the web screenshots never showed it. They take `searchOpen`
   (`flex: 1`; `alignSelf: 'stretch'` in the wide row) while the search is open.
+- **The web version on Android offers the app** (author, 14 December 2026: "if it detects an
+  Android, there should be an option in About that downloads the APK"; not seen on a phone).
+  `ON_ANDROID_WEB` (`config.ts`, `Android` in the user agent) shows "Download the Android app"
+  under the version in About (`WebVersion.tsx`); `latestApkUrl` (`webUpdate.ts`) asks GitHub's
+  API from the browser (CORS) for the highest `apk-<n>` Release's `PalmMap.apk`, else this
+  page's own build's, else the Releases page, and the browser downloads it.
 - **Bottom panels' edges** (author's photo, 10 December 2026: "the panel's edges are not well
   made"; not seen on a phone). The route panel grew past the search bar and chips, whose top
   showed above its edge: it now stops under them (`maxHeight` on `RoutePanel`, from

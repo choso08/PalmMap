@@ -61,6 +61,14 @@ export const ON_IPHONE =
 export const APPLE_DEVICE: 'iPhone' | 'iPad' =
   ON_IPHONE && !/iPhone|iPod/.test(navigator.userAgent) ? 'iPad' : 'iPhone';
 
+/**
+ * The web version on an Android phone or tablet: About offers the app itself
+ * there (author, 14 December 2026: "if it detects an Android, there should be
+ * an option in About that downloads the APK").
+ */
+export const ON_ANDROID_WEB =
+  ON_WEB && typeof navigator !== 'undefined' && /Android/i.test(navigator.userAgent);
+
 /** Opened from the home screen (an installed web app), not in a browser tab. */
 export const FROM_HOME_SCREEN =
   ON_WEB &&
