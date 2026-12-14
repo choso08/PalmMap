@@ -3448,6 +3448,64 @@ def fuel_shapes():
             print("  ", b[:600].decode("utf-8", "replace"))
 
 
+def fuel_eu_check():
+    """Before building France, Austria, Slovenia and Croatia into the app
+    (December 2026): Croatia's file headers (is it gzip by Content-Encoding or
+    a raw .gz body?), Slovenia's CORS answer to a browser's preflight, and
+    France's distance search with only the needed fields."""
+    import json as _json
+
+    def head(url, method="GET", extra=None):
+        headers = {"User-Agent": UA, "Accept-Encoding": "gzip", "Origin": "https://choso08.github.io"}
+        headers.update(extra or {})
+        req = urllib.request.Request(url, headers=headers, method=method)
+        try:
+            with urllib.request.urlopen(req, timeout=120) as r:
+                body = r.read()
+                print(f"  {r.status} {len(body)} B first={body[:4]!r}")
+                for k in ("Content-Type", "Content-Encoding", "Access-Control-Allow-Origin",
+                          "Access-Control-Allow-Methods", "Access-Control-Allow-Headers", "Last-Modified"):
+                    print(f"    {k}: {r.headers.get(k)}")
+                return body
+        except urllib.error.HTTPError as e:
+            print(f"  HTTP {e.code} CORS={e.headers.get('Access-Control-Allow-Origin')}")
+        except Exception as e:  # noqa: BLE001
+            print(f"  FAIL {type(e).__name__}: {str(e)[:200]}")
+        return None
+
+    section("Croatia: data.gz with gzip accepted")
+    head("https://mzoe-gor.hr/data.gz")
+    section("Croatia: data.gz without Accept-Encoding")
+    head("https://mzoe-gor.hr/data.gz", extra={"Accept-Encoding": "identity"})
+    section("Slovenia: preflight and GET from a page")
+    head("https://goriva.si/api/v1/search/?position=46.0569,14.5058&radius=2000", method="OPTIONS",
+         extra={"Access-Control-Request-Method": "GET"})
+    head("https://goriva.si/api/v1/search/?position=46.0569,14.5058&radius=2000")
+    section("Austria: E-Control preflight")
+    head("https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=47.07&longitude=15.44&fuelType=DIE&includeClosed=true",
+         method="OPTIONS", extra={"Access-Control-Request-Method": "GET"})
+    section("Austria: Graz diesel, which carry a price")
+    b = head("https://api.e-control.at/sprit/1.0/search/gas-stations/by-address?latitude=47.07&longitude=15.44&fuelType=DIE&includeClosed=true")
+    if b:
+        for x in _json.loads(b):
+            print("   ", x.get("id"), x.get("name"), round(x.get("distance", 0), 2), x.get("open"), x.get("prices"))
+    section("France: 1 km of Lyon Part-Dieu, needed fields")
+    url = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+           "prix-des-carburants-en-france-flux-instantane-v2/records?limit=20&select="
+           + urllib.parse.quote("id,geom,adresse,ville,gazole_prix,gazole_maj,sp95_prix,sp95_maj,e10_prix,e10_maj,sp98_prix,sp98_maj,gplc_prix,gplc_maj,e85_prix,e85_maj")
+           + "&where=" + urllib.parse.quote("within_distance(geom, geom'POINT(4.859 45.760)', 1km)"))
+    b = head(url)
+    if b:
+        print("   ", b[:900].decode("utf-8", "replace"))
+    section("France: a route box with 100 per page")
+    url = ("https://data.economie.gouv.fr/api/explore/v2.1/catalog/datasets/"
+           "prix-des-carburants-en-france-flux-instantane-v2/records?limit=100&offset=100&select=id,geom,gazole_prix&where="
+           + urllib.parse.quote("in_bbox(geom, 43.0, 1.0, 44.0, 2.0)"))
+    b = head(url)
+    if b:
+        print("   total", _json.loads(b).get("total_count"))
+
+
 def fuel_details():
     """What `fuel_shapes` left open (December 2026): Croatia's fuel kinds,
     Italy's station columns and fuel names, Slovenia's paging, Austria's
