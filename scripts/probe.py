@@ -3695,6 +3695,32 @@ def metro_api():
             print(f"ERR {url} {e}")
 
 
+def web_up():
+    """Is the published web version up (author, 14 December 2026: "my service is
+    down")? Each address of it, and GitHub's own status for Pages."""
+    section("web_up")
+    for url in (
+        "https://choso08.github.io/PalmMap/",
+        "https://choso08.github.io/PalmMap/version.json",
+        "https://choso08.github.io/PalmMap/sw.js",
+        "https://choso08.github.io/palmmap/",
+        "https://choso08.github.io/",
+    ):
+        st, ct, body = get(url, timeout=30)
+        print(url, st, ct, len(body), body[:120] if st != 200 or url.endswith(".json") else b"")
+    st, ct, body = get("https://www.githubstatus.com/api/v2/summary.json", timeout=30)
+    try:
+        d = json.loads(body)
+        print("githubstatus:", d["status"]["description"])
+        for c in d["components"]:
+            if c["name"] in ("Pages", "Actions") or c["status"] != "operational":
+                print("  ", c["name"], c["status"])
+        for inc in d["incidents"]:
+            print("  incident:", inc["name"], inc["status"])
+    except Exception:  # noqa: BLE001
+        print("githubstatus", st, body[:200])
+
+
 def via_sacra():
     """Tags of the Way of the Cross stations at Cristo Rei (author's screenshot,
     4 December 2026: they should be trail signs, not map pins), and how such
