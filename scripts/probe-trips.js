@@ -14,10 +14,6 @@ Module._load = function (pedido, ...resto) {
   if (pedido === 'expo-localization') {
     return { getLocales: () => [{ languageCode: 'pt', languageTag: 'pt-PT' }] };
   }
-  // `config.ts` asks which platform it runs on: a phone's answer.
-  if (pedido === 'react-native') {
-    return { Platform: { OS: 'android', select: (o) => o.android ?? o.default } };
-  }
   // Files on the phone (stored timetables, the kept stop list): none here,
   // so every question goes to the real service.
   if (pedido === 'expo-file-system') {
